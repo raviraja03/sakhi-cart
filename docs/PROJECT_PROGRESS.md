@@ -1,0 +1,210 @@
+# Project progress
+
+Last updated: 1 December 2026 (Phase 6)
+
+## Milestone 1: Premium client-demo customer website
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | App setup and design system | Complete |
+| 2 | Demo data layer, cart and wishlist, complete homepage and navigation | Complete |
+| 3 | Product catalogue and product detail: Shop All, category, subcategory, collections, Handmade / ODOP / GI / SHG pages, seller storefront, search, filters, sorting, pagination, product detail, real photography | Complete, pending review |
+| 4 | Functional demo shopping: cart, coupons, wishlist, demo checkout, demo order confirmation | Complete, pending review |
+| 5 | Supporting pages: About, Our Mission, Meet Our Sakhis, seller profiles, Corporate / Bulk enquiry, Contact, FAQ, eight draft policies, plus Become a Seller, Track Order, Account (demo), Journal | Complete, pending review |
+| 6 | Final QA, design QA, performance, SEO and deployment preparation (Linux VPS, Nginx, SSL, rollback) | Complete, pending review. **Not yet deployed**: needs a server and domain |
+| 7 | Hindi (if approved), automated accessibility audit (axe / Lighthouse), Safari and Firefox, real devices | Not started |
+
+Later phases are proposals and will be confirmed one at a time.
+
+## Milestone 2: Production marketplace
+
+Not started. Planned after Milestone 1 sign-off.
+
+## Phase 3 summary
+
+**Pages**
+- Shop All `/shop`, Category `/category/:slug`, Subcategory `/category/:slug/:sub`.
+- Curated collections `/collections` and `/collections/:slug` (rule-based).
+- Handmade `/handmade`, ODOP `/odop`, GI-tagged `/gi-tag`, SHG `/shg-products` (verified products only, with a plain-language explainer).
+- Seller / artisan storefront `/sellers/:slug`; region `/regions/:slug`; craft `/crafts/:slug`.
+- Search `/search?q=` (typo tolerant, synonyms, "no results" help). Image credits `/image-credits`.
+- Product detail `/products/:slug`. Bad slugs show a helpful not-found page.
+
+**Listing features** (one shared component, all state in the URL so views are shareable and Back works)
+- Sidebar filters on desktop, filter drawer on mobile: availability, price (presets plus validated min/max), category,
+  Handmade / ODOP / GI / SHG, region or state, craft type, material, seller. Counts use disjunctive faceting, and a
+  selected option never disappears from its group.
+- Sort: popularity, newest, price low to high, price high to low (relevance for searches).
+- Numbered pagination, active-filter chips, Clear all, live result count, skeleton loading, error with retry, empty states.
+
+**Product detail**
+- Gallery (thumbnails, arrow keys, zoom lightbox, photo credit and licence under the image), seller name and location,
+  price and discount, required variant selectors, quantity, stock, Add to cart, Buy now (honest demo modal), wishlist, share,
+  delivery PIN check (validated, clearly a demo estimate), description, craft and materials, dimensions, weight, care,
+  origin, Handmade / ODOP / GI / SHG information (verified claims only; "Not handmade" stated plainly), seller story,
+  sample reviews (labelled demo), shipping and returns (no invented policy numbers), related and recently viewed products,
+  mobile purchase bar.
+
+**Data**: 48 products (central source, `src/data/demo`), 12 fictional sellers, 18 crafts, 8 categories, 8 collections. Every
+requested field is present: ID, name, slug, description, category, subcategory, price, original price, discount, images,
+seller and location, craft, materials, dimensions, weight, colour, care, SKU, stock, handmade, ODOP, GI, variants, and
+rating with review count marked as demo.
+
+**Photography**: 48 real, openly licensed photographs (Wikimedia Commons: 34 CC BY-SA 4.0, plus CC BY, CC0 and public domain),
+one distinct photo per product, each visually checked and credited. Product names were written to match what each photo
+shows. The hero, category tiles, region tiles and collection tiles also use these photos.
+
+**Verification (30 November 2026)**
+- `eslint`: clean.
+- Tests: 165 of 165 pass across 14 files (data integrity, filters, facets, URL state, pagination, cart variants, listing flows,
+  product page flows, homepage).
+- `vite build`: passes. Every page is its own chunk (product page 8 kB gzipped, listing 6 kB gzipped, main bundle 155 kB gzipped).
+- Real browser (headless Edge, production build): 39 of 39 checks pass. All 48 product photos return 200 with an image type and
+  none is broken or tiny; no failed network requests; no console errors; no horizontal overflow on shop or product pages at
+  390 px and 1440 px; variants, cart persistence, Buy now, zoom, PIN check, out-of-stock, 404 and empty states all work.
+- Not yet done: automated accessibility audit (axe or Lighthouse), Safari and Firefox, real devices.
+
+## Phase 4 summary
+
+**Pages**: Cart `/cart`, Wishlist `/wishlist`, Demo checkout `/checkout`, Demo order confirmation `/order-confirmation/:id`.
+Header cart and wishlist counts and every product heart update live.
+
+**Cart**: add, change quantity (limited by stock), remove, clear (with confirmation), selected variants shown, subtotal,
+estimated shipping with a free-shipping progress bar, demo coupon codes, discount, final total, empty state, Continue
+Shopping, stock re-checked against the catalogue (a changed item blocks checkout and says why). Saved in `localStorage`.
+
+**Demo coupons and shipping** (`src/data/demo/coupons.js`, clearly labelled DEMO; real rules are unapproved, PRD section 11):
+SAKHI10 (10%, max ₹500, min ₹499), WELCOME100 (₹100 off, min ₹999), FESTIVE15 (15%, max ₹1,000, min ₹2,500), FREESHIP
+(free shipping, min ₹499). Shipping is ₹99, free at ₹1,499 or more before coupons. Taxes are shown as "Confirmed later".
+
+**Wishlist**: heart on every card and product page, wishlist page, Move to cart (products with variants open Quick View to
+choose options first), Move all available, remove, clear (with confirmation), out-of-stock items cannot be moved,
+persists across refresh.
+
+**Demo checkout**: contact, delivery address (state list, 6-digit PIN), payment method selection, review, consent, Place demo
+order. Every field is validated (React Hook Form and Zod) with inline errors. There are NO card, UPI or bank fields, and the
+payment method is only a stated preference. The mock `placeDemoOrder` ignores browser prices and re-prices from the
+catalogue, is idempotent (double submit makes one order), and returns 422 field errors or a 409 "cart changed".
+
+**Demo order confirmation**: labelled DEMO ORDER and "Payment not collected". It says no real order was placed, no payment
+was taken, nothing will ship and no email or SMS was sent. It never says paid or successful. The order lives only in this
+browser (last 5) and "Clear demo data" removes it, including the typed address.
+
+**Verification (30 November 2026)**
+- `eslint`: clean.
+- Tests: 245 of 245 pass across 19 files (pricing and coupons, checkout schema, cart, wishlist, checkout, confirmation, and a
+  full journey: listing, product, cart, coupon, checkout, demo order).
+- `vite build`: passes. Main bundle 156 kB gzipped (Zod stays out of it; checkout is its own chunk).
+- Real browser (headless Edge, production build): cart add, quantity, remove, variants, valid, invalid and below-minimum
+  coupons, persistence across a real reload (including coupon and photos), wishlist and move to cart, checkout validation,
+  invalid phone rejected, placing progress state, confirmation wording, totals matching, cart emptied, confirmation survives
+  reload, no horizontal overflow at 390 px, and the forced-error state. No failed or external requests, no console problems.
+- Test stability: the shared test worker made the 1 s default wait flaky (different tests failed on different runs), so the
+  suite now waits up to 10 s (`tests/setup.js`).
+- Not yet done: axe or Lighthouse audit, Safari and Firefox, real devices.
+
+## Phase 5 summary
+
+**Pages (all reachable from the header or footer)**
+- About `/about`, Our Mission `/our-mission`.
+- Meet Our Sakhis `/meet-our-sakhis`: 12 profile cards (cover photo, profile image placeholder, name, region, craft, short story,
+  Explore products), filter by region, craft and type of group (kept in the URL), loading, error and empty states. `/sellers` redirects here.
+- Seller profile `/sellers/:slug`: cover photo, profile details and location (region links to its page), story, crafts, product
+  collection chips (filter the seller's products) and the seller's products.
+- Handmade, ODOP, GI Tag and SHG Products collections (built in Phase 3, re-verified).
+- Corporate / Bulk enquiry `/corporate-enquiry`: company, contact person, email, mobile, product or category, quantity, budget range,
+  delivery date, delivery location, customisation. Validated in the browser and again in the mock API, with a demo confirmation.
+- Contact `/contact`: validated form, configurable demo contact details, FAQ shortcuts (`/faq#question` opens that answer).
+- FAQ `/faq`, and eight policies: Shipping & Delivery, Cancellation, Returns & Exchange, Refund, Privacy, Terms & Conditions,
+  Grievance Redressal, Seller Agreement outline.
+- Added so that no link is dead (the brief says no placeholders): Become a Seller (demo interest form), Track Your Order (looks up demo
+  orders in this browser), Your Account (overview of what this browser holds, no sign-in), Journal with three short articles.
+  The "coming soon" page was deleted.
+
+**Honesty rules followed**
+- Every form says it is a demo, and its confirmation says "Nothing was sent": it never claims an enquiry was received.
+- Policies are labelled Draft, say they are not legal advice, state what the demo actually does, and list "Still to be decided".
+  A test fails if any policy or FAQ text contains a delivery time, return window, refund period, percentage or amount.
+- Contact details are samples on reserved `.example` domains and an unassigned phone number. They can be changed in
+  `src/data/demo/siteConfig.js` or with `VITE_CONTACT_*` variables.
+- Seller stories were rewritten to describe the craft, are marked fictional and contain no numbers or impact claims.
+
+**Verification (1 December 2026)**
+- `eslint`: clean.
+- Tests: 327 of 327 pass across 23 files. New: form schemas (including dates), content rules, a dead-link test (every navigation,
+  footer and literal in-source link must resolve to a real page; no "coming soon" text), and 35 page-level tests.
+- `vite build`: passes. Main bundle 165 kB gzipped (was 156; the shared Zod schemas and new content). Each new page is its own chunk.
+- Real browser (headless Edge, production build): 78 checks pass. 24 pages at 1440 px and 390 px (one h1, no horizontal overflow,
+  not a 404); a crawl of every internal link found on 11 pages with no 404; footer links; forms (empty, invalid mobile, past date, valid
+  submission, progress state, demo confirmation); FAQ hash opens the answer; all photos on Meet Our Sakhis and the seller profile load;
+  no failed or external requests and no console problems. The home Sakhi cards load; two lazy carousel images that are off-screen
+  horizontally are the only images not yet fetched, by design.
+- Not yet done: axe or Lighthouse audit, Safari and Firefox, real devices.
+
+## Phase 6 summary
+
+**Goal:** make the customer site ready for a live client demonstration, and prepare (not perform) deployment.
+
+**Bugs found by this QA and fixed**
+- Every page kept the generic site title: `index.html`'s static `<title>` stayed in the head next to the one React adds per page, and the browser
+  uses the first. Static tags are now marked and removed at start-up. Verified in a real browser: 39 routes each have one unique title.
+- No route error handling: a failed page load, or the stale-script error after a redeployment, would show React Router's raw error screen.
+  Added friendly error pages inside the site layout ("A new version is available, reload" / "This page could not be shown"), plus a last-resort screen.
+- Product pages overflowed horizontally on 320 px phones (a grid column without `min-w-0`). Fixed.
+- The design-system page (`/style-guide`, with a deliberate 404 link) was publicly reachable. It is now dev-only (opt in with `VITE_ENABLE_STYLE_GUIDE`).
+
+**Performance**
+- Product photographs re-compressed (quality 68, same dimensions, no visible change in a 1:1 comparison): 8.66 MB to 6.73 MB.
+  Production build 14 MB to 12 MB. All photographs below the fold are lazy-loaded and have width and height set.
+- Vendor code split into long-cached chunks (React, router, query). Initial JavaScript is about 161 kB gzipped, in four files that rarely change;
+  the application chunk is 52 kB. Zod and React Hook Form load only on pages with forms. Every page remains its own chunk.
+- No dependency could be removed: all 12 runtime packages are imported. Original logo artwork moved out of `public/` so it is not deployed.
+
+**SEO**
+- Each page: unique title, description (30 to 160 characters), canonical URL, Open Graph and Twitter tags, robots. Product pages use the product photo and `og:type=product`.
+- Private and transactional pages (cart, checkout, wishlist, account, track order, search, order confirmation, error pages) are `noindex`.
+- `robots.txt` and `sitemap.xml` (152 URLs, built from the same data as the pages) are generated by the build. While `VITE_ALLOW_INDEXING` is unset
+  the site is a demo: every page is `noindex` and robots blocks everything.
+- Semantic structure checked on every route pattern: exactly one h1, landmarks, descriptive URLs (`/products/<name>`, `/category/<slug>`).
+- Share card (1200x630) made from the supplied logo, centred and unaltered. Limit: link-preview bots do not run JavaScript, so shared product links show the site-wide preview.
+
+**Deployment preparation** (see [DEPLOYMENT.md](DEPLOYMENT.md))
+- Nginx site (HTTPS, SPA fallback, immutable caching for hashed assets, no-cache HTML, gzip, CSP and security headers, health endpoint, blocked dotfiles), a bootstrap config for obtaining the certificate,
+  deploy, rollback and verify scripts, environment templates, and a full guide for domain, SSL, deployment, rollback, launch and troubleshooting.
+
+**Verification (1 December 2026)**
+- `eslint`: clean. Tests: 391 of 391 pass across 27 files (new: every route's content and metadata, sitemap, PageMeta, route errors, mobile navigation, schemas).
+- `vite build`: passes (with the sitemap and robots step).
+- Real browser (headless Edge, production build served with the CSP and caching rules of the Nginx config): 43 of 43 final-QA checks pass, covering all 18 areas of the brief:
+  39 routes; search, typo search, suggestions; category filter, both sorts, pagination (incl. out-of-range); product pages; cart, wishlist and demo checkout (re-run: 39 of 39);
+  enquiry forms (re-run: 78 of 79, the miss is two lazy off-screen carousel images, not a defect); mobile menu incl. Escape; no horizontal overflow on 16 pages at 8 widths (320 to 1920 px);
+  logos undistorted; brand colours, fonts and image ratios; hover and keyboard focus; loading, empty and error states; stale-script recovery.
+  No console errors, no blocked (CSP) resources, no failed or external requests.
+- Catalogue re-run (Phase 3 script): 39 of 39.
+- Nginx: `nginx -t` and a full verification pass on real nginx 1.24.0 (rootless, self-signed certificate); release and rollback scripts tested on Linux.
+- **Not done:** deployment to a real server (none was available), Let's Encrypt issuance, automated accessibility audit (axe / Lighthouse), Safari, Firefox and real devices.
+
+## Open issues and dependencies
+
+| # | Item | Needed from |
+|---|---|---|
+| 1 | The photographs are openly licensed images that ILLUSTRATE each craft. They are not photos of any seller's real stock, and the pages say so. CC BY-SA requires attribution (done on `/image-credits` and under every gallery image) and resized copies are shared under the same licence. Real maker photography should replace them, with the makers' consent. | Client |
+| 2 | Handbags: only one handbag product (cane and leather set) because no other suitable openly licensed bag photo was found. Bags & Accessories also holds wooden hairpins. More bag photography is needed for a fuller range. | Client |
+| 3 | The product gallery has one photo plus a generated pattern illustration (clearly labelled). Multi-angle photography would replace the illustration. | Client |
+| 4 | Product images are now 8.5 MB in the source (96 files, loaded on demand) and compressed once. A CDN with automatic resizing is still advised before launch. | Milestone 2 |
+| 5 | ODOP and GI flags on demo products are sample values, not claims about real products. | n/a (documented) |
+| 6 | Seller profiles, stories, reviews and ratings are fictional demo content, labelled as such. | n/a (documented) |
+| 7 | Delivery PIN check is a demo estimate. Shipping charges, SLAs, returns and refunds are not fixed (PRD §11) and are stated as "to be confirmed". | Client / legal |
+| 8 | Header logo is small because the artwork cannot be cropped cleanly. A transparent or horizontal lock-up would help. | Client or designer |
+| 9 | Resolved in Phase 6: the original logo files moved to `apps/storefront/brand-source/` and are no longer deployed. | n/a |
+| 10 | Hindi scope, demo hosting target, and policy text pending legal approval (Phase 5 policies are drafts). | Client |
+| 11 | The site is `noindex` and robots blocks crawlers because it is a demo. At launch, build with `VITE_ALLOW_INDEXING=true` (DEPLOYMENT.md, section 10). | Launch |
+| 12 | Coupon codes, the free-shipping threshold and flat shipping are sample values. Real rules, tax handling and the payment gateway are Milestone 2 decisions. | Client / Milestone 2 |
+| 13 | Contact details (email, phone, hours, address) are sample values. Real details are needed before launch. | Client |
+| 14 | Policies, FAQ answers, seller agreement topics and grievance contact need the client's decisions and legal review. Each draft lists what is undecided. | Client / legal |
+| 15 | Seller profile and cover images: profile pictures are labelled initials placeholders, and cover photos are illustrative craft photos. Real maker photography, with consent, should replace both. | Client |
+| 16 | Forms (corporate enquiry, contact, seller interest, newsletter) send nothing. Real endpoints, email delivery and spam protection are Milestone 2. | Milestone 2 |
+| 17 | Not deployed. The Nginx config, scripts and guide were tested locally on real nginx, but never on a VPS with a real domain and certificate. A domain, server and SSH access are needed. | Client |
+| 18 | Link previews (WhatsApp, Facebook) show the site-wide card for every page, because the site is client-rendered. Pre-rendering or server-side rendering would fix this. | Milestone 2 |
+| 19 | No automated accessibility audit (axe, Lighthouse), no Safari or Firefox pass, no real-device pass. Keyboard and screen-reader semantics were checked in Edge and in tests only. | Next phase |
+

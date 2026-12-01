@@ -1,0 +1,16 @@
+{
+  "name": "sakhi-cart",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Sakhi Cart - multi-vendor marketplace for women entrepreneurs, SHGs and artisans",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "npm run dev -w apps/storefront",
+    "build": "npm run build -w apps/storefront",
+    "preview": "npm run preview -w apps/storefront",
+    "lint": "npm run lint -w apps/storefront",
+    "test": "npm run test -w apps/storefront",
+    "format": "prettier --write ."
+  },
+  "engines": { "node": ">=20" }
+}

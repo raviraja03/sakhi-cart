@@ -1,0 +1,102 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-ivory font-sans text-body text-ink antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Hindi content: Noto Sans Devanagari first, with a slightly taller line-height. */
+  :lang(hi) {
+    @apply font-hindi;
+    line-height: 1.75;
+  }
+
+  h1, h2, h3, h4 {
+    @apply text-brown;
+  }
+
+  /* Visible focus for keyboard users everywhere. */
+  :focus-visible {
+    outline: 3px solid theme('colors.pink.DEFAULT');
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background: theme('colors.gold.100');
+    color: theme('colors.brown.DEFAULT');
+  }
+
+  dialog::backdrop {
+    background: rgba(84, 40, 23, 0.55);
+    animation: fade-in 180ms ease-out both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Page container: max width + responsive gutters. */
+  .container-page {
+    @apply mx-auto w-full max-w-container px-gutter;
+  }
+
+  /* Subtle block-print inspired dot motif — used sparingly as an accent. */
+  .motif-dots {
+    background-image: radial-gradient(theme('colors.gold.DEFAULT') 1.5px, transparent 1.5px);
+    background-size: 14px 14px;
+  }
+
+  /* Jaali (lattice) texture for dark sections. Gold lines at low opacity. */
+  .motif-jaali {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56' fill='none' stroke='%23F5B51B' stroke-opacity='0.16' stroke-width='1'%3E%3Cpath d='M28 4l24 24-24 24L4 28z'/%3E%3Ccircle cx='28' cy='28' r='9'/%3E%3Cpath d='M0 0l8 8M56 0l-8 8M0 56l8-8M56 56l-8-8'/%3E%3C/svg%3E");
+    background-size: 56px 56px;
+  }
+
+  /* Gentle float for decorative hero cards. */
+  .float-slow {
+    animation: float-y 7s ease-in-out infinite;
+  }
+  .float-slower {
+    animation: float-y 9s ease-in-out infinite reverse;
+  }
+
+  .skeleton {
+    @apply relative overflow-hidden rounded bg-brown-100/70;
+  }
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+    animation: shimmer 1.4s infinite;
+  }
+}
+
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}

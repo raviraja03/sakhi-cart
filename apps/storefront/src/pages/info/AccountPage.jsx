@@ -1,0 +1,72 @@
+import { Link } from 'react-router-dom';
+import { Heart, PackageSearch, ShoppingBag } from 'lucide-react';
+import InfoPage from '../../components/info/InfoPage.jsx';
+import DemoNotice from '../../components/layout/DemoNotice.jsx';
+import { useCartStore } from '../../features/cart/cartStore.js';
+import { useOrderStore } from '../../features/orders/orderStore.js';
+import { useWishlistStore } from '../../features/wishlist/wishlistStore.js';
+import { formatDateTime, formatINR } from '../../lib/format.js';
+
+function Overview() {
+  const cartCount = useCartStore((s) => s.lines.reduce((n, l) => n + l.quantity, 0));
+  const wishlistCount = useWishlistStore((s) => s.items.length);
+  const orders = useOrderStore((s) => s.orders);
+
+  const cards = [
+    { to: '/cart', icon: ShoppingBag, label: 'Cart', value: cartCount, text: cartCount === 1 ? '1 item' : `${cartCount} items` },
+    { to: '/wishlist', icon: Heart, label: 'Wishlist', value: wishlistCount, text: wishlistCount === 1 ? '1 saved product' : `${wishlistCount} saved products` },
+    { to: '/track-order', icon: PackageSearch, label: 'Demo orders', value: orders.length, text: orders.length === 1 ? '1 recorded' : `${orders.length} recorded` },
+  ];
+
+  return (
+    <div className="container-page py-10">
+      <DemoNotice title="There are no accounts in this demo" className="mb-8">
+        You do not need to sign in. Your cart, wishlist and demo orders are kept in this browser only. Sign-in, saved addresses and real order history
+        are planned for the live marketplace.
+      </DemoNotice>
+
+      <ul className="grid gap-5 sm:grid-cols-3">
+        {cards.map(({ to, icon: Icon, label, text }) => (
+          <li key={to}>
+            <Link to={to} className="group flex h-full items-center gap-4 rounded-lg border border-line bg-white p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift">
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-pink-50 text-pink"><Icon className="size-6" aria-hidden="true" /></span>
+              <span>
+                <span className="block font-semibold text-brown group-hover:text-pink">{label}</span>
+                <span className="block text-small text-brown-muted">{text}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <section aria-labelledby="orders-title" className="mt-10 max-w-3xl">
+        <h2 id="orders-title" className="text-h3">Your demo orders</h2>
+        {orders.length === 0 ? (
+          <p className="mt-3 rounded-lg border border-line bg-white p-5 text-brown-muted">
+            No demo orders yet. <Link to="/shop" className="text-pink underline underline-offset-4">Browse the shop</Link> and try the demo checkout.
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-white shadow-card">
+            {orders.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div>
+                  <p className="font-medium text-brown">{o.number}</p>
+                  <p className="text-small text-brown-muted">{formatDateTime(o.placedAt)} · {formatINR(o.totals.totalPaise)} · payment not collected</p>
+                </div>
+                <Link to={`/order-confirmation/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline">View</Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export default function AccountPage() {
+  return (
+    <InfoPage noindex eyebrow="Your space" title="Your Account (demo)" description="What this browser has saved while you explore the demo.">
+      {() => <Overview />}
+    </InfoPage>
+  );
+}
