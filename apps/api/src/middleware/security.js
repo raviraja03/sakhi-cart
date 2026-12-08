@@ -43,10 +43,11 @@ export const corsMiddleware = cors({
 
 export const compressionMiddleware = compression();
 
-export function createRateLimiter({ windowMs = env.http.rateLimitWindowMs, limit = env.http.rateLimitMax } = {}) {
+export function createRateLimiter({ windowMs = env.http.rateLimitWindowMs, limit = env.http.rateLimitMax, keyGenerator } = {}) {
   return rateLimit({
     windowMs,
     limit,
+    ...(keyGenerator && { keyGenerator, validate: { keyGeneratorIpFallback: false } }),
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     skip: (req) => req.path.startsWith('/health'),
@@ -54,9 +55,13 @@ export function createRateLimiter({ windowMs = env.http.rateLimitWindowMs, limit
   });
 }
 
+// The only endpoints that accept a file upload. Everything else must send JSON.
+const MULTIPART_ROUTES = new Set(['/seller/application/documents']);
+
 /** State-changing requests with a body must be JSON (TRD 12: content-type validation). */
 export function requireJsonBody(req, _res, next) {
   const hasBody = Number(req.get('content-length') ?? 0) > 0 || req.get('transfer-encoding');
+  if (req.method === 'POST' && MULTIPART_ROUTES.has(req.path) && req.is('multipart/form-data')) return next();
   if (['POST', 'PUT', 'PATCH'].includes(req.method) && hasBody && !req.is('application/json')) {
     return next(new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json.'));
   }

@@ -35,18 +35,34 @@ export const requireSeller = ({ permission } = {}) => (req, _res, next) => {
   const auth = need(req);
   const active = auth.memberships.filter((m) => m.sellerStatus === 'ACTIVE');
   if (!active.length) throw new ApiError(403, 'SELLER_NOT_ACTIVE', 'Your seller account is not active.');
-
-  const requested = req.get('x-seller-id');
-  let membership;
-  if (requested) {
-    membership = active.find((m) => m.sellerId === requested);
-    if (!membership) throw ApiError.forbidden();
-  } else if (active.length === 1) {
-    [membership] = active;
-  } else {
-    throw ApiError.badRequest('Choose a seller with the X-Seller-Id header.');
-  }
+  const membership = pickMembership(req, active);
   if (permission && !membership.permissions.includes(permission)) throw ApiError.forbidden();
+  req.seller = { id: membership.sellerId, role: membership.role, permissions: membership.permissions };
+  next();
+};
+
+/** Chooses the membership for this request: the only one, or the one named in X-Seller-Id if it is the caller's own. */
+function pickMembership(req, candidates) {
+  const requested = req.get('x-seller-id');
+  if (requested) {
+    const found = candidates.find((m) => m.sellerId === requested);
+    if (!found) throw ApiError.forbidden();
+    return found;
+  }
+  if (candidates.length === 1) return candidates[0];
+  throw ApiError.badRequest('Choose a seller with the X-Seller-Id header.');
+}
+
+/**
+ * For the onboarding screens: the caller's own seller account whatever its state (applying, active or suspended), so an
+ * applicant can see and finish their application before they are approved. It grants NO seller-portal permissions:
+ * business routes still use requireSeller(), which needs an ACTIVE seller. ownerOnly keeps staff out of the application.
+ */
+export const requireSellerAccount = ({ ownerOnly = false } = {}) => (req, _res, next) => {
+  const auth = need(req);
+  const usable = auth.memberships.filter((m) => m.sellerStatus !== 'CLOSED' && (!ownerOnly || m.role === 'OWNER'));
+  if (!usable.length) throw ApiError.forbidden();
+  const membership = pickMembership(req, usable);
   req.seller = { id: membership.sellerId, role: membership.role, permissions: membership.permissions };
   next();
 };

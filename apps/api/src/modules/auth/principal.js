@@ -54,7 +54,8 @@ export async function loadPrincipal(userId, { transaction } = {}) {
       sellerStatus: m.status,
       verificationStatus: m.verification_status,
       displayName: m.display_name,
-      permissions: granted,
+      // Seller permissions switch on only when the seller is ACTIVE (approved). Until then the account can see its application.
+      permissions: m.status === 'ACTIVE' ? granted : [],
     };
   });
 
@@ -82,9 +83,9 @@ export function checkAudience(principal, audience) {
   if (audience === 'seller') {
     const sellerRole = principal.roles.some((r) => r === 'SELLER_OWNER' || r === 'SELLER_STAFF');
     if (!sellerRole || !principal.memberships.length) return { ok: false, reason: 'NOT_ELIGIBLE' };
-    if (principal.memberships.some((m) => m.sellerStatus === 'ACTIVE')) return { ok: true };
-    if (principal.memberships.some((m) => m.sellerStatus === 'SUSPENDED')) return { ok: false, reason: 'SELLER_SUSPENDED' };
-    return { ok: false, reason: 'SELLER_PENDING_APPROVAL' };
+    // Applicants and suspended sellers may sign in to see their application status. Business routes still need an ACTIVE seller.
+    if (principal.memberships.some((m) => m.sellerStatus !== 'CLOSED')) return { ok: true };
+    return { ok: false, reason: 'SELLER_CLOSED' };
   }
   return { ok: false, reason: 'NOT_ELIGIBLE' };
 }

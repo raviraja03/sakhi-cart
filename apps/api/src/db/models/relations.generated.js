@@ -124,6 +124,10 @@ export function applyGeneratedRelations(m) {
   m.Role.hasMany(m.RolePermission, { foreignKey: { name: 'roleId', field: 'role_id' }, as: 'rolePermissions' });
   m.SellerBankAccount.belongsTo(m.Seller, { foreignKey: { name: 'sellerId', field: 'seller_id' }, as: 'seller' });
   m.Seller.hasMany(m.SellerBankAccount, { foreignKey: { name: 'sellerId', field: 'seller_id' }, as: 'sellerBankAccounts' });
+  m.SellerCategory.belongsTo(m.Category, { foreignKey: { name: 'categoryId', field: 'category_id' }, as: 'category' });
+  m.Category.hasMany(m.SellerCategory, { foreignKey: { name: 'categoryId', field: 'category_id' }, as: 'sellerCategories' });
+  m.SellerCategory.belongsTo(m.Seller, { foreignKey: { name: 'sellerId', field: 'seller_id' }, as: 'seller' });
+  m.Seller.hasMany(m.SellerCategory, { foreignKey: { name: 'sellerId', field: 'seller_id' }, as: 'sellerCategories' });
   m.SellerDocument.belongsTo(m.User, { foreignKey: { name: 'reviewedBy', field: 'reviewed_by' }, as: 'reviewedByUser' });
   m.SellerDocument.belongsTo(m.Seller, { foreignKey: { name: 'sellerId', field: 'seller_id' }, as: 'seller' });
   m.Seller.hasMany(m.SellerDocument, { foreignKey: { name: 'sellerId', field: 'seller_id' }, as: 'sellerDocuments' });
@@ -141,11 +145,14 @@ export function applyGeneratedRelations(m) {
   m.SellerUser.belongsTo(m.User, { foreignKey: { name: 'userId', field: 'user_id' }, as: 'user' });
   m.User.hasMany(m.SellerUser, { foreignKey: { name: 'userId', field: 'user_id' }, as: 'sellerUsers' });
   m.SellerVerificationEvent.belongsTo(m.User, { foreignKey: { name: 'actorUserId', field: 'actor_user_id' }, as: 'actorUser' });
+  m.SellerVerificationEvent.belongsTo(m.SellerDocument, { foreignKey: { name: 'documentId', field: 'document_id' }, as: 'document' });
+  m.SellerDocument.hasMany(m.SellerVerificationEvent, { foreignKey: { name: 'documentId', field: 'document_id' }, as: 'sellerVerificationEvents' });
   m.SellerVerificationEvent.belongsTo(m.Seller, { foreignKey: { name: 'sellerId', field: 'seller_id' }, as: 'seller' });
   m.Seller.hasMany(m.SellerVerificationEvent, { foreignKey: { name: 'sellerId', field: 'seller_id' }, as: 'sellerVerificationEvents' });
   m.Seller.belongsTo(m.User, { foreignKey: { name: 'approvedBy', field: 'approved_by' }, as: 'approvedByUser' });
   m.Seller.belongsTo(m.Region, { foreignKey: { name: 'regionId', field: 'region_id' }, as: 'region' });
   m.Region.hasMany(m.Seller, { foreignKey: { name: 'regionId', field: 'region_id' }, as: 'sellers' });
+  m.Seller.belongsTo(m.User, { foreignKey: { name: 'reviewedBy', field: 'reviewed_by' }, as: 'reviewedByUser' });
   m.SettlementItem.belongsTo(m.CommissionEntry, { foreignKey: { name: 'commissionEntryId', field: 'commission_entry_id' }, as: 'commissionEntry' });
   m.CommissionEntry.hasOne(m.SettlementItem, { foreignKey: { name: 'commissionEntryId', field: 'commission_entry_id' }, as: 'settlementItem' });
   m.SettlementItem.belongsTo(m.SellerSettlement, { foreignKey: { name: 'settlementId', field: 'settlement_id' }, as: 'settlement' });

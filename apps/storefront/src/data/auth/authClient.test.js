@@ -81,3 +81,59 @@ describe('auth client', () => {
     expect(client.hasAccessToken()).toBe(false);
   });
 });
+
+describe('auth client: uploads, downloads and pagination', () => {
+  it('lets the browser set the multipart boundary and never JSON-encodes a FormData body', async () => {
+    const client = await load();
+    client.setAccessToken('tok');
+    fetch.mockResolvedValue(json(200, { success: true, data: { ok: true } }));
+    const form = new FormData();
+    form.append('documentType', 'PAN');
+    await client.authedRequest('/seller/application/documents', { method: 'POST', body: form });
+    const [, init] = fetch.mock.calls[0];
+    expect(init.body).toBe(form);
+    expect(init.headers['Content-Type']).toBeUndefined();
+    expect(init.headers.Authorization).toBe('Bearer tok');
+  });
+
+  it('returns the file and its name from a download, refreshing once on 401', async () => {
+    const { customerClient: client } = await load();
+    client.setAccessToken('old');
+    fetch.mockImplementation(async (url, init) => {
+      if (url.endsWith('/auth/refresh')) return json(200, session('new'));
+      if (init.headers.Authorization !== 'Bearer new') return json(401, fail('TOKEN_EXPIRED'));
+      return new Response('FILEBYTES', { status: 200, headers: { 'Content-Disposition': "attachment; filename=\"document.pdf\"; filename*=UTF-8''id%20card.pdf" } });
+    });
+    const { blob, filename } = await client.download('/seller/application/documents/1/file');
+    expect(filename).toBe('id card.pdf');
+    expect(await blob.text()).toBe('FILEBYTES');
+  });
+
+  it('surfaces the API error when a download is refused', async () => {
+    const { customerClient: client } = await load();
+    fetch.mockResolvedValue(json(404, fail('NOT_FOUND')));
+    await expect(client.download('/x')).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('returns pagination metadata when asked', async () => {
+    const client = await load();
+    fetch.mockResolvedValue(json(200, { success: true, data: [1, 2], meta: { pagination: { page: 1, totalPages: 3 } } }));
+    const result = await client.authedRequest('/admin/sellers', { withMeta: true });
+    expect(result).toEqual({ data: [1, 2], meta: { pagination: { page: 1, totalPages: 3 } } });
+  });
+
+  it('keeps separate tokens for the customer, seller and admin portals, each with its own refresh audience', async () => {
+    vi.resetModules();
+    vi.stubEnv('VITE_API_BASE_URL', '/api/v1');
+    const { customerClient, sellerClient, adminClient } = await import('./authClient.js');
+    fetch.mockResolvedValue(json(200, session('seller-token')));
+    await sellerClient.sessionRequest('/auth/seller/login', { identifier: 'a', password: 'b' });
+    expect(sellerClient.hasAccessToken()).toBe(true);
+    expect(customerClient.hasAccessToken()).toBe(false);
+    expect(adminClient.hasAccessToken()).toBe(false);
+    fetch.mockResolvedValue(json(200, session('x')));
+    await adminClient.refreshSession();
+    expect(JSON.parse(fetch.mock.calls.at(-1)[1].body)).toEqual({ audience: 'admin' });
+    expect(adminClient.loginPath).toBe('/auth/admin/login');
+  });
+});

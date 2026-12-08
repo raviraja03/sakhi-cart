@@ -7,3 +7,6 @@ process.env.LOG_LEVEL ??= 'silent';
 process.env.RATE_LIMIT_MAX ??= '100000';
 process.env.BCRYPT_COST ??= '4'; // fast hashing in tests only
 process.env.OTP_DELIVERY ??= 'log';
+import os from 'node:os';
+import path from 'node:path';
+process.env.STORAGE_DIR ??= path.join(os.tmpdir(), 'sakhi-cart-test-storage');

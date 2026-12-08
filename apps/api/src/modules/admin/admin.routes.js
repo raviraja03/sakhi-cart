@@ -4,7 +4,7 @@ import { requireAudience, requireMfaWhenEnabled, requirePermission } from '../..
 import { validate } from '../../middleware/validate.js';
 import { created, ok, okPaginated } from '../../utils/response.js';
 import {
-  createUserBody, decisionBody, idParams, listAuditQuery, listSellersQuery, listUsersQuery, rejectBody, setRolesBody, updateUserBody,
+  createUserBody, idParams, listAuditQuery, listUsersQuery, setRolesBody, updateUserBody,
 } from './admin.schemas.js';
 import * as svc from './admin.service.js';
 
@@ -30,19 +30,7 @@ adminRouter.post('/admin/users/:id/revoke-sessions', requirePermission('users.ma
   ok(req, res, await svc.revokeUserSessions(req, req.valid.params.id)));
 adminRouter.get('/admin/roles', requirePermission('roles.manage'), async (req, res) => ok(req, res, await svc.listRoles()));
 
-// Sellers
-adminRouter.get('/admin/sellers', requirePermission('sellers.view'), validate({ query: listSellersQuery }), async (req, res) =>
-  page(req, res, await svc.listSellers(req.valid.query)));
-adminRouter.get('/admin/sellers/:id', requirePermission('sellers.view'), validate({ params: idParams }), async (req, res) =>
-  ok(req, res, await svc.getSeller(req.valid.params.id)));
-adminRouter.post('/admin/sellers/:id/approve', requirePermission('sellers.approve'), validate({ params: idParams, body: decisionBody }), async (req, res) =>
-  ok(req, res, await svc.approveSeller(req, req.valid.params.id, req.valid.body.note)));
-adminRouter.post('/admin/sellers/:id/reject', requirePermission('sellers.approve'), validate({ params: idParams, body: rejectBody }), async (req, res) =>
-  ok(req, res, await svc.rejectSeller(req, req.valid.params.id, req.valid.body.note)));
-adminRouter.post('/admin/sellers/:id/suspend', requirePermission('sellers.suspend'), validate({ params: idParams, body: decisionBody }), async (req, res) =>
-  ok(req, res, await svc.suspendSeller(req, req.valid.params.id, req.valid.body.note)));
-adminRouter.post('/admin/sellers/:id/reinstate', requirePermission('sellers.suspend'), validate({ params: idParams, body: decisionBody }), async (req, res) =>
-  ok(req, res, await svc.reinstateSeller(req, req.valid.params.id, req.valid.body.note)));
+// Seller applications and verification live in modules/onboarding.
 
 // Audit log
 adminRouter.get('/admin/audit-logs', requirePermission('audit.view'), validate({ query: listAuditQuery }), async (req, res) =>

@@ -24,7 +24,9 @@ describe('environment configuration', () => {
     const base = { NODE_ENV: 'production', DATABASE_URL: 'postgres://u:p@db/x', CORS_ORIGINS: 'https://sakhicart.example' };
     assert.throws(() => parseEnv(base), /JWT_ACCESS_SECRET/);
     assert.throws(() => parseEnv({ ...base, JWT_ACCESS_SECRET: 'short', OTP_HMAC_SECRET: 'short' }), /32/);
-    const secrets = { JWT_ACCESS_SECRET: 'a'.repeat(40), OTP_HMAC_SECRET: 'b'.repeat(40) };
+    const secrets = { JWT_ACCESS_SECRET: 'a'.repeat(40), OTP_HMAC_SECRET: 'b'.repeat(40), DATA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64') };
+    assert.throws(() => parseEnv({ ...base, JWT_ACCESS_SECRET: 'a'.repeat(40), OTP_HMAC_SECRET: 'b'.repeat(40) }), /DATA_ENCRYPTION_KEY/);
+    assert.throws(() => parseEnv({ ...base, ...secrets, DATA_ENCRYPTION_KEY: 'c2hvcnQ=' }), /32 random bytes/);
     assert.throws(() => parseEnv({ ...base, ...secrets, OTP_DELIVERY: 'log' }), /OTP_DELIVERY/);
     const env = parseEnv({ ...base, ...secrets });
     assert.equal(env.auth.otpDelivery, 'disabled');

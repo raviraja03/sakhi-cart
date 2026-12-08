@@ -57,6 +57,7 @@ export function errorHandler(err, req, res, _next) {
       code: apiError.code,
       message: apiError.message,
       ...(apiError.fields ? { fields: apiError.fields } : {}),
+      ...(apiError.details ? { details: apiError.details } : {}),
     },
     meta: { requestId: req.id },
   });

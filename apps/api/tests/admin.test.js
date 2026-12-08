@@ -4,9 +4,8 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { env } from '../src/config/env.js';
 import { models } from '../src/db/models/index.js';
-import { lastOtpFor } from '../src/integrations/notifier.js';
 import { clearTransactionalData, prepareDatabase, sequelize } from './helpers/db.js';
-import { PASSWORD, bearer, makeAccount, resetRoleCache, signIn, uniqueEmail } from './helpers/auth.js';
+import { bearer, makeAccount, resetRoleCache, signIn, uniqueEmail } from './helpers/auth.js';
 
 const app = createApp();
 const call = (method, path, token, body) => {
@@ -101,43 +100,6 @@ describe('admin authorization and management', () => {
       const s = await signIn(app, 'customer', victim);
       await call('post', `/admin/users/${victim.id}/revoke-sessions`, token).expect((r) => assert.ok([200, 204].includes(r.status)));
       await call('get', '/me', s.token).expect(401);
-    });
-  });
-
-  describe('seller lifecycle', () => {
-    it('registration -> pending 403 -> approve -> sign in -> suspend -> token dead -> reinstate', async () => {
-      const email = uniqueEmail('seller');
-      await request(app).post('/api/v1/auth/seller/register').send({ fullName: 'Meena Devi', email, password: PASSWORD, displayName: `Meena ${Date.now()}`, sellerType: 'SHG' }).expect(202);
-      await request(app).post('/api/v1/auth/otp/verify').send({ purpose: 'REGISTER', destination: email, code: lastOtpFor(email).code, audience: 'seller' }).expect(200);
-      await request(app).post('/api/v1/auth/seller/login').send({ identifier: email, password: PASSWORD }).expect(403);
-
-      const verifier = await adminToken('SELLER_VERIFIER');
-      const list = await call('get', '/admin/sellers', verifier).expect(200);
-      const seller = list.body.data.find((s) => s.displayName?.startsWith('Meena'));
-      assert.ok(seller, 'the application is visible to the verifier');
-      await call('post', `/admin/sellers/${seller.id}/suspend`, verifier, { note: 'x' }).expect(403); // verifier cannot suspend
-      await call('post', `/admin/sellers/${seller.id}/approve`, verifier, { note: 'documents checked' }).expect(200);
-
-      const login = await request(app).post('/api/v1/auth/seller/login').send({ identifier: email, password: PASSWORD }).expect(200);
-      const token = login.body.data.accessToken;
-      await call('get', '/seller/products', token).expect(200);
-
-      const root = await adminToken('SUPER_ADMIN');
-      await call('post', `/admin/sellers/${seller.id}/suspend`, root, { note: 'policy breach' }).expect(200);
-      await call('get', '/seller/products', token).expect((r) => assert.ok([401, 403].includes(r.status)));
-      await request(app).post('/api/v1/auth/seller/login').send({ identifier: email, password: PASSWORD }).expect(403);
-
-      await call('post', `/admin/sellers/${seller.id}/reinstate`, root, { note: 'resolved' }).expect(200);
-      await request(app).post('/api/v1/auth/seller/login').send({ identifier: email, password: PASSWORD }).expect(200);
-    });
-
-    it('rejects an application and keeps the seller out', async () => {
-      const email = uniqueEmail('seller');
-      await request(app).post('/api/v1/auth/seller/register').send({ fullName: 'Rina Shah', email, password: PASSWORD, displayName: `Rina ${Date.now()}`, sellerType: 'ARTISAN' }).expect(202);
-      const verifier = await adminToken('SELLER_VERIFIER');
-      const seller = (await call('get', '/admin/sellers', verifier)).body.data.find((s) => s.displayName?.startsWith('Rina'));
-      await call('post', `/admin/sellers/${seller.id}/reject`, verifier, { note: 'Incomplete documents' }).expect(200);
-      await request(app).post('/api/v1/auth/seller/login').send({ identifier: email, password: PASSWORD }).expect(403);
     });
   });
 

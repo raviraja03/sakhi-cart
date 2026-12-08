@@ -19,10 +19,8 @@ function eligibilityError(reason) {
       return new ApiError(403, 'ACCOUNT_NOT_VERIFIED', 'Please verify your mobile number or e-mail first.');
     case 'USER_SUSPENDED':
       return new ApiError(403, 'ACCOUNT_SUSPENDED', 'This account has been suspended. Please contact support.');
-    case 'SELLER_PENDING_APPROVAL':
-      return new ApiError(403, 'SELLER_PENDING_APPROVAL', 'Your seller application is still being reviewed. You can sign in once it is approved.');
-    case 'SELLER_SUSPENDED':
-      return new ApiError(403, 'SELLER_SUSPENDED', 'This seller account is suspended. Please contact support.');
+    case 'SELLER_CLOSED':
+      return new ApiError(403, 'SELLER_CLOSED', 'This seller account has been closed. Please contact support.');
     default:
       return GENERIC_CREDENTIALS();
   }
@@ -104,9 +102,6 @@ export async function verifyOtpAndSignIn({ purpose, destination, code, audience 
   const principal = await loadPrincipal(user.id);
   const eligibility = checkAudience(principal, audience);
   if (!eligibility.ok) {
-    if (purpose === 'REGISTER' && eligibility.reason === 'SELLER_PENDING_APPROVAL') {
-      return { verified: true, signedIn: false, reason: eligibility.reason };
-    }
     throw eligibilityError(eligibility.reason);
   }
   const result = await finishLogin({ principal, audience, ctx, method: 'otp' });
@@ -202,16 +197,16 @@ export function registerSeller(input, ctx) {
             sellerType: input.sellerType,
             contactEmail: input.email ?? null,
             contactPhone: input.phone ?? null,
-            verificationStatus: 'SUBMITTED',
+            contactPerson: input.fullName,
+            verificationStatus: 'DRAFT',
             status: 'PENDING',
-            submittedAt: now,
           },
           { transaction },
         );
         await models.SellerUser.create({ sellerId: seller.id, userId: user.id, role: 'OWNER' }, { transaction });
         await models.UserRole.create({ userId: user.id, roleId: await roleId('SELLER_OWNER', transaction) }, { transaction });
         await models.SellerVerificationEvent.create(
-          { sellerId: seller.id, fromStatus: null, toStatus: 'SUBMITTED', note: 'Application submitted', actorUserId: user.id },
+          { sellerId: seller.id, fromStatus: null, toStatus: 'DRAFT', note: 'Application started', actorUserId: user.id },
           { transaction },
         );
       },

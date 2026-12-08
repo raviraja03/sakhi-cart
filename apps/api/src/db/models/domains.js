@@ -1,7 +1,7 @@
 // Table to domain grouping used by the model generator and the model loader.
 export const DOMAINS = {
   identity: ['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'user_sessions', 'addresses', 'customer_profiles', 'otp_codes', 'login_attempts'],
-  sellers: ['regions', 'crafts', 'sellers', 'seller_users', 'seller_documents', 'seller_verification_events', 'seller_bank_accounts'],
+  sellers: ['regions', 'crafts', 'sellers', 'seller_users', 'seller_documents', 'seller_verification_events', 'seller_bank_accounts', 'seller_categories'],
   catalogue: ['categories', 'products', 'product_variants', 'product_media', 'product_provenance', 'collections', 'collection_products'],
   inventory: ['inventory_items', 'inventory_movements', 'stock_reservations'],
   shopping: ['carts', 'cart_items', 'wishlist_items', 'coupons', 'coupon_redemptions'],

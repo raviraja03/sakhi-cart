@@ -10,3 +10,6 @@ coverage/
 .vite/
 .local-postgres/
 .pg-local.log
+
+# Local private document storage (seller verification documents)
+apps/api/storage/

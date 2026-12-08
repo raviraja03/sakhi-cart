@@ -37,6 +37,8 @@ services:
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET (32+ random characters)}
       OTP_HMAC_SECRET: ${OTP_HMAC_SECRET:?set OTP_HMAC_SECRET (32+ random characters)}
       OTP_DELIVERY: ${OTP_DELIVERY:-disabled}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?set DATA_ENCRYPTION_KEY (32 random bytes, base64)}
+      STORAGE_DIR: /var/lib/sakhi/storage
     depends_on:
       postgres: { condition: service_healthy }
 
@@ -50,9 +52,12 @@ services:
       - "127.0.0.1:${API_PORT:-4000}:4000"
     depends_on:
       postgres: { condition: service_healthy }
+    volumes:
+      - documents:/var/lib/sakhi/storage     # private seller documents; back this volume up
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
 volumes:
   pgdata:
+  documents:

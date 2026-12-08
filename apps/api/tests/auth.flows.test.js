@@ -281,22 +281,24 @@ describe('registration, one-time codes and sign-in', () => {
   describe('seller sign-up and activation after approval', () => {
     const sellerBody = (extra = {}) => ({ fullName: 'Meena Devi', email: uniqueEmail('meena'), password: PASSWORD, displayName: 'Meena Weavers', sellerType: 'SHG', ...extra });
 
-    it('creates a pending seller and owner, verifies the contact, but refuses sign-in until approval', async () => {
+    it('creates a draft application with its owner, and lets the applicant sign in to finish it (but not sell)', async () => {
       const body = sellerBody();
       await post('/auth/seller/register', body).expect(202);
       const user = await models.User.findOne({ where: { email: body.email } });
       const membership = await models.SellerUser.findOne({ where: { userId: user.id }, include: [{ model: models.Seller, as: 'seller' }] });
       assert.equal(membership.role, 'OWNER');
       assert.equal(membership.seller.status, 'PENDING');
-      assert.equal(membership.seller.verificationStatus, 'SUBMITTED');
+      assert.equal(membership.seller.verificationStatus, 'DRAFT');
+      assert.equal(membership.seller.submittedAt, null, 'nothing is submitted until the applicant says so');
       assert.equal(await models.SellerVerificationEvent.count({ where: { sellerId: membership.sellerId } }), 1);
 
       const verified = await post('/auth/otp/verify', { purpose: 'REGISTER', destination: body.email, code: lastOtpFor(body.email).code, audience: 'seller' }).expect(200);
-      assert.deepEqual(verified.body.data, { verified: true, signedIn: false, reason: 'SELLER_PENDING_APPROVAL' });
-      assert.equal(verified.headers['set-cookie'], undefined, 'no session before approval');
-
-      const login = await post('/auth/seller/login', { identifier: body.email, password: PASSWORD }).expect(403);
-      assert.equal(login.body.error.code, 'SELLER_PENDING_APPROVAL');
+      assert.equal(verified.body.data.signedIn, true);
+      assert.deepEqual(verified.body.data.user.sellers[0].permissions, [], 'no seller permissions before approval');
+      const token = verified.body.data.accessToken;
+      await request(app).get('/api/v1/seller/application').set(bearer(token)).expect(200);
+      assert.equal((await request(app).get('/api/v1/seller/products').set(bearer(token)).expect(403)).body.error.code, 'SELLER_NOT_ACTIVE');
+      await post('/auth/seller/login', { identifier: body.email, password: PASSWORD }).expect(200);
       await post('/auth/login', { identifier: body.email, password: PASSWORD }).expect(401); // not a customer
     });
 

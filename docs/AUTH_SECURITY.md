@@ -8,11 +8,12 @@ and `src/features/auth`. Every rule below is enforced **in the API**; the React 
 | Portal (token `aud`) | Who | Sign-in | Eligibility checked on every sign-in and every refresh |
 |---|---|---|---|
 | `customer` | CUSTOMER | password (e-mail or mobile) or one-time code | user `ACTIVE`, has the CUSTOMER role |
-| `seller` | SELLER_OWNER, SELLER_STAFF | password (owner); staff by one-time code | user `ACTIVE`, an active membership, **seller `ACTIVE`** (approved) |
+| `seller` | SELLER_OWNER, SELLER_STAFF | password (owner); staff by one-time code | user `ACTIVE`, an active membership on a seller that is not `CLOSED`; permissions only while the seller is `ACTIVE` (approved) |
 | `admin` | SUPER_ADMIN, SELLER_VERIFIER, CATALOGUE_MANAGER, ORDER_OPERATIONS, FINANCE_MANAGER, SUPPORT_AGENT, CONTENT_MANAGER | password | user `ACTIVE`, at least one platform role |
 
-A correct password on the wrong portal is refused exactly like a wrong password. A seller who registered but is not yet
-approved can verify their contact but gets `403 SELLER_PENDING_APPROVAL` and no session until an administrator approves.
+A correct password on the wrong portal is refused exactly like a wrong password. A seller applicant (not yet approved) and a
+suspended seller **can** sign in, so they can finish or read their application, but they hold **no** seller permissions and
+every business route answers `403 SELLER_NOT_ACTIVE` until an administrator approves. See [SELLER_ONBOARDING.md](SELLER_ONBOARDING.md).
 
 ## Tokens and sessions
 

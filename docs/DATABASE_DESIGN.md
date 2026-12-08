@@ -4,7 +4,7 @@ PostgreSQL is the system of record. The schema lives in SQL migrations
 ([apps/api/database/migrations](../apps/api/database/migrations)); Sequelize models are generated from the migrated
 schema and checked by a test, so the two cannot drift. `sequelize.sync()` is never called.
 
-Counts: **62 application tables** in 9 migrations, plus two bookkeeping tables (`schema_migrations`, `schema_seeds`).
+Counts: **63 application tables** in 10 migrations, plus two bookkeeping tables (`schema_migrations`, `schema_seeds`).
 
 ## Conventions
 
@@ -27,7 +27,7 @@ Counts: **62 application tables** in 9 migrations, plus two bookkeeping tables (
 |---|---|
 | Users, roles, permissions | `users`, `roles`, `permissions`, `role_permissions`, `user_roles`, `user_sessions` (portal, absolute expiry, MFA state, revoke reason), `otp_codes` (HMAC only), `login_attempts` |
 | Customers | `customer_profiles`, `addresses`, `wishlist_items` |
-| Sellers | `sellers`, `seller_users`, `seller_bank_accounts`, `seller_verification_events`, `regions`, `crafts` |
+| Sellers | `sellers`, `seller_users`, `seller_bank_accounts` (account number encrypted), `seller_verification_events` (status changes, document reviews, notes), `seller_categories`, `regions`, `crafts` |
 | Seller documents | `seller_documents` (object keys only; files live in private storage) |
 | Categories | `categories` (self-referencing tree), `collections`, `collection_products` |
 | Products | `products`, `product_provenance` (ODOP / GI / SHG / handmade claims with admin verification) |

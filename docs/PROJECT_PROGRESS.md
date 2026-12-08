@@ -22,9 +22,10 @@ Later phases are proposals and will be confirmed one at a time.
 |---|---|---|
 | 1 | Backend foundation and database: Express API, PostgreSQL, Sequelize, migrations and seeders, validation, error handling, logging and request IDs, security middleware, `/api/v1`, Swagger, health checks, Docker, 60-table schema | Complete, pending review |
 | 2 | Authentication, roles and permissions enforcement, seller tenant isolation. [AUTH_SECURITY.md](AUTH_SECURITY.md). (Requested as "Milestone 2, Phase 1: authentication"; numbered 2 here because the backend foundation is already Phase 1.) | Complete, pending review. OTP provider and admin MFA enrolment not built |
-| 3 | Customer commerce: cart, checkout, orders, stock reservation, payments | Not started (payment gateway not chosen) |
-| 4 | Seller and admin APIs, seller and admin portals | Not started |
-| 5 | Commissions, settlements, CMS, support, notifications, storefront connected to the real API | Not started |
+| 3 | Seller and SHG onboarding: application, private document storage, admin verification, seller portal status and profile. [SELLER_ONBOARDING.md](SELLER_ONBOARDING.md) | Complete, pending review. No notifications, no malware scan |
+| 4 | Customer commerce: cart, checkout, orders, stock reservation, payments | Not started (payment gateway not chosen) |
+| 5 | Seller catalogue and order tools, admin portal | Not started |
+| 6 | Commissions, settlements, CMS, support, notifications, storefront connected to the real API | Not started |
 
 See [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) and [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
 
@@ -60,6 +61,14 @@ See [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) and [DATABASE_DESIGN.md](
 **Verified (8 December 2026)**: **120 of 120 API tests** pass against real PostgreSQL (74 new: authentication unit and flow tests, session and refresh-token tests, seller and customer isolation, the admin role matrix, audit and MFA flag); migration 0009 (`otp_codes`, `login_attempts`, session hardening) applies and reverts. Storefront: **413 of 413 tests** pass (run on Node 22 because Node 20.18 cannot start jsdom), lint is clean in both apps, and the production build succeeds.
 
 **Not verified**: sign-in was not exercised in a real browser against a running API (the client logic is unit tested with a mocked `fetch`, and the API cookie flow is tested with supertest). Real OTP delivery, TOTP MFA, Docker and CI are untested or unbuilt (see AUTH_SECURITY.md).
+
+## Milestone 2, seller onboarding summary
+
+**Built**: migration 0010 (UNDER_REVIEW, seller categories, document soft delete, document and note history), private document storage with byte-level validation, encrypted bank details, the applicant API and portal (draft, documents, bank, submit, status, completion, history, approved-profile editing), reviewer API and screens (queue, document review, request information, approve, reject, suspend, internal notes), audit log for every step, public Become a Seller page. Details and gaps: [SELLER_ONBOARDING.md](SELLER_ONBOARDING.md).
+
+**Verified (8 December 2026)**: **169 of 169 API tests** (49 new for onboarding) against real PostgreSQL; **447 of 447 storefront tests** (run on Node 22); lint clean in both apps; the production build succeeds.
+
+**Not verified**: nothing was exercised in a real browser against a running API; no malware scanning, e-mail or SMS notifications; Docker build with the new volume; the required-document list is a proposal pending client confirmation.
 
 ## Phase 3 summary
 

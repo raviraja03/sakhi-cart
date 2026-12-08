@@ -47,6 +47,14 @@ const schema = z.object({
   // Set to true once MFA enrolment exists. Until then admin routes cannot be gated on it.
   ADMIN_MFA_REQUIRED: bool.default(false),
 
+  // Field encryption (bank account numbers). 32 random bytes, base64 encoded: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+  // Required in production. Losing it makes stored account numbers unreadable; rotating it needs a re-encryption job.
+  DATA_ENCRYPTION_KEY: z.string().refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 random bytes, base64 encoded').optional(),
+
+  // Private document storage (seller verification documents). Files are never served from a public URL.
+  STORAGE_DIR: z.string().default('./storage'),
+  UPLOAD_MAX_BYTES: z.coerce.number().int().min(100_000).max(20_000_000).default(5_000_000),
+
   // Seeding (development and test only)
   SEED_ADMIN_EMAIL: z.string().email().default('admin@sakhicart.example'),
   SEED_ADMIN_PASSWORD: z.string().min(12).optional(),
@@ -69,6 +77,7 @@ export function parseEnv(source = process.env) {
     if (!env.DATABASE_URL && !env.DB_PASSWORD) missing.push('DATABASE_URL (or DB_PASSWORD)');
     if (!env.JWT_ACCESS_SECRET) missing.push('JWT_ACCESS_SECRET');
     if (!env.OTP_HMAC_SECRET) missing.push('OTP_HMAC_SECRET');
+    if (!env.DATA_ENCRYPTION_KEY) missing.push('DATA_ENCRYPTION_KEY');
     if (env.OTP_DELIVERY === 'log') throw new Error('OTP_DELIVERY=log is for development only and would expose one-time codes in logs.');
     if (env.CORS_ORIGINS.split(',').some((o) => o.trim() === '*')) {
       throw new Error('CORS_ORIGINS must list explicit origins in production; "*" is not allowed.');
@@ -112,6 +121,8 @@ export function parseEnv(source = process.env) {
       otpDelivery: env.OTP_DELIVERY ?? (isProduction ? 'disabled' : 'log'),
       adminMfaRequired: env.ADMIN_MFA_REQUIRED,
     },
+    security: { dataKey: env.DATA_ENCRYPTION_KEY ? Buffer.from(env.DATA_ENCRYPTION_KEY, 'base64') : randomBytes(32) },
+    storage: { dir: env.STORAGE_DIR, maxUploadBytes: env.UPLOAD_MAX_BYTES },
     swaggerEnabled: env.SWAGGER_ENABLED ?? !isProduction,
     seed: { adminEmail: env.SEED_ADMIN_EMAIL, adminPassword: env.SEED_ADMIN_PASSWORD },
   };

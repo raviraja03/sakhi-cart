@@ -28,6 +28,7 @@ With Docker instead: set `POSTGRES_PASSWORD` in a root `.env`, then `docker comp
 | `/api/v1/auth/*` | register, password and code sign-in, refresh, logout (see [AUTH_SECURITY.md](../../docs/AUTH_SECURITY.md)) |
 | `/api/v1/me/*` | profile, password, sessions; customers: addresses and orders |
 | `/api/v1/seller/*` | seller workspace: staff, own products and orders |
+| `/api/v1/seller/application*`, `/seller-onboarding/options` | seller application, private documents, submission ([SELLER_ONBOARDING.md](../../docs/SELLER_ONBOARDING.md)) |
 | `/api/v1/admin/*` | users, roles, seller approval, audit log |
 | `GET /api/v1/docs`, `/api/v1/openapi.json` | Swagger UI and the OpenAPI document |
 

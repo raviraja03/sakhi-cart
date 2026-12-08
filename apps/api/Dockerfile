@@ -16,6 +16,8 @@ COPY apps/api/package.json ./apps/api/package.json
 COPY apps/api/src ./apps/api/src
 COPY apps/api/database ./apps/api/database
 WORKDIR /app/apps/api
+# Private document storage: a volume is mounted here; create it owned by the unprivileged user so the volume inherits that.
+RUN mkdir -p /var/lib/sakhi/storage && chown -R node:node /var/lib/sakhi
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \

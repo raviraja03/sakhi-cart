@@ -15,6 +15,7 @@ import {
   noStore,
   requireJsonBody,
 } from './middleware/security.js';
+import { adminOnboardingRouter, applicationRouter, onboardingPublicRouter } from './modules/onboarding/onboarding.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { meRouter } from './modules/me/me.routes.js';
@@ -49,7 +50,10 @@ export function createApp() {
   v1.use(productsRouter);
   v1.use(authRouter);
   v1.use(meRouter);
+  v1.use(onboardingPublicRouter);
+  v1.use(applicationRouter);
   v1.use(sellerRouter);
+  v1.use(adminOnboardingRouter);
   v1.use(adminRouter);
 
   if (env.swaggerEnabled) {

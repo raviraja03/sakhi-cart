@@ -98,6 +98,14 @@ export const routes = [
           { path: 'account/profile', lazy: page(() => import('../pages/auth/ProfilePage.jsx')) },
           { path: 'sign-in', lazy: page(() => import('../pages/auth/SignInPage.jsx')) },
           { path: 'sign-up', lazy: page(() => import('../pages/auth/SignUpPage.jsx')) },
+          { path: 'seller/sign-in', lazy: page(() => import('../pages/seller/SellerSignInPage.jsx')) },
+          { path: 'seller/sign-up', lazy: page(() => import('../pages/seller/SellerSignUpPage.jsx')) },
+          { path: 'seller/application', lazy: page(() => import('../pages/seller/SellerApplicationPage.jsx')) },
+          { path: 'seller/profile', lazy: page(() => import('../pages/seller/SellerProfilePage.jsx')) },
+          // Staff screens. Hidden from navigation and noindex; the API enforces who may use them.
+          { path: 'admin/sign-in', lazy: page(() => import('../pages/admin/AdminSignInPage.jsx')) },
+          { path: 'admin/sellers', lazy: page(() => import('../pages/admin/AdminSellersPage.jsx')) },
+          { path: 'admin/sellers/:id', lazy: page(() => import('../pages/admin/AdminSellerDetailPage.jsx')) },
           {
             path: 'journal',
             lazy: page(() => import('../pages/info/JournalPages.jsx'), 'JournalPage'),
