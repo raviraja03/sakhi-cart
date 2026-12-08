@@ -1,0 +1,50 @@
+# Sakhi Cart API
+
+Express 5 + Sequelize 6 + PostgreSQL. Architecture: [docs/BACKEND_ARCHITECTURE.md](../../docs/BACKEND_ARCHITECTURE.md).
+Schema: [docs/DATABASE_DESIGN.md](../../docs/DATABASE_DESIGN.md).
+
+## Quick start (no Docker needed)
+
+```
+npm install                          # from the repository root
+npm run db:local -w apps/api         # terminal 1: real PostgreSQL on 127.0.0.1:55432 (data in apps/api/.local-postgres)
+cp apps/api/.env.example apps/api/.env
+npm run db:check -w apps/api         # proves connectivity, lists migrations
+npm run db:migrate -w apps/api
+npm run db:seed -w apps/api          # prints a one-time development password
+npm run api:dev                      # terminal 2: http://localhost:4000
+```
+
+With Docker instead: set `POSTGRES_PASSWORD` in a root `.env`, then `docker compose up -d postgres`,
+`docker compose run migrate`, `docker compose up -d api`.
+
+## Endpoints (v1)
+
+| | |
+|---|---|
+| `GET /health`, `/health/ready` (also under `/api/v1`) | liveness; readiness = database up and no pending migrations |
+| `GET /api/v1/categories` | active category tree |
+| `GET /api/v1/products`, `/api/v1/products/:slug` | public catalogue (search, filters, sorting, pagination) |
+| `GET /api/v1/docs`, `/api/v1/openapi.json` | Swagger UI and the OpenAPI document |
+
+## Database commands
+
+| Command | Does |
+|---|---|
+| `npm run db:migrate` / `db:migrate:status` | apply pending / list migrations (guarded by a PostgreSQL advisory lock) |
+| `npm run db:migrate:down` | revert the last migration (`-- --all` for every one; production needs `--confirm-production`) |
+| `npm run db:seed` / `db:seed:undo` | run / revert seeders (development samples run only when `NODE_ENV=development`) |
+| `npm run db:models` | regenerate Sequelize models from the migrated schema |
+| `npm run db:check` | connect, print server version and time zone, list migrations |
+
+## Tests
+
+`npm test -w apps/api` runs against a real PostgreSQL. It creates the `sakhi_cart_test` database if it is missing,
+refuses to run against any database whose name does not end in `_test`, and applies the migrations itself.
+Override the connection with `DATABASE_URL` (CI does).
+
+## Known accepted advisory
+
+`npm audit` reports a moderate advisory in `uuid` through Sequelize 6. It affects `uuid` v3/v5/v6 called with a caller
+supplied buffer; Sequelize only calls v4 without one, so it is not reachable. The only "fix" offered is a downgrade to
+Sequelize 3. Revisit when Sequelize 7 is stable.

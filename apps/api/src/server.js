@@ -1,0 +1,60 @@
+import http from 'node:http';
+import { createApp } from './app.js';
+import { env } from './config/env.js';
+import { logger } from './config/logger.js';
+import { sequelize } from './db/sequelize.js';
+import { getSchemaStatus } from './db/schemaStatus.js';
+import { state } from './modules/health/health.service.js';
+
+const SHUTDOWN_GRACE_MS = 10_000;
+
+async function start() {
+  await sequelize.authenticate(); // fail fast when PostgreSQL is unreachable
+  const schema = await getSchemaStatus();
+  if (schema.pending.length) {
+    logger.error({ pending: schema.pending }, 'Database has pending migrations: run `npm run db:migrate`. /health/ready will report 503.');
+  }
+
+  const server = http.createServer(createApp());
+  server.keepAliveTimeout = 65_000; // above typical proxy idle timeouts, avoids 502s on reused connections
+  server.headersTimeout = 66_000;
+  server.requestTimeout = 30_000;
+
+  await new Promise((resolve) => server.listen(env.port, env.host, resolve));
+  logger.info({ port: env.port, nodeEnv: env.nodeEnv, docs: env.swaggerEnabled ? '/api/v1/docs' : 'disabled' }, 'Sakhi Cart API listening');
+
+  let stopping = false;
+  const shutdown = async (signal) => {
+    if (stopping) return;
+    stopping = true;
+    logger.info({ signal }, 'shutting down');
+    state.shuttingDown = true; // readiness turns 503 so the load balancer stops sending traffic
+    const force = setTimeout(() => {
+      logger.error('graceful shutdown timed out; exiting');
+      process.exit(1);
+    }, SHUTDOWN_GRACE_MS);
+    force.unref();
+    server.close(async () => {
+      await sequelize.close();
+      logger.info('shutdown complete');
+      process.exit(0);
+    });
+    server.closeIdleConnections();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+process.on('unhandledRejection', (reason) => {
+  logger.fatal({ err: reason }, 'unhandled promise rejection');
+  process.exit(1);
+});
+process.on('uncaughtException', (err) => {
+  logger.fatal({ err }, 'uncaught exception');
+  process.exit(1);
+});
+
+start().catch((err) => {
+  logger.fatal({ err }, 'failed to start');
+  process.exit(1);
+});

@@ -1,6 +1,6 @@
 # Project progress
 
-Last updated: 1 December 2026 (Phase 6)
+Last updated: 8 December 2026 (Milestone 2, Phase 1)
 
 ## Milestone 1: Premium client-demo customer website
 
@@ -18,7 +18,40 @@ Later phases are proposals and will be confirmed one at a time.
 
 ## Milestone 2: Production marketplace
 
-Not started. Planned after Milestone 1 sign-off.
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | Backend foundation and database: Express API, PostgreSQL, Sequelize, migrations and seeders, validation, error handling, logging and request IDs, security middleware, `/api/v1`, Swagger, health checks, Docker, 60-table schema | Complete, pending review |
+| 2 | Authentication, roles and permissions enforcement, seller tenant isolation | Not started |
+| 3 | Customer commerce: cart, checkout, orders, stock reservation, payments | Not started (payment gateway not chosen) |
+| 4 | Seller and admin APIs, seller and admin portals | Not started |
+| 5 | Commissions, settlements, CMS, support, notifications, storefront connected to the real API | Not started |
+
+See [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) and [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+
+## Milestone 2, Phase 1 summary
+
+**Built** (`apps/api`)
+- Express 5 app with centralised error handling (TRD 10.1 envelope, stable codes, request ID in every response), Zod request validation, pino request logging with redaction, helmet, CORS allowlist, rate limiting, body-size and content-type limits, compression, graceful shutdown, fail-fast environment validation.
+- API versioned under `/api/v1`; Swagger UI at `/api/v1/docs` (off in production by default); liveness `/health` and readiness `/health/ready` (database reachable and no pending migrations).
+- Three working public endpoints so the stack is proven end to end: category tree, product list (search, category, seller, price and handmade filters, sorting, capped pagination) and product detail. Only ACTIVE products of ACTIVE sellers are visible; only administrator-verified provenance is returned.
+- 8 SQL migrations (60 tables, every one reversible), Umzug runner with a PostgreSQL advisory lock, seeders (10 roles, 27 permissions with the role mapping, 12 regions, 18 crafts, the 8 storefront categories with sub-categories, technical settings; development-only sample seller, products and logins), 60 generated Sequelize models and associations.
+- Dockerfile, `docker-compose.yml` (PostgreSQL 16, one-off migrate service, API), GitHub Actions workflow, root npm scripts.
+
+**Not seeded on purpose:** commission rates, shipping and COD rules, return and refund windows, policies. They are unapproved business decisions (PRD 11, TRD 18). The schema supports each without choosing.
+
+**Verification (8 December 2026)**
+- Connectivity: connected to a real PostgreSQL (embedded binaries, a v19 beta build, started with `npm run db:local`); `npm run db:check` reports the database, UTC session and migration list.
+- Migrations: all 8 applied to an empty database; reverted completely (no table or function left) and re-applied; applied again to a fresh database in a production-mode run.
+- `eslint` clean. **46 of 46 API tests pass** against real PostgreSQL: migration round trip, money is integer paise and time is timestamptz, every foreign key indexed, no cascades into financial records, database rules (order totals, e-mail uniqueness, seller and product activation, coupon rules, append-only ledgers, settlement payment rules, one default address and one owner), last-unit race (three concurrent reservations, exactly one wins), models match the schema, environment rules, error mapping without leaks, rate limit, CORS, security headers, request IDs, validation, pagination, search including an SQL-injection attempt, product visibility, OpenAPI paths all respond.
+- Production-mode run on a scratch database: development seeder skipped (0 users, 10 roles), `migrate:down` refused without `--confirm-production`, API started and readiness reported ready.
+
+**Not verified**
+- **Docker:** Docker is not installed on the build machine, so `Dockerfile` and `docker-compose.yml` have never been built or run. Run `docker compose build` and the three-step start in apps/api/README.md before relying on them.
+- The GitHub Actions workflow has not run.
+- PostgreSQL 16 (the Docker and CI image) has not been tested; development used the embedded 19 beta build. Nothing used needs more than PostgreSQL 13 (`gen_random_uuid`).
+- No load test; rate limiting is in-memory (single instance only).
+
+**Not built yet** (see BACKEND_ARCHITECTURE.md): authentication, RBAC enforcement, cart, checkout, orders, payments, seller and admin endpoints, worker, Redis, file storage, and connecting the storefront.
 
 ## Phase 3 summary
 

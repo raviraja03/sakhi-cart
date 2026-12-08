@@ -3,14 +3,26 @@
   "private": true,
   "version": "0.1.0",
   "description": "Sakhi Cart - multi-vendor marketplace for women entrepreneurs, SHGs and artisans",
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w apps/storefront",
     "build": "npm run build -w apps/storefront",
     "preview": "npm run preview -w apps/storefront",
-    "lint": "npm run lint -w apps/storefront",
-    "test": "npm run test -w apps/storefront",
-    "format": "prettier --write ."
+    "lint": "npm run lint -w apps/storefront && npm run lint -w apps/api",
+    "test": "npm run test -w apps/storefront && npm run test -w apps/api",
+    "format": "prettier --write .",
+    "api:dev": "npm run dev -w apps/api",
+    "api:start": "npm run start -w apps/api",
+    "api:lint": "npm run lint -w apps/api",
+    "api:test": "npm run test -w apps/api",
+    "db:local": "npm run db:local -w apps/api",
+    "db:migrate": "npm run db:migrate -w apps/api",
+    "db:seed": "npm run db:seed -w apps/api",
+    "db:check": "npm run db:check -w apps/api"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

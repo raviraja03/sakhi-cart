@@ -11,7 +11,7 @@
 | Icons | Lucide React | Mandated. No emoji icons. |
 | Fonts | Poppins and Noto Sans Devanagari via `@fontsource` | Self-hosted: no third-party requests, better performance and privacy. |
 | Repository | npm workspaces | Matches the TRD monorepo; Milestone 2 adds apps without restructuring. |
-| ORM (Milestone 2) | Prisma | Declarative schema, safe migrations, no production schema sync. Do not mix ORMs (TRD §2). Recorded now, applies in Milestone 2. |
+| ORM (Milestone 2) | Sequelize 6 (changed from the earlier Prisma placeholder at the start of Milestone 2) | The Milestone 2 brief specifies Sequelize and nothing had been built on Prisma. Schema is owned by SQL migrations, not by the ORM. One ORM only (TRD §2). See BACKEND_ARCHITECTURE.md. |
 | SEO rendering | Plain SPA for Milestone 1 | Static pre-rendering to be evaluated in a spike before Milestone 2 (TRD §5.3). Next.js is excluded. |
 
 ## Layout

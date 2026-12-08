@@ -1,0 +1,49 @@
+{
+  "name": "@sakhi-cart/api",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Sakhi Cart REST API (Express, Sequelize, PostgreSQL)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "lint": "eslint .",
+    "test": "node --import ./tests/setup.js --test --test-concurrency=1 tests/",
+    "db:migrate": "node database/cli.js migrate",
+    "db:migrate:down": "node database/cli.js migrate:down",
+    "db:migrate:status": "node database/cli.js migrate:status",
+    "db:seed": "node database/cli.js seed",
+    "db:seed:undo": "node database/cli.js seed:undo",
+    "db:check": "node database/cli.js check",
+    "db:models": "node scripts/generate-models.js",
+    "db:local": "node scripts/local-postgres.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "embedded-postgres": "^19.0.0-beta.20",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "pino-pretty": "^13.2.0",
+    "supertest": "^7.3.2"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "compression": "^1.8.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "pg": "^8.23.1",
+    "pg-hstore": "^2.3.4",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "sequelize": "^6.37.8",
+    "swagger-ui-express": "^5.0.1",
+    "umzug": "^3.8.3",
+    "zod": "^4.6.7"
+  }
+}

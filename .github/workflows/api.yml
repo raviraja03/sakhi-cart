@@ -1,0 +1,23 @@
+name: API
+on:
+  push: { paths: ['apps/api/**', 'package-lock.json', '.github/workflows/api.yml'] }
+  pull_request: { paths: ['apps/api/**', 'package-lock.json', '.github/workflows/api.yml'] }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: sakhi, POSTGRES_PASSWORD: ci_only_password, POSTGRES_DB: postgres }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U sakhi" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://sakhi:ci_only_password@localhost:5432/sakhi_cart_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --workspace @sakhi-cart/api --ignore-scripts
+      - run: npm run lint -w apps/api
+      - run: npm test -w apps/api

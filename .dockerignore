@@ -1,0 +1,14 @@
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/.local-postgres
+.git
+.github
+docs
+deploy
+apps/storefront
+!apps/storefront/package.json
+**/dist
+**/coverage
+**/*.log
