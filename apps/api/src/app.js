@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser';
 import express from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env.js';
@@ -14,6 +15,10 @@ import {
   noStore,
   requireJsonBody,
 } from './middleware/security.js';
+import { adminRouter } from './modules/admin/admin.routes.js';
+import { authRouter } from './modules/auth/auth.routes.js';
+import { meRouter } from './modules/me/me.routes.js';
+import { sellerRouter } from './modules/seller/seller.routes.js';
 import { categoriesRouter } from './modules/categories/categories.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { productsRouter } from './modules/products/products.routes.js';
@@ -38,9 +43,14 @@ export function createApp() {
   v1.use(createRateLimiter());
   v1.use(requireJsonBody);
   v1.use(express.json({ limit: env.http.bodyLimit, strict: true }));
+  v1.use(cookieParser());
   v1.use(healthRouter);
   v1.use(categoriesRouter);
   v1.use(productsRouter);
+  v1.use(authRouter);
+  v1.use(meRouter);
+  v1.use(sellerRouter);
+  v1.use(adminRouter);
 
   if (env.swaggerEnabled) {
     const spec = buildOpenApiSpec({ serverUrl: API_PREFIX });

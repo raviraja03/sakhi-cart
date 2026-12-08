@@ -21,7 +21,13 @@ describe('environment configuration', () => {
       () => parseEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgres://u:p@db/x', CORS_ORIGINS: '*' }),
       /CORS_ORIGINS/,
     );
-    const env = parseEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgres://u:p@db/x', CORS_ORIGINS: 'https://sakhicart.example' });
+    const base = { NODE_ENV: 'production', DATABASE_URL: 'postgres://u:p@db/x', CORS_ORIGINS: 'https://sakhicart.example' };
+    assert.throws(() => parseEnv(base), /JWT_ACCESS_SECRET/);
+    assert.throws(() => parseEnv({ ...base, JWT_ACCESS_SECRET: 'short', OTP_HMAC_SECRET: 'short' }), /32/);
+    const secrets = { JWT_ACCESS_SECRET: 'a'.repeat(40), OTP_HMAC_SECRET: 'b'.repeat(40) };
+    assert.throws(() => parseEnv({ ...base, ...secrets, OTP_DELIVERY: 'log' }), /OTP_DELIVERY/);
+    const env = parseEnv({ ...base, ...secrets });
+    assert.equal(env.auth.otpDelivery, 'disabled');
     assert.equal(env.swaggerEnabled, false, 'API docs are off in production unless enabled explicitly');
     assert.equal(env.logLevel, 'info');
   });

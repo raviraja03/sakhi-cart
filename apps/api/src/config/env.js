@@ -1,4 +1,5 @@
 import './load-env.js';
+import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 
 const bool = z
@@ -34,6 +35,18 @@ const schema = z.object({
   // Public base URL of the media bucket/CDN. Product media is stored as object keys and exposed as URLs built from this.
   MEDIA_BASE_URL: z.string().url().optional(),
 
+  // Authentication. Secrets are required in production; in development and test a random per-process secret is used
+  // (tokens then stop working when the process restarts).
+  JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters').optional(),
+  OTP_HMAC_SECRET: z.string().min(32, 'must be at least 32 characters').optional(),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+  BCRYPT_COST: z.coerce.number().int().min(4).max(15).default(12),
+  // 'log' hands one-time codes to the log/outbox (development and test ONLY). 'disabled' refuses to send.
+  // Real SMS / e-mail providers are not selected yet (TRD 18), so production defaults to 'disabled'.
+  OTP_DELIVERY: z.enum(['log', 'disabled']).optional(),
+  // Set to true once MFA enrolment exists. Until then admin routes cannot be gated on it.
+  ADMIN_MFA_REQUIRED: bool.default(false),
+
   // Seeding (development and test only)
   SEED_ADMIN_EMAIL: z.string().email().default('admin@sakhicart.example'),
   SEED_ADMIN_PASSWORD: z.string().min(12).optional(),
@@ -54,6 +67,9 @@ export function parseEnv(source = process.env) {
   if (env.NODE_ENV === 'production') {
     const missing = [];
     if (!env.DATABASE_URL && !env.DB_PASSWORD) missing.push('DATABASE_URL (or DB_PASSWORD)');
+    if (!env.JWT_ACCESS_SECRET) missing.push('JWT_ACCESS_SECRET');
+    if (!env.OTP_HMAC_SECRET) missing.push('OTP_HMAC_SECRET');
+    if (env.OTP_DELIVERY === 'log') throw new Error('OTP_DELIVERY=log is for development only and would expose one-time codes in logs.');
     if (env.CORS_ORIGINS.split(',').some((o) => o.trim() === '*')) {
       throw new Error('CORS_ORIGINS must list explicit origins in production; "*" is not allowed.');
     }
@@ -88,6 +104,14 @@ export function parseEnv(source = process.env) {
       rateLimitMax: env.RATE_LIMIT_MAX,
     },
     mediaBaseUrl: env.MEDIA_BASE_URL?.replace(/\/$/, ''),
+    auth: {
+      accessSecret: env.JWT_ACCESS_SECRET ?? randomBytes(48).toString('base64url'),
+      otpSecret: env.OTP_HMAC_SECRET ?? randomBytes(48).toString('base64url'),
+      accessTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
+      bcryptCost: env.BCRYPT_COST,
+      otpDelivery: env.OTP_DELIVERY ?? (isProduction ? 'disabled' : 'log'),
+      adminMfaRequired: env.ADMIN_MFA_REQUIRED,
+    },
     swaggerEnabled: env.SWAGGER_ENABLED ?? !isProduction,
     seed: { adminEmail: env.SEED_ADMIN_EMAIL, adminPassword: env.SEED_ADMIN_PASSWORD },
   };

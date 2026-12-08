@@ -1,11 +1,29 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, PackageSearch, ShoppingBag } from 'lucide-react';
+import { authEnabled } from '../../data/auth/authClient.js';
+import { useAuthStore } from '../../features/auth/authStore.js';
 import InfoPage from '../../components/info/InfoPage.jsx';
 import DemoNotice from '../../components/layout/DemoNotice.jsx';
 import { useCartStore } from '../../features/cart/cartStore.js';
 import { useOrderStore } from '../../features/orders/orderStore.js';
 import { useWishlistStore } from '../../features/wishlist/wishlistStore.js';
 import { formatDateTime, formatINR } from '../../lib/format.js';
+
+function SignInPanel() {
+  const status = useAuthStore((s) => s.status);
+  const user = useAuthStore((s) => s.user);
+  const restore = useAuthStore((s) => s.restore);
+  useEffect(() => { restore(); }, [restore]);
+  if (!authEnabled || status === 'loading') return null;
+  return (
+    <p className="mb-6 rounded-lg border border-line bg-white p-4 text-small text-brown-muted">
+      {status === 'authenticated'
+        ? <>Signed in as {user.fullName}. <Link to="/account/profile" className="text-pink underline underline-offset-4">Open your profile</Link></>
+        : <><Link to="/sign-in" className="text-pink underline underline-offset-4">Sign in</Link> or <Link to="/sign-up" className="text-pink underline underline-offset-4">create an account</Link> to save addresses and see real orders.</>}
+    </p>
+  );
+}
 
 function Overview() {
   const cartCount = useCartStore((s) => s.lines.reduce((n, l) => n + l.quantity, 0));

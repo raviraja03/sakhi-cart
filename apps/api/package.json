@@ -19,6 +19,7 @@
     "db:seed:undo": "node database/cli.js seed:undo",
     "db:check": "node database/cli.js check",
     "db:models": "node scripts/generate-models.js",
+    "admin:create": "node scripts/create-admin.js",
     "db:local": "node scripts/local-postgres.js"
   },
   "devDependencies": {
@@ -37,6 +38,7 @@
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
     "pg-hstore": "^2.3.4",
     "pino": "^10.4.0",

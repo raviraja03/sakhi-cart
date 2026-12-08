@@ -25,7 +25,17 @@ With Docker instead: set `POSTGRES_PASSWORD` in a root `.env`, then `docker comp
 | `GET /health`, `/health/ready` (also under `/api/v1`) | liveness; readiness = database up and no pending migrations |
 | `GET /api/v1/categories` | active category tree |
 | `GET /api/v1/products`, `/api/v1/products/:slug` | public catalogue (search, filters, sorting, pagination) |
+| `/api/v1/auth/*` | register, password and code sign-in, refresh, logout (see [AUTH_SECURITY.md](../../docs/AUTH_SECURITY.md)) |
+| `/api/v1/me/*` | profile, password, sessions; customers: addresses and orders |
+| `/api/v1/seller/*` | seller workspace: staff, own products and orders |
+| `/api/v1/admin/*` | users, roles, seller approval, audit log |
 | `GET /api/v1/docs`, `/api/v1/openapi.json` | Swagger UI and the OpenAPI document |
+
+Create the first administrator (production bootstrap; the password comes from the environment, not the command line):
+
+```
+ADMIN_PASSWORD="<12+ characters>" npm run admin:create -w apps/api -- --email you@example.com --name "Your Name"
+```
 
 ## Database commands
 

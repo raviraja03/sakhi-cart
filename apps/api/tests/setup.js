@@ -5,3 +5,5 @@ process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL ??= 'postgres://sakhi:sakhi_local_dev@127.0.0.1:55432/sakhi_cart_test';
 process.env.LOG_LEVEL ??= 'silent';
 process.env.RATE_LIMIT_MAX ??= '100000';
+process.env.BCRYPT_COST ??= '4'; // fast hashing in tests only
+process.env.OTP_DELIVERY ??= 'log';

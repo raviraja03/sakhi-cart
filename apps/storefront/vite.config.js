@@ -25,7 +25,11 @@ const vendorChunks = [
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), htmlMeta(loadEnv(mode, process.cwd(), 'VITE_'))],
-  server: { port: 5173 },
+  server: {
+    port: 5173,
+    // Same-origin API calls in development (set VITE_API_BASE_URL=/api/v1), so the refresh cookie is first-party.
+    proxy: { '/api': { target: process.env.VITE_DEV_API_TARGET || 'http://localhost:4000', changeOrigin: false } },
+  },
   build: {
     sourcemap: false,
     chunkSizeWarningLimit: 600,

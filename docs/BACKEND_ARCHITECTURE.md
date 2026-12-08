@@ -26,9 +26,9 @@ apps/api/
     app.js               middleware order and route mounting (createApp() so tests need no port)
     config/              env.js (Zod-validated, fails fast), load-env.js, logger.js
     db/                  sequelize.js, schemaStatus.js, models/ (domains.js, definitions/*, relations.generated.js, index.js)
-    middleware/          requestId, requestLogger, security (helmet, CORS, rate limit, JSON-only, no-store),
+    middleware/          requestId, requestLogger, security (helmet, CORS, rate limit, JSON-only, no-store), authenticate, authorize, trustedOrigin,
                          validate, errorHandler
-    modules/             health/, categories/, products/  (routes + schemas + service per module)
+    modules/             health/, categories/, products/, auth/, me/, seller/, admin/, audit/  (routes + schemas + service per module)
     docs/openapi.js
     utils/               ApiError, response envelope, pagination
   database/
@@ -60,6 +60,7 @@ unique or foreign-key violation 409, failed `CHECK` or model validation 422, rat
 
 ## Security measures in place
 
+- Authentication and authorization: JWT access tokens backed by revocable sessions, rotating HttpOnly refresh cookies, OTP and login throttling, permission middleware and seller / customer tenant scoping. Full description: [AUTH_SECURITY.md](AUTH_SECURITY.md).
 - Helmet with a `default-src 'none'` policy for API responses (Swagger UI gets its own, narrower exception), no
   `X-Powered-By`, `Referrer-Policy: no-referrer`, HSTS in production, `Cache-Control: no-store` on API responses
   (public catalogue GETs opt in to short caching).
@@ -104,8 +105,7 @@ build machine; see PROJECT_PROGRESS.md.
 
 ## Not built yet (planned, in this order)
 
-1. Authentication and RBAC middleware: OTP / email login, JWT access + rotating refresh cookie, permission checks
-   from the seeded roles, seller tenant scoping. The tables (`users`, `user_sessions`, `roles`, `seller_users`) are ready.
+1. Remaining auth items: OTP delivery provider, admin MFA enrolment, password reset (see [AUTH_SECURITY.md](AUTH_SECURITY.md)).
 2. Customer endpoints: profile, addresses, cart, checkout quote, order creation with stock reservation and idempotency.
 3. Payment gateway adapter and verified webhooks (provider not yet chosen).
 4. Seller and admin endpoints (applications, document upload with signed URLs, moderation, fulfilment, settlements).

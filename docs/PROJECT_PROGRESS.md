@@ -21,7 +21,7 @@ Later phases are proposals and will be confirmed one at a time.
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Backend foundation and database: Express API, PostgreSQL, Sequelize, migrations and seeders, validation, error handling, logging and request IDs, security middleware, `/api/v1`, Swagger, health checks, Docker, 60-table schema | Complete, pending review |
-| 2 | Authentication, roles and permissions enforcement, seller tenant isolation | Not started |
+| 2 | Authentication, roles and permissions enforcement, seller tenant isolation. [AUTH_SECURITY.md](AUTH_SECURITY.md). (Requested as "Milestone 2, Phase 1: authentication"; numbered 2 here because the backend foundation is already Phase 1.) | Complete, pending review. OTP provider and admin MFA enrolment not built |
 | 3 | Customer commerce: cart, checkout, orders, stock reservation, payments | Not started (payment gateway not chosen) |
 | 4 | Seller and admin APIs, seller and admin portals | Not started |
 | 5 | Commissions, settlements, CMS, support, notifications, storefront connected to the real API | Not started |
@@ -51,7 +51,15 @@ See [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) and [DATABASE_DESIGN.md](
 - PostgreSQL 16 (the Docker and CI image) has not been tested; development used the embedded 19 beta build. Nothing used needs more than PostgreSQL 13 (`gen_random_uuid`).
 - No load test; rate limiting is in-memory (single instance only).
 
-**Not built yet** (see BACKEND_ARCHITECTURE.md): authentication, RBAC enforcement, cart, checkout, orders, payments, seller and admin endpoints, worker, Redis, file storage, and connecting the storefront.
+**Not built yet** (see BACKEND_ARCHITECTURE.md): cart, checkout, orders, payments, seller and admin endpoints, worker, Redis, file storage, and connecting the storefront.
+
+## Milestone 2, authentication summary
+
+**Built**: customer registration and sign-in (password, mobile or e-mail one-time code), seller sign-up with admin approval before activation, admin sign-in, rotating refresh cookies with reuse detection, permission and tenant middleware, profile / address / session management, seller staff and own-product and own-order endpoints, admin user, role and seller-approval endpoints, audit log, OpenAPI entries, a first-admin command, and storefront sign-in, sign-up and profile pages (active only when `VITE_API_BASE_URL` is set). Details and open items: [AUTH_SECURITY.md](AUTH_SECURITY.md).
+
+**Verified (8 December 2026)**: **120 of 120 API tests** pass against real PostgreSQL (74 new: authentication unit and flow tests, session and refresh-token tests, seller and customer isolation, the admin role matrix, audit and MFA flag); migration 0009 (`otp_codes`, `login_attempts`, session hardening) applies and reverts. Storefront: **413 of 413 tests** pass (run on Node 22 because Node 20.18 cannot start jsdom), lint is clean in both apps, and the production build succeeds.
+
+**Not verified**: sign-in was not exercised in a real browser against a running API (the client logic is unit tested with a mocked `fetch`, and the API cookie flow is tested with supertest). Real OTP delivery, TOTP MFA, Docker and CI are untested or unbuilt (see AUTH_SECURITY.md).
 
 ## Phase 3 summary
 

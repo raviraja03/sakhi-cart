@@ -95,6 +95,9 @@ export const routes = [
           },
           { path: 'track-order', lazy: page(() => import('../pages/info/TrackOrderPage.jsx')) },
           { path: 'account', lazy: page(() => import('../pages/info/AccountPage.jsx')) },
+          { path: 'account/profile', lazy: page(() => import('../pages/auth/ProfilePage.jsx')) },
+          { path: 'sign-in', lazy: page(() => import('../pages/auth/SignInPage.jsx')) },
+          { path: 'sign-up', lazy: page(() => import('../pages/auth/SignUpPage.jsx')) },
           {
             path: 'journal',
             lazy: page(() => import('../pages/info/JournalPages.jsx'), 'JournalPage'),

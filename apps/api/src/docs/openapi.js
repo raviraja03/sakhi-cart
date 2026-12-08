@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { authPaths, authSecuritySchemes, authTags } from './openapi.auth.js';
 
 const pkg = createRequire(import.meta.url)('../../package.json');
 
@@ -37,8 +38,10 @@ export function buildOpenApiSpec({ serverUrl = '/api/v1' } = {}) {
     tags: [
       { name: 'Health', description: 'Liveness and readiness probes' },
       { name: 'Catalogue', description: 'Public catalogue (no authentication)' },
+      ...authTags,
     ],
     paths: {
+      ...authPaths,
       '/health': {
         get: {
           tags: ['Health'],
@@ -138,6 +141,7 @@ export function buildOpenApiSpec({ serverUrl = '/api/v1' } = {}) {
       },
     },
     components: {
+      securitySchemes: authSecuritySchemes,
       schemas: {
         Meta: {
           type: 'object',
