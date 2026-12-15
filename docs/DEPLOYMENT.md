@@ -13,7 +13,7 @@ behind Nginx with HTTPS. It covers first-time setup, every later deployment, rol
   and `sitemap.xml`. All of it is static files.
 - There is **no Node server, database or API** to run in Milestone 1. Nginx serves the files. Products, sellers and orders are
   sample data inside the JavaScript; demo orders and forms never leave the visitor's browser.
-- Milestone 2 (Express, PostgreSQL) will add a backend. This document will then gain a section for it.
+- Milestone 2 adds the API (Express, PostgreSQL) and the admin panel. Section 15 covers the admin panel and its Nginx site.
 
 How a request is served:
 
@@ -279,3 +279,47 @@ shows "A new version is available" with a Reload button instead of a broken page
 | `403 Forbidden` | Nginx cannot read the files: check `chmod 755` on the folders and that `current` is a valid link. |
 | `deploy.sh` stops at `SITE_URL must start with https://` | Set `SITE_URL=https://YOUR.DOMAIN` or `VITE_SITE_URL` in `.env.production`. |
 | Sitemap lists `localhost` | The site was built without `VITE_SITE_URL`. Set it and redeploy. |
+
+## 15. Admin panel (apps/admin)
+
+The admin panel is a second static single-page app. Unlike the storefront it needs the **API** (`apps/api`, Node 20+ with
+PostgreSQL), which must already be running on the server, by default on `127.0.0.1:4000`. Deploying the API itself (process
+manager, `.env`, migrations) is not covered by this guide yet. See [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) and
+[ADMIN_PANEL.md](ADMIN_PANEL.md).
+
+Serve the admin panel from its **own host name** (for example `admin.your-domain`). Nginx proxies `/api/` and `/media/`
+on that host to the API. The browser then sees a single origin: the refresh cookie stays `SameSite=Strict` and no CORS
+preflights are needed.
+
+```bash
+# Once: DNS A record for admin.your-domain, certificate as in section 5 (bootstrap config with the admin host), then:
+sudo mkdir -p /var/www/sakhicart-admin/releases && sudo chown -R deploy:deploy /var/www/sakhicart-admin
+sudo cp deploy/nginx/sakhicart-admin.conf /etc/nginx/sites-available/
+sudo sed -i 's/admin.example.com/admin.your-domain/g' /etc/nginx/sites-available/sakhicart-admin.conf
+sudo ln -s /etc/nginx/sites-available/sakhicart-admin.conf /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+In the API's `.env` on the server, list the admin origin. The API checks `Origin` on sign-in, token refresh and every change:
+
+```
+CORS_ORIGINS=https://your-domain,https://admin.your-domain
+TRUST_PROXY=1
+```
+
+Every deployment, from the repository root on your machine:
+
+```bash
+ADMIN_URL=https://admin.your-domain STOREFRONT_URL=https://your-domain deploy/deploy-admin.sh deploy@your-server
+```
+
+The script runs the admin lint and tests, builds `apps/admin/dist`, uploads a timestamped release, and switches
+`/var/www/sakhicart-admin/current`. It then checks that the app, a client-side route, `/api/v1/health` and the refusal of an
+anonymous admin request all answer as expected. To roll back:
+`APP_DIR=/var/www/sakhicart-admin deploy/rollback.sh deploy@your-server`.
+
+Optional hardening: restrict the admin host to office or VPN addresses with the commented `allow` / `deny` lines in the
+config, and set `ADMIN_MFA_REQUIRED=true` once MFA enrolment exists.
+
+**Verified:** the admin build, and the config file read by hand against the storefront config it is based on. **Not
+verified:** `nginx -t` on this file, and the script end to end. Both need a server with the API running.

@@ -24,11 +24,39 @@ Later phases are proposals and will be confirmed one at a time.
 | 2 | Authentication, roles and permissions enforcement, seller tenant isolation. [AUTH_SECURITY.md](AUTH_SECURITY.md). (Requested as "Milestone 2, Phase 1: authentication"; numbered 2 here because the backend foundation is already Phase 1.) | Complete, pending review. OTP provider and admin MFA enrolment not built |
 | 3 | Seller and SHG onboarding: application, private document storage, admin verification, seller portal status and profile. [SELLER_ONBOARDING.md](SELLER_ONBOARDING.md) | Complete, pending review. No notifications, no malware scan |
 | 4 | Catalogue management: seller products, variants, SKUs, prices and discounts, photos, stock and stock ledger, reservations, low-stock alerts, GI / ODOP / SHG / Handmade claims with evidence and independent verification, moderation, categories, subcategories, crafts, regions, featured products, homepage collections, PostgreSQL search and filters, storefront catalogue on the API. [CATALOGUE.md](CATALOGUE.md). (Requested as "Milestone 2, Phase 3".) | Complete, pending review. Cart and checkout still client-side |
+| 4A | Admin panel: separate admin app (`apps/admin`) with dashboard, customers, sellers, categories, products, orders (cancellation, shipments, returns, refund workflow), finance (transactions, commissions, settlements, payouts, reconciliation), content (banners, homepage sections, collections, About, artisan stories, FAQs, policies), corporate enquiries, support, reports with CSV / XLSX export, settings (admin users, roles and permissions, marketplace settings, audit log). Storefront forms now post to the API. [ADMIN_PANEL.md](ADMIN_PANEL.md). (Requested as "Milestone 2, Phase 4".) | Complete, pending review. No checkout yet, so orders are sample data; no payment gateway or e-mail / SMS provider |
 | 5 | Customer commerce: server cart, checkout, orders (using the stock reservations from 4), payments | Not started (payment gateway not chosen) |
-| 6 | Seller order tools, fulfilment and shipping, admin order operations | Not started |
-| 7 | Commissions, settlements, CMS, support, notifications | Not started |
+| 6 | Seller order tools, fulfilment and shipping | Admin order operations done in 4A; seller side not started |
+| 7 | Notifications; payment-gateway refunds and payouts | Commissions, settlements, CMS and support admin done in 4A; notifications not started |
 
 See [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) and [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+
+## Milestone 2, admin panel summary
+
+**Built**: migration 0012 (return requests, enquiry notes, homepage sections, refund decisions, enquiry follow-up, ticket
+first response, artisan stories); seeders 005 (role permission additions, settlement hold placeholder, homepage sections)
+and 006 (development-only sample orders); about 80 admin API routes under `/api/v1/admin` with server-side pagination,
+search and filters, permission checks and audit entries; public content, settings and form endpoints; OpenAPI entries;
+the admin app (`apps/admin`: React 19, Vite, Tailwind, React Query) with permission-based navigation, skeletons, empty
+and error states, confirmation dialogs, toasts and zod forms; Nginx site and deploy script for an admin host. The staff
+screens were removed from the storefront. The test and local databases are now created as UTF-8 (₹ and Hindi failed on the
+old WIN1252 default), and `db:check` warns about a non-UTF-8 database.
+
+**Verified (15 December 2026)**: per-module API integration tests against real PostgreSQL (dashboard, customers, sellers,
+categories, products, orders, finance, content, enquiries and support, reports, settings, encoding). They cover
+separation of duties for refunds and settlements, permission refusals, audit entries and formula-safe exports. Admin
+app: 35 component tests across every module. Storefront tests pass after the admin screens were removed. Lint is clean
+in all three apps. The admin and storefront production builds succeed. Full API suite: 224 tests, 220 passed on the first
+run. That run was slowed to 30 minutes by a busy machine. Three tests hit the 15-second database statement timeout
+while resetting test data. One CMS test assumed the seeded homepage order, which an earlier run had changed; the test
+was fixed. Re-run of the four affected files: 72 of 72 pass. Storefront 454 of 454, admin 35 of 35. Live check:
+the admin API driven in-process over HTTP against the development database with the sample orders. Sign-in, dashboard
+(real totals and trend), orders, returns, refunds, customers, enquiries, tickets, payments and the sales report with CSV
+export all answered correctly.
+
+**Not verified**: the admin screens were not clicked through in a real browser against a running API. Their logic is
+tested with the API mocked, and the API behind them is integration tested. `nginx -t` was not run on the admin site
+config. The admin deploy script was not run end to end.
 
 ## Milestone 2, catalogue management summary
 
@@ -278,7 +306,7 @@ browser (last 5) and "Clear demo data" removes it, including the typed address.
 | 13 | Contact details (email, phone, hours, address) are sample values. Real details are needed before launch. | Client |
 | 14 | Policies, FAQ answers, seller agreement topics and grievance contact need the client's decisions and legal review. Each draft lists what is undecided. | Client / legal |
 | 15 | Seller profile and cover images: profile pictures are labelled initials placeholders, and cover photos are illustrative craft photos. Real maker photography, with consent, should replace both. | Client |
-| 16 | Forms (corporate enquiry, contact, seller interest, newsletter) send nothing. Real endpoints, email delivery and spam protection are Milestone 2. | Milestone 2 |
+| 16 | Corporate enquiry and contact forms now post to the API (rate-limited, consent required) when the storefront runs against it, and staff handle them in the admin panel. The seller-interest and newsletter forms still send nothing. No e-mail delivery or CAPTCHA yet. | Milestone 2 |
 | 17 | Not deployed. The Nginx config, scripts and guide were tested locally on real nginx, but never on a VPS with a real domain and certificate. A domain, server and SSH access are needed. | Client |
 | 18 | Link previews (WhatsApp, Facebook) show the site-wide card for every page, because the site is client-rendered. Pre-rendering or server-side rendering would fix this. | Milestone 2 |
 | 19 | No automated accessibility audit (axe, Lighthouse), no Safari or Firefox pass, no real-device pass. Keyboard and screen-reader semantics were checked in Edge and in tests only. | Next phase |

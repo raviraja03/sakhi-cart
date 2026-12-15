@@ -35,8 +35,11 @@ describe('admin: content (CMS)', () => {
 
   it('shows, hides and reorders homepage sections', async () => {
     const e = await editor();
+    // Sections are reference data that survive between tests and runs, so do not assume the seeded order or visibility.
     const sections = (await e.get('/admin/cms/homepage-sections').expect(200)).body.data;
-    assert.equal(sections[0].key, 'hero');
+    assert.ok(sections.length >= 3 && sections.some((s) => s.key === 'hero'));
+    assert.deepEqual(sections.map((s) => s.sortOrder), [...sections.map((s) => s.sortOrder)].sort((a, b) => a - b));
+    await e.patch(`/admin/cms/homepage-sections/${sections[2].id}`, { isVisible: true }).expect(200);
     await e.patch(`/admin/cms/homepage-sections/${sections[1].id}`, { isVisible: false }).expect(200);
     const order = [sections[2].id, sections[0].id, ...sections.slice(3).map((s) => s.id), sections[1].id];
     await e.put('/admin/cms/homepage-sections/order', { ids: order.slice(1) }).expect(400);

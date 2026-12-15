@@ -45,7 +45,7 @@ export async function up({ transaction, logger }) {
     const placedAt = new Date(Date.now() - (n * 2 + 1) * DAY);
     const order = await models.Order.create({
       customerId: customer.id, paymentMethod: paymentStatus === 'COD_PENDING' ? 'COD' : 'ONLINE', status, paymentStatus,
-      subtotalMinor: subtotal, totalMinor: subtotal, placedAt, customerNote: 'SAMPLE ORDER (development seed)',
+      subtotalMinor: subtotal, totalMinor: subtotal, placedAt: status === 'PENDING_PAYMENT' ? null : placedAt, customerNote: 'SAMPLE ORDER (development seed)',
       ...(status === 'CANCELLED' && { cancelledAt: placedAt, cancellationReason: 'Sample cancellation' }),
     }, { transaction });
     await models.OrderAddress.create({ orderId: order.id, addressType: 'SHIPPING', fullName: customer.fullName, phone: '+919800000000', line1: 'Sample address', city: 'Pune', state: 'Maharashtra', pincode: '411001' }, { transaction });
