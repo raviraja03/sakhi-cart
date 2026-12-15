@@ -112,7 +112,8 @@ const toCategory = (c, stats) => ({
   name: c.name,
   description: c.description,
   productCount: stats.get(c.id)?.product_count ?? 0,
-  image: toImage(stats.get(c.id)?.image ?? null),
+  // An image an administrator uploaded wins; otherwise the most popular product's photo.
+  image: c.imageKey ? toImage({ key: c.imageKey, small: c.imageKey.replace(/\.webp$/, '-sm.webp'), alt: c.name }) : toImage(stats.get(c.id)?.image ?? null),
 });
 
 export async function listCategories() {

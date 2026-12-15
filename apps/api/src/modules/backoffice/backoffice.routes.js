@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requirePermission } from '../../middleware/authorize.js';
 import { validate } from '../../middleware/validate.js';
 import { ok } from '../../utils/response.js';
+import { categoriesRouter } from './categories.routes.js';
 import { customersRouter } from './customers.routes.js';
 import { getDashboard } from './dashboard.service.js';
 import { sellerPerformance } from './sellers.service.js';
@@ -18,6 +19,7 @@ backofficeRouter.get('/admin/dashboard', validate({ query: z.object({ days: z.co
   ok(req, res, await getDashboard(req.auth, req.valid.query)));
 
 backofficeRouter.use(customersRouter);
+backofficeRouter.use(categoriesRouter);
 
 backofficeRouter.get('/admin/sellers/:id/performance', requirePermission('sellers.view'), validate({
   params: idParams, query: z.object({ days: z.coerce.number().int().refine((d) => [30, 90, 365].includes(d), 'Use 30, 90 or 365.').default(90) }).strict(),

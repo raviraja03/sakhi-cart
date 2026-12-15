@@ -1,6 +1,7 @@
 import { DatabaseError, UniqueConstraintError } from 'sequelize';
 import { models, sequelize } from '../../db/models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { mediaUrl } from '../../integrations/mediaStore.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { slugify } from '../auth/normalize.js';
 import { rows } from './shared.js';
@@ -48,7 +49,9 @@ const inUse = (usage) => Object.entries(usage).some(([k, n]) => k !== 'on_sale' 
 
 const toRecord = (record) => {
   const plain = record.get({ plain: true });
-  return Object.fromEntries(Object.entries(plain).filter(([k]) => !['createdAt', 'updatedAt'].includes(k)));
+  const out = Object.fromEntries(Object.entries(plain).filter(([k]) => !['createdAt', 'updatedAt'].includes(k)));
+  if ('imageKey' in plain) out.imageUrl = mediaUrl(plain.imageKey);
+  return out;
 };
 
 function mapDbError(error, label) {

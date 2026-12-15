@@ -60,6 +60,7 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const MULTIPART_ROUTES = [
   /^\/seller\/application\/documents$/,
   new RegExp(`^/seller/products/${UUID}/media$`),
+  new RegExp(`^/admin/(categories|banners|cms/pages)/${UUID}/image$`),
   new RegExp(`^/seller/products/${UUID}/claims/(GI|ODOP|SHG|HANDMADE)/evidence$`),
 ];
 
