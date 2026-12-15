@@ -21,8 +21,23 @@ export function define(sequelize) {
         publishedAt: { type: DataTypes.DATE, field: 'published_at' },
         authorId: { type: DataTypes.UUID, field: 'author_id' },
         updatedBy: { type: DataTypes.UUID, field: 'updated_by' },
+        sellerId: { type: DataTypes.UUID, field: 'seller_id' },
       },
       { tableName: 'cms_pages', timestamps: true, createdAt: 'createdAt', updatedAt: 'updatedAt', underscored: true },
+    ),
+    HomepageSection: sequelize.define(
+      'HomepageSection',
+      {
+        id: { type: DataTypes.UUID, field: 'id', primaryKey: true, defaultValue: DataTypes.UUIDV4, allowNull: false },
+        sectionKey: { type: DataTypes.TEXT, field: 'section_key', allowNull: false },
+        title: { type: DataTypes.TEXT, field: 'title', allowNull: false },
+        subtitle: { type: DataTypes.TEXT, field: 'subtitle' },
+        isVisible: { type: DataTypes.BOOLEAN, field: 'is_visible', defaultValue: true, allowNull: false },
+        sortOrder: { type: DataTypes.INTEGER, field: 'sort_order', defaultValue: 0, allowNull: false },
+        config: { type: DataTypes.JSONB, field: 'config', defaultValue: {}, allowNull: false },
+        updatedBy: { type: DataTypes.UUID, field: 'updated_by' },
+      },
+      { tableName: 'homepage_sections', timestamps: true, createdAt: 'createdAt', updatedAt: 'updatedAt', underscored: true },
     ),
     Banner: sequelize.define(
       'Banner',

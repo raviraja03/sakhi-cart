@@ -15,6 +15,8 @@ export function applyGeneratedRelations(m) {
   m.User.hasMany(m.Cart, { foreignKey: { name: 'userId', field: 'user_id' }, as: 'carts' });
   m.Category.belongsTo(m.Category, { foreignKey: { name: 'parentId', field: 'parent_id' }, as: 'parent' });
   m.CmsPage.belongsTo(m.User, { foreignKey: { name: 'authorId', field: 'author_id' }, as: 'author' });
+  m.CmsPage.belongsTo(m.Seller, { foreignKey: { name: 'sellerId', field: 'seller_id' }, as: 'seller' });
+  m.Seller.hasMany(m.CmsPage, { foreignKey: { name: 'sellerId', field: 'seller_id' }, as: 'cmsPages' });
   m.CmsPage.belongsTo(m.User, { foreignKey: { name: 'updatedBy', field: 'updated_by' }, as: 'updatedByUser' });
   m.CollectionProduct.belongsTo(m.Collection, { foreignKey: { name: 'collectionId', field: 'collection_id' }, as: 'collection' });
   m.Collection.hasMany(m.CollectionProduct, { foreignKey: { name: 'collectionId', field: 'collection_id' }, as: 'collectionProducts' });
@@ -45,6 +47,10 @@ export function applyGeneratedRelations(m) {
   m.CustomerProfile.belongsTo(m.User, { foreignKey: { name: 'userId', field: 'user_id' }, as: 'user' });
   m.User.hasOne(m.CustomerProfile, { foreignKey: { name: 'userId', field: 'user_id' }, as: 'customerProfile' });
   m.Enquiry.belongsTo(m.User, { foreignKey: { name: 'assignedTo', field: 'assigned_to' }, as: 'assignedToUser' });
+  m.EnquiryNote.belongsTo(m.User, { foreignKey: { name: 'authorUserId', field: 'author_user_id' }, as: 'authorUser' });
+  m.EnquiryNote.belongsTo(m.Enquiry, { foreignKey: { name: 'enquiryId', field: 'enquiry_id' }, as: 'enquiry' });
+  m.Enquiry.hasMany(m.EnquiryNote, { foreignKey: { name: 'enquiryId', field: 'enquiry_id' }, as: 'enquiryNotes' });
+  m.HomepageSection.belongsTo(m.User, { foreignKey: { name: 'updatedBy', field: 'updated_by' }, as: 'updatedByUser' });
   m.IdempotencyKey.belongsTo(m.User, { foreignKey: { name: 'userId', field: 'user_id' }, as: 'user' });
   m.User.hasMany(m.IdempotencyKey, { foreignKey: { name: 'userId', field: 'user_id' }, as: 'idempotencyKeys' });
   m.InventoryItem.belongsTo(m.ProductVariant, { foreignKey: { name: 'variantId', field: 'variant_id' }, as: 'variant' });
@@ -130,6 +136,16 @@ export function applyGeneratedRelations(m) {
   m.Refund.belongsTo(m.Payment, { foreignKey: { name: 'paymentId', field: 'payment_id' }, as: 'payment' });
   m.Payment.hasMany(m.Refund, { foreignKey: { name: 'paymentId', field: 'payment_id' }, as: 'refunds' });
   m.Refund.belongsTo(m.User, { foreignKey: { name: 'requestedBy', field: 'requested_by' }, as: 'requestedByUser' });
+  m.ReturnRequest.belongsTo(m.User, { foreignKey: { name: 'customerId', field: 'customer_id' }, as: 'customer' });
+  m.ReturnRequest.belongsTo(m.User, { foreignKey: { name: 'decidedBy', field: 'decided_by' }, as: 'decidedByUser' });
+  m.ReturnRequest.belongsTo(m.Order, { foreignKey: { name: 'orderId', field: 'order_id' }, as: 'order' });
+  m.Order.hasMany(m.ReturnRequest, { foreignKey: { name: 'orderId', field: 'order_id' }, as: 'returnRequests' });
+  m.ReturnRequest.belongsTo(m.OrderItem, { foreignKey: { name: 'orderItemId', field: 'order_item_id' }, as: 'orderItem' });
+  m.OrderItem.hasMany(m.ReturnRequest, { foreignKey: { name: 'orderItemId', field: 'order_item_id' }, as: 'returnRequests' });
+  m.ReturnRequest.belongsTo(m.Refund, { foreignKey: { name: 'refundId', field: 'refund_id' }, as: 'refund' });
+  m.Refund.hasMany(m.ReturnRequest, { foreignKey: { name: 'refundId', field: 'refund_id' }, as: 'returnRequests' });
+  m.ReturnRequest.belongsTo(m.Seller, { foreignKey: { name: 'sellerId', field: 'seller_id' }, as: 'seller' });
+  m.Seller.hasMany(m.ReturnRequest, { foreignKey: { name: 'sellerId', field: 'seller_id' }, as: 'returnRequests' });
   m.RolePermission.belongsTo(m.Permission, { foreignKey: { name: 'permissionId', field: 'permission_id' }, as: 'permission' });
   m.Permission.hasMany(m.RolePermission, { foreignKey: { name: 'permissionId', field: 'permission_id' }, as: 'rolePermissions' });
   m.RolePermission.belongsTo(m.Role, { foreignKey: { name: 'roleId', field: 'role_id' }, as: 'role' });

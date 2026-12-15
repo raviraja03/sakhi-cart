@@ -100,6 +100,28 @@ export function define(sequelize) {
       },
       { tableName: 'order_status_history', timestamps: true, createdAt: 'createdAt', updatedAt: false, underscored: true },
     ),
+    ReturnRequest: sequelize.define(
+      'ReturnRequest',
+      {
+        id: { type: DataTypes.UUID, field: 'id', primaryKey: true, defaultValue: DataTypes.UUIDV4, allowNull: false },
+        returnNumber: { type: DataTypes.TEXT, field: 'return_number' },
+        orderId: { type: DataTypes.UUID, field: 'order_id', allowNull: false },
+        orderItemId: { type: DataTypes.UUID, field: 'order_item_id', allowNull: false },
+        sellerId: { type: DataTypes.UUID, field: 'seller_id', allowNull: false },
+        customerId: { type: DataTypes.UUID, field: 'customer_id' },
+        quantity: { type: DataTypes.INTEGER, field: 'quantity', allowNull: false },
+        reasonCode: { type: DataTypes.TEXT, field: 'reason_code', allowNull: false },
+        reasonText: { type: DataTypes.TEXT, field: 'reason_text' },
+        status: { type: DataTypes.TEXT, field: 'status', defaultValue: "REQUESTED", allowNull: false },
+        decisionNote: { type: DataTypes.TEXT, field: 'decision_note' },
+        decidedBy: { type: DataTypes.UUID, field: 'decided_by' },
+        decidedAt: { type: DataTypes.DATE, field: 'decided_at' },
+        receivedAt: { type: DataTypes.DATE, field: 'received_at' },
+        closedAt: { type: DataTypes.DATE, field: 'closed_at' },
+        refundId: { type: DataTypes.UUID, field: 'refund_id' },
+      },
+      { tableName: 'return_requests', timestamps: true, createdAt: 'createdAt', updatedAt: 'updatedAt', underscored: true },
+    ),
     Shipment: sequelize.define(
       'Shipment',
       {

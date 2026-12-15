@@ -5,10 +5,10 @@ export const DOMAINS = {
   catalogue: ['categories', 'products', 'product_variants', 'product_media', 'product_provenance', 'provenance_evidence', 'product_status_history', 'collections', 'collection_products'],
   inventory: ['inventory_items', 'inventory_movements', 'stock_reservations'],
   shopping: ['carts', 'cart_items', 'wishlist_items', 'coupons', 'coupon_redemptions'],
-  orders: ['orders', 'order_addresses', 'seller_orders', 'order_items', 'order_status_history', 'shipments', 'shipment_items', 'shipment_events'],
+  orders: ['orders', 'order_addresses', 'seller_orders', 'order_items', 'order_status_history', 'return_requests', 'shipments', 'shipment_items', 'shipment_events'],
   payments: ['payments', 'payment_events', 'refunds', 'webhook_events', 'idempotency_keys'],
   finance: ['commission_rules', 'commission_entries', 'seller_settlements', 'settlement_items', 'payout_transactions'],
-  engagement: ['product_reviews', 'enquiries', 'support_tickets', 'support_messages'],
-  content: ['cms_pages', 'banners', 'faqs', 'policy_versions'],
+  engagement: ['product_reviews', 'enquiries', 'enquiry_notes', 'support_tickets', 'support_messages'],
+  content: ['cms_pages', 'homepage_sections', 'banners', 'faqs', 'policy_versions'],
   platform: ['notification_templates', 'notifications', 'audit_logs', 'system_settings'],
 };

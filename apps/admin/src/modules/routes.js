@@ -1,0 +1,7 @@
+/**
+ * Every admin page, its URL and the permissions that open it (at least one of `any`). Pages are code-split per module.
+ * Keep `any` in step with layout/nav.js and with the API's own checks.
+ */
+export const MODULE_ROUTES = [
+  { path: '', load: () => import('./dashboard/DashboardPage.jsx') },
+];

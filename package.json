@@ -10,8 +10,8 @@
     "dev": "npm run dev -w apps/storefront",
     "build": "npm run build -w apps/storefront",
     "preview": "npm run preview -w apps/storefront",
-    "lint": "npm run lint -w apps/storefront && npm run lint -w apps/api",
-    "test": "npm run test -w apps/storefront && npm run test -w apps/api",
+    "lint": "npm run lint -w apps/storefront && npm run lint -w apps/api && npm run lint -w apps/admin",
+    "test": "npm run test -w apps/storefront && npm run test -w apps/api && npm run test -w apps/admin",
     "format": "prettier --write .",
     "api:dev": "npm run dev -w apps/api",
     "api:start": "npm run start -w apps/api",
@@ -20,7 +20,10 @@
     "db:local": "npm run db:local -w apps/api",
     "db:migrate": "npm run db:migrate -w apps/api",
     "db:seed": "npm run db:seed -w apps/api",
-    "db:check": "npm run db:check -w apps/api"
+    "db:check": "npm run db:check -w apps/api",
+    "admin:dev": "npm run dev -w apps/admin",
+    "admin:build": "npm run build -w apps/admin",
+    "admin:test": "npm run test -w apps/admin"
   },
   "engines": {
     "node": ">=20"

@@ -3,6 +3,7 @@ import { authenticate } from '../../middleware/authenticate.js';
 import { requireAudience, requireMfaWhenEnabled, requirePermission } from '../../middleware/authorize.js';
 import { validate } from '../../middleware/validate.js';
 import { adminCatalogueRouter } from '../catalogue/catalogue.routes.js';
+import { backofficeRouter } from '../backoffice/backoffice.routes.js';
 import { created, ok, okPaginated } from '../../utils/response.js';
 import {
   createUserBody, idParams, listAuditQuery, listUsersQuery, setRolesBody, updateUserBody,
@@ -34,6 +35,8 @@ adminRouter.get('/admin/roles', requirePermission('roles.manage'), async (req, r
 // Seller applications and verification live in modules/onboarding; catalogue moderation, taxonomy, collections and the
 // stock overview in modules/catalogue.
 adminRouter.use(adminCatalogueRouter);
+// Dashboard, customers, orders, finance, content, enquiries, support, reports and settings: modules/backoffice.
+adminRouter.use(backofficeRouter);
 
 // Audit log
 adminRouter.get('/admin/audit-logs', requirePermission('audit.view'), validate({ query: listAuditQuery }), async (req, res) =>

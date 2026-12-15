@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-ivory font-sans text-body text-ink antialiased; }
+  h1, h2, h3 { @apply text-brown; }
+  :focus-visible { outline: 3px solid theme('colors.pink.DEFAULT'); outline-offset: 2px; border-radius: 2px; }
+  dialog::backdrop { background: rgba(84, 40, 23, 0.55); animation: fade-in 160ms ease-out both; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  .skeleton { @apply relative overflow-hidden rounded bg-brown-100/70; }
+  .skeleton::after {
+    content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+    animation: shimmer 1.4s infinite;
+  }
+  .card { @apply rounded-lg border border-line bg-white shadow-card; }
+  .table-base { @apply w-full text-left text-small; }
+  .table-base thead { @apply border-b border-line bg-brown-50 text-brown; }
+  .table-base th, .table-base td { @apply px-3 py-2.5 align-top; }
+  .table-base tbody tr { @apply border-b border-line last:border-0; }
+}
