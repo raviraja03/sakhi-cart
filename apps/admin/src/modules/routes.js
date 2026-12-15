@@ -13,6 +13,7 @@ export const MODULE_ROUTES = [
   { path: 'enquiries/:id', load: () => import('./service/EnquiryPage.jsx'), any: ['enquiries.manage'] },
   { path: 'support', load: () => import('./service/SupportPage.jsx'), any: ['support.handle'] },
   { path: 'support/:id', load: () => import('./service/TicketPage.jsx'), any: ['support.handle'] },
+  { path: 'reports', load: () => import('./reports/ReportsPage.jsx'), any: ['reports.view'] },
   { path: 'customers', load: () => import('./customers/CustomersPage.jsx'), any: ['customers.view'] },
   { path: 'sellers', load: () => import('./sellers/SellersPage.jsx'), any: ['sellers.view'] },
   { path: 'sellers/:id', load: () => import('./sellers/SellerDetailPage.jsx'), any: ['sellers.view'] },
