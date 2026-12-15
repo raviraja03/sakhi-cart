@@ -8,7 +8,7 @@ import FormField from '../../components/ui/FormField.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Select from '../../components/ui/Select.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
-import { submitCorporateEnquiry } from '../../data/api/forms.js';
+import { formsLive, submitCorporateEnquiry } from '../../data/api/forms.js';
 import { BUDGET_RANGES, PRODUCT_INTERESTS } from '../../features/enquiries/options.js';
 import { corporateDefaults, corporateSchema, localToday } from '../../features/enquiries/schemas.js';
 import { useDemoForm } from '../../features/enquiries/useDemoForm.js';
@@ -24,7 +24,7 @@ function EnquiryForm() {
     const v = getValues();
     return (
       <DemoSuccess
-        title="Demo enquiry recorded"
+        title={formsLive ? 'Enquiry received' : 'Demo enquiry recorded'}
         result={result}
         onAgain={startAgain}
         againLabel="Start another enquiry"
@@ -36,7 +36,7 @@ function EnquiryForm() {
           ['Customisation', v.customisation],
         ]}
       >
-        <p className="mt-5 text-small text-brown-muted">In the live marketplace this is where you would be told that your enquiry was received and how the team will respond. This demo makes no promise of a quote or a reply.</p>
+        <p className="mt-5 text-small text-brown-muted">{formsLive ? 'Our corporate team will contact you about a quote. Availability and customisation depend on the makers.' : 'In the live marketplace this is where you would be told that your enquiry was received and how the team will respond. This demo makes no promise of a quote or a reply.'}</p>
       </DemoSuccess>
     );
   }
@@ -100,13 +100,13 @@ function EnquiryForm() {
       <div className="mt-6">
         <ConsentField
           id="corporate-consent"
-          label="I understand this is a demo: my enquiry will not be sent to anyone."
+          label={formsLive ? 'I agree that Sakhi Cart may contact me about this enquiry.' : 'I understand this is a demo: my enquiry will not be sent to anyone.'}
           error={errors.consent?.message}
           registration={register('consent')}
         />
       </div>
-      <Button type="submit" size="lg" className="mt-5" loading={mutation.isPending}>Submit demo enquiry</Button>
-      <p className="mt-2 text-caption text-brown-muted">{mutation.isPending ? 'Checking your enquiry… please do not refresh.' : 'Nothing is sent or stored. Please do not enter real personal details.'}</p>
+      <Button type="submit" size="lg" className="mt-5" loading={mutation.isPending}>{formsLive ? 'Send enquiry' : 'Submit demo enquiry'}</Button>
+      <p className="mt-2 text-caption text-brown-muted">{mutation.isPending ? 'Checking your enquiry… please do not refresh.' : formsLive ? 'We use these details only to reply to you.' : 'Nothing is sent or stored. Please do not enter real personal details.'}</p>
     </form>
   );
 }
@@ -126,10 +126,10 @@ export default function CorporateEnquiryPage() {
     >
       {() => (
         <div className="container-page py-10">
-          <DemoNotice title="This enquiry form is a demo" className="mb-8">
+          {!formsLive && <DemoNotice title="This enquiry form is a demo" className="mb-8">
             Your details are checked in your browser and then discarded: nothing is sent, no quote is prepared and nobody will reply.
             Please do not enter real company or personal details.
-          </DemoNotice>
+          </DemoNotice>}
           <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <EnquiryForm />
             <aside aria-label="About bulk orders" className="space-y-4 lg:sticky lg:top-28 lg:self-start">

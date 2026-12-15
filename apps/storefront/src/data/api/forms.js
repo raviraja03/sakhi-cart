@@ -1,4 +1,5 @@
 import { ApiError, respond } from './client.js';
+import { authEnabled, customerClient } from '../auth/authClient.js';
 import { contactMessageSchema, corporateSchema, sellerInterestSchema } from '../../features/enquiries/schemas.js';
 
 /**
@@ -31,6 +32,31 @@ function demoSubmission(prefix, schema) {
     );
 }
 
-export const submitCorporateEnquiry = demoSubmission('DEMO-ENQ', corporateSchema);
-export const submitContactMessage = demoSubmission('DEMO-MSG', contactMessageSchema);
+const demoCorporate = demoSubmission('DEMO-ENQ', corporateSchema);
+const demoContact = demoSubmission('DEMO-MSG', contactMessageSchema);
+export const submitCorporateEnquiry = (v) => (formsLive ? submitCorporateEnquiryLive(v) : demoCorporate(v));
+export const submitContactMessage = (v) => (formsLive ? submitContactMessageLive(v) : demoContact(v));
 export const submitSellerInterest = demoSubmission('DEMO-SELL', sellerInterestSchema);
+
+// ---- Live submission (VITE_API_BASE_URL set) ---------------------------------------------------------------------
+/**
+ * With an API configured, the corporate enquiry and contact forms are stored and reach the staff queues (admin panel:
+ * Corporate enquiries, Support). VITE_FORMS_SOURCE=demo keeps the demo behaviour. Seller interest and the newsletter
+ * stay demo (seller sign-up replaces the first; the newsletter needs an e-mail provider).
+ */
+export const formsLive = authEnabled && import.meta.env.VITE_FORMS_SOURCE !== 'demo';
+
+async function live(path, body) {
+  try {
+    const data = await customerClient.publicRequest(path, { method: 'POST', body });
+    return { ok: true, demo: false, stored: true, reference: data.reference, submittedAt: data.submittedAt };
+  } catch (error) {
+    // The forms read server field errors from details.fields.
+    if (error.code === 'VALIDATION_ERROR') throw new ApiError('VALIDATION_ERROR', error.message, 422, { fields: error.details ?? {} });
+    throw error;
+  }
+}
+const omitEmpty = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && v !== null));
+
+export const submitCorporateEnquiryLive = (v) => live('/enquiries', omitEmpty({ type: 'CORPORATE', ...v, quantity: Number(v.quantity) }));
+export const submitContactMessageLive = (v) => live('/support/messages', omitEmpty(v));

@@ -9,7 +9,7 @@ import Input from '../../components/ui/Input.jsx';
 import Select from '../../components/ui/Select.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
-import { submitContactMessage } from '../../data/api/forms.js';
+import { formsLive, submitContactMessage } from '../../data/api/forms.js';
 import { CONTACT_TOPICS } from '../../features/enquiries/options.js';
 import { contactDefaults, contactMessageSchema } from '../../features/enquiries/schemas.js';
 import { useDemoForm } from '../../features/enquiries/useDemoForm.js';
@@ -25,7 +25,7 @@ function ContactForm() {
     const v = getValues();
     return (
       <DemoSuccess
-        title="Demo message recorded"
+        title={formsLive ? "Message received" : "Demo message recorded"}
         result={result}
         onAgain={startAgain}
         againLabel="Write another message"
@@ -65,13 +65,13 @@ function ContactForm() {
       <div className="mt-5">
         <ConsentField
           id="contact-consent"
-          label="I understand this is a demo: my message will not be sent to anyone."
+          label={formsLive ? 'I agree that Sakhi Cart may contact me about this message.' : 'I understand this is a demo: my message will not be sent to anyone.'}
           error={errors.consent?.message}
           registration={register('consent')}
         />
       </div>
-      <Button type="submit" size="lg" className="mt-5" loading={mutation.isPending}>Send demo message</Button>
-      <p className="mt-2 text-caption text-brown-muted">{mutation.isPending ? 'Checking your message… please do not refresh.' : 'Nothing is sent or stored. Please do not enter real personal details.'}</p>
+      <Button type="submit" size="lg" className="mt-5" loading={mutation.isPending}>{formsLive ? 'Send message' : 'Send demo message'}</Button>
+      <p className="mt-2 text-caption text-brown-muted">{mutation.isPending ? 'Checking your message… please do not refresh.' : formsLive ? 'We use these details only to reply to you.' : 'Nothing is sent or stored. Please do not enter real personal details.'}</p>
     </form>
   );
 }
@@ -130,9 +130,9 @@ export default function ContactPage() {
     <InfoPage eyebrow="Get in touch" title="Contact Us" description="Send us a message, or find a quick answer first.">
       {() => (
         <div className="container-page py-10">
-          <DemoNotice title="This contact form is a demo" className="mb-8">
+          {!formsLive && <DemoNotice title="This contact form is a demo" className="mb-8">
             Your message is checked in your browser and then discarded. Nobody receives it, and the contact details on this page are samples.
-          </DemoNotice>
+          </DemoNotice>}
           <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <ContactForm />
             <div className="space-y-6">

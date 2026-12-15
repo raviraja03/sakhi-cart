@@ -42,14 +42,20 @@ export function DemoSuccess({ title, result, rows = [], children, onAgain, again
         <div className="min-w-0">
           <h2 className="text-h3">{title}</h2>
           <p className="mt-1 text-brown-muted">
-            Demo reference <strong data-testid="demo-reference" className="text-brown">{result.reference}</strong>
+            {result.demo === false ? 'Reference' : 'Demo reference'} <strong data-testid="demo-reference" className="text-brown">{result.reference}</strong>
             {result.submittedAt && <> · {formatDateTime(result.submittedAt)}</>}
           </p>
         </div>
       </div>
-      <p className="mt-4 rounded-md bg-gold-50 p-3 text-small text-brown">
-        <strong>Nothing was sent.</strong> This is a demonstration: your details were checked in your browser and were not emailed, saved or shared, and nobody will reply.
-      </p>
+      {result.demo === false ? (
+        <p className="mt-4 rounded-md bg-leaf-50 p-3 text-small text-brown">
+          <strong>We have received it.</strong> Keep the reference above. Our team replies by e-mail or phone; nothing else is done with your details.
+        </p>
+      ) : (
+        <p className="mt-4 rounded-md bg-gold-50 p-3 text-small text-brown">
+          <strong>Nothing was sent.</strong> This is a demonstration: your details were checked in your browser and were not emailed, saved or shared, and nobody will reply.
+        </p>
+      )}
       {rows.length > 0 && (
         <dl className="mt-5 grid gap-x-6 gap-y-3 text-small sm:grid-cols-2">
           {rows.filter(([, value]) => value).map(([label, value]) => (
