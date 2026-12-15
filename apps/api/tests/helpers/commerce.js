@@ -15,5 +15,6 @@ export async function placedOrder({ customer, seller, quantity = 1, status = 'CO
     payment = await models.Payment.create({ orderId: order.id, provider: 'test', method: 'UPI', amountMinor: order.totalMinor, status: 'CAPTURED', capturedAt: placedAt });
   }
   const items = await models.OrderItem.findAll({ where: { orderId: order.id } });
-  return { order, sellerOrders, items, payment, customer: buyer, ...s };
+  // The seller, product and variant come from `s` (which may be an earlier placedOrder result); this order's own fields win.
+  return { ...s, order, sellerOrders, items, payment, customer: buyer };
 }

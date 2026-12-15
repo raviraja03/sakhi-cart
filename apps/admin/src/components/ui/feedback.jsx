@@ -93,7 +93,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', 
     >
       {message && <p className="text-small text-ink">{message}</p>}
       {needsReason && (
-        <Field label={reasonLabel} className="mt-3" hint={`At least ${minReason} characters.`}>
+        <Field label={reasonLabel} className="mt-3" hint={minReason > 0 ? `At least ${minReason} characters.` : 'Optional'}>
           {(f) => <Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} {...f} />}
         </Field>
       )}

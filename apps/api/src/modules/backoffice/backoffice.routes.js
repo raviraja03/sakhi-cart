@@ -1,9 +1,11 @@
 import { Router } from 'express';
-import { z } from 'zod';
+import { requirePermission } from '../../middleware/authorize.js';
 import { validate } from '../../middleware/validate.js';
 import { ok } from '../../utils/response.js';
 import { customersRouter } from './customers.routes.js';
 import { getDashboard } from './dashboard.service.js';
+import { sellerPerformance } from './sellers.service.js';
+import { idParams, z } from './shared.js';
 
 /**
  * Admin panel modules (dashboard, customers, orders, finance, content, enquiries, support, reports, settings).
@@ -16,3 +18,7 @@ backofficeRouter.get('/admin/dashboard', validate({ query: z.object({ days: z.co
   ok(req, res, await getDashboard(req.auth, req.valid.query)));
 
 backofficeRouter.use(customersRouter);
+
+backofficeRouter.get('/admin/sellers/:id/performance', requirePermission('sellers.view'), validate({
+  params: idParams, query: z.object({ days: z.coerce.number().int().refine((d) => [30, 90, 365].includes(d), 'Use 30, 90 or 365.').default(90) }).strict(),
+}), async (req, res) => ok(req, res, await sellerPerformance(req.valid.params.id, req.valid.query)));
