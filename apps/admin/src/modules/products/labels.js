@@ -1,0 +1,1 @@
+export const PRODUCT_STATUSES = [['DRAFT', 'Draft'], ['PENDING_REVIEW', 'In review'], ['APPROVED', 'Approved'], ['ACTIVE', 'On sale'], ['OUT_OF_STOCK', 'Out of stock'], ['INACTIVE', 'Off sale'], ['REJECTED', 'Rejected'], ['ARCHIVED', 'Archived']];

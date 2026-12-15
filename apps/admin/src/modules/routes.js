@@ -7,6 +7,8 @@ export const MODULE_ROUTES = [
   { path: 'customers', load: () => import('./customers/CustomersPage.jsx'), any: ['customers.view'] },
   { path: 'sellers', load: () => import('./sellers/SellersPage.jsx'), any: ['sellers.view'] },
   { path: 'sellers/:id', load: () => import('./sellers/SellerDetailPage.jsx'), any: ['sellers.view'] },
+  { path: 'products', load: () => import('./products/ProductsPage.jsx'), any: ['products.view'] },
+  { path: 'products/:id', load: () => import('./products/ProductDetailPage.jsx'), any: ['products.view'] },
   { path: 'categories', load: () => import('./categories/CategoriesPage.jsx'), any: ['categories.manage'] },
   { path: 'customers/:id', load: () => import('./customers/CustomerDetailPage.jsx'), any: ['customers.view'] },
 ];

@@ -263,3 +263,12 @@ export const sellersQuery = z
   })
   .strict();
 export const collectionsQuery = z.object({ homepage: z.enum(['true', 'false']).transform((v) => v === 'true').optional() }).strict();
+
+/** Moderator corrections: content fields only, with an optional reason shown to the seller in the history. */
+export const moderatorEditBody = z
+  .object({
+    ...Object.fromEntries(['title', 'shortDescription', 'description', 'categoryId', 'craftId', 'regionId', 'materials', 'colour', 'careInstructions', 'dimensions', 'weightGrams', 'tags', 'hsnCode'].map((k) => [k, productFields[k].optional()])),
+    reason: optionalText(300),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).some((k) => k !== 'reason'), 'Provide at least one field to change.');

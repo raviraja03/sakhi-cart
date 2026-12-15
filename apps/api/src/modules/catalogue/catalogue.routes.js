@@ -148,6 +148,8 @@ adminCatalogueRouter.post('/admin/products/:id/approve', requirePermission('prod
   ok(req, res, await moderation.approveProduct(req, req.valid.params.id, req.valid.body)));
 adminCatalogueRouter.post('/admin/products/:id/reject', requirePermission('products.moderate'), validate({ params: s.idParams, body: s.reasonBody }), async (req, res) =>
   ok(req, res, await moderation.rejectProduct(req, req.valid.params.id, req.valid.body)));
+adminCatalogueRouter.patch('/admin/products/:id', requirePermission('products.moderate'), validate({ params: s.idParams, body: s.moderatorEditBody }), async (req, res) =>
+  ok(req, res, await moderation.editProduct(req, req.valid.params.id, req.valid.body)));
 adminCatalogueRouter.post('/admin/products/:id/notes', requirePermission('products.moderate'), validate({ params: s.idParams, body: s.noteBody }), async (req, res) =>
   ok(req, res, await moderation.addNote(req, req.valid.params.id, req.valid.body)));
 adminCatalogueRouter.put('/admin/products/:id/featured', requirePermission('collections.manage'), validate({ params: s.idParams, body: s.featuredBody }), async (req, res) =>

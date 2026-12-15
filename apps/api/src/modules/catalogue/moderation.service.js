@@ -4,7 +4,7 @@ import { ApiError } from '../../utils/ApiError.js';
 import { toLimitOffset } from '../../utils/pagination.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { MODERATOR_TRANSITIONS, PUBLIC_STATUSES } from './rules.js';
-import { PRODUCT_INCLUDES, addHistory, changeStatus, productView, rows } from './shared.js';
+import { PRODUCT_INCLUDES, addHistory, changeStatus, loadCategoryRefs, productView, rows } from './shared.js';
 
 /**
  * Product moderation (platform staff). Approval is always an explicit decision by a person with products.approve;
@@ -125,6 +125,33 @@ export async function setFeatured(req, id, { featured, rank }) {
     const before = { isFeatured: product.isFeatured, featuredRank: product.featuredRank };
     await product.update({ isFeatured: featured, featuredAt: featured ? (product.featuredAt ?? new Date()) : null, ...(rank !== undefined && { featuredRank: rank }) }, { transaction });
     await recordAudit(req, { action: 'product.feature', entityType: 'product', entityId: id, before, after: { isFeatured: featured, featuredRank: product.featuredRank } }, { transaction });
+  });
+  return getProduct(id);
+}
+
+/** Content a moderator may correct directly (typos, wrong category, missing care text). Commercial fields stay with the seller. */
+export const MODERATOR_EDITABLE = ['title', 'shortDescription', 'description', 'categoryId', 'craftId', 'regionId', 'materials', 'colour', 'careInstructions', 'dimensions', 'weightGrams', 'tags', 'hsnCode'];
+
+/**
+ * A moderator's correction. It does not send the product back to review (the editor is a reviewer); the seller sees the
+ * change in the product's history, and the audit log keeps before and after.
+ */
+export async function editProduct(req, id, input) {
+  const userId = req.auth.userId;
+  await sequelize.transaction(async (transaction) => {
+    const product = await lockedProduct(id, transaction);
+    if (product.status === 'ARCHIVED') throw ApiError.conflict('Archived products cannot be changed.');
+    const { region } = await loadCategoryRefs(input, transaction);
+    const changes = Object.fromEntries(MODERATOR_EDITABLE.filter((k) => input[k] !== undefined).map((k) => [k, input[k]]));
+    if (changes.materials) changes.materials = [...new Set(changes.materials.map((m) => m.trim().toLowerCase()))];
+    if (changes.tags) changes.tags = [...new Set(changes.tags.map((t) => t.trim().toLowerCase()))];
+    if (region) changes.originState = region.name;
+    const changed = Object.keys(changes).filter((k) => JSON.stringify(product[k] ?? null) !== JSON.stringify(changes[k] ?? null));
+    if (!changed.length) return;
+    const before = Object.fromEntries(changed.map((k) => [k, product[k]]));
+    await product.update(changes, { transaction });
+    await addHistory(id, { kind: 'NOTE', note: `Corrected by the Sakhi Cart team: ${changed.filter((k) => k !== 'originState').join(', ')}${input.reason ? `. ${input.reason}` : ''}` }, { transaction, userId });
+    await recordAudit(req, { action: 'product.moderator_edit', entityType: 'product', entityId: id, before, after: Object.fromEntries(changed.map((k) => [k, changes[k]])) }, { transaction });
   });
   return getProduct(id);
 }
