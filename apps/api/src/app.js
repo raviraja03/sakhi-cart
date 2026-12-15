@@ -22,6 +22,7 @@ import { meRouter } from './modules/me/me.routes.js';
 import { sellerRouter } from './modules/seller/seller.routes.js';
 import { publicCatalogueRouter } from './modules/catalogue/catalogue.routes.js';
 import { publicCmsRouter } from './modules/backoffice/cms.routes.js';
+import { publicServiceRouter } from './modules/backoffice/service.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { mediaStatic } from './middleware/media.js';
 
@@ -52,6 +53,7 @@ export function createApp() {
   v1.use(healthRouter);
   v1.use(publicCatalogueRouter);
   v1.use(publicCmsRouter);
+  v1.use(publicServiceRouter);
   v1.use(authRouter);
   v1.use(meRouter);
   v1.use(onboardingPublicRouter);
