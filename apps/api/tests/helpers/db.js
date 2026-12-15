@@ -52,7 +52,18 @@ export async function clearTransactionalData() {
     `SELECT c.relname AS name FROM pg_class c WHERE c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace`,
   );
   const tables = rows.map((r) => r.name).filter((n) => !REFERENCE_TABLES.includes(n) && !n.startsWith('schema_'));
+  // TRUNCATE users ... CASCADE also empties reference tables that point at users (updated_by), so keep their rows and put
+  // them back, without the user link.
+  const keep = {};
+  for (const t of USER_LINKED_REFERENCE) {
+    keep[t] = (await sequelize.query(`SELECT * FROM "${t}"`))[0].map((r) => ({ ...r, updated_by: null }));
+  }
   await sequelize.query(`TRUNCATE ${tables.map((t) => `"${t}"`).join(', ')} CASCADE`);
+  for (const [t, list] of Object.entries(keep)) {
+    const json = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, ['value', 'config'].includes(k) ? JSON.stringify(v) : v])); // jsonb columns
+    if (list.length) await sequelize.getQueryInterface().bulkInsert(t, list.map(json));
+  }
 }
+const USER_LINKED_REFERENCE = ['system_settings', 'homepage_sections'];
 
 export { sequelize };

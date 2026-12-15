@@ -23,6 +23,11 @@ export const HOMEPAGE_SECTIONS = [
 
 export async function up(context) {
   await syncRolesAndPermissions(context);
+  // A proposal until the client sets the returns window (TRD 18): earnings are settled this many days after delivery.
+  await models.SystemSetting.bulkCreate(
+    [{ key: 'finance.settlement_hold_days', value: 7, description: 'Days after delivery before a seller\'s earning can be settled (returns window). Proposal: confirm with the client.', isPublic: false }],
+    { transaction: context.transaction, ignoreDuplicates: true },
+  );
   await models.HomepageSection.bulkCreate(
     HOMEPAGE_SECTIONS.map(([sectionKey, title, subtitle], index) => ({ sectionKey, title, subtitle, sortOrder: (index + 1) * 10 })),
     { transaction: context.transaction, ignoreDuplicates: true },
