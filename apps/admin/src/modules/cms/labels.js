@@ -1,0 +1,1 @@
+export const PAGE_TYPES = { PAGE: ['Page', 'Pages such as About and Our Mission. The web address is the page’s address on the site.'], STORY: ['Artisan story', 'Stories of the makers. Link a story to a seller to show it on their profile.'], JOURNAL: ['Journal post', 'Articles for the journal.'] };

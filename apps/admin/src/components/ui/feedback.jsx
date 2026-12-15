@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, Inbox, X } from 'lucide-react';
 import { cn } from '../../lib/format.js';
 import { Button, Field, Textarea } from './controls.jsx';
@@ -43,6 +43,7 @@ export function ErrorState({ title = 'Something went wrong', description, onRetr
 /** Native <dialog>: focus trap, Escape and backdrop come from the browser. */
 export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
   const ref = useRef(null);
+  const titleId = useId(); // unique: dialogs can be open on top of each other
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -54,13 +55,13 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
       ref={ref}
       onClose={onClose}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
-      aria-labelledby="modal-title"
+      aria-labelledby={titleId}
       className={cn('w-[calc(100%-2rem)] rounded-lg p-0 shadow-overlay', { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl' }[size])}
     >
       {open && (
         <div className="animate-slide-up">
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
-            <h2 id="modal-title" className="text-h2">{title}</h2>
+            <h2 id={titleId} className="text-h2">{title}</h2>
             <button type="button" onClick={onClose} className="rounded p-1 text-brown hover:bg-brown-50" aria-label="Close"><X className="size-5" aria-hidden="true" /></button>
           </div>
           <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
