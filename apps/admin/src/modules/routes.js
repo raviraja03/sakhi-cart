@@ -4,4 +4,6 @@
  */
 export const MODULE_ROUTES = [
   { path: '', load: () => import('./dashboard/DashboardPage.jsx') },
+  { path: 'customers', load: () => import('./customers/CustomersPage.jsx'), any: ['customers.view'] },
+  { path: 'customers/:id', load: () => import('./customers/CustomerDetailPage.jsx'), any: ['customers.view'] },
 ];

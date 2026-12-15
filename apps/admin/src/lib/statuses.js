@@ -1,0 +1,9 @@
+/** Tone for status badges, by code. Unknown codes are neutral. Labels come from lib/format.js label(). */
+const TONES = {
+  green: ['ACTIVE', 'APPROVED', 'PAID', 'CAPTURED', 'DELIVERED', 'COMPLETED', 'VERIFIED', 'PUBLISHED', 'RESOLVED', 'WON', 'REFUNDED', 'SETTLED', 'ELIGIBLE', 'CONFIRMED'],
+  gold: ['PENDING', 'PENDING_REVIEW', 'SUBMITTED', 'UNDER_REVIEW', 'REQUESTED', 'PROCESSING', 'PENDING_PAYMENT', 'COD_PENDING', 'NEW', 'OPEN', 'IN_PROGRESS', 'QUOTED', 'DRAFT', 'PENDING_APPROVAL', 'INITIATED', 'RECEIVED', 'PENDING_CUSTOMER', 'PENDING_INTERNAL', 'PARTIALLY_SHIPPED', 'PARTIALLY_DELIVERED', 'SHIPPED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'LABEL_CREATED', 'ACCEPTED', 'PACKED', 'AUTHORIZED'],
+  orange: ['MORE_INFO_REQUIRED', 'OUT_OF_STOCK', 'PARTIALLY_REFUNDED', 'INACTIVE', 'DELIVERY_FAILED', 'RTO_INITIATED', 'HIGH'],
+  pink: ['SUSPENDED', 'REJECTED', 'FAILED', 'CANCELLED', 'LOST', 'SPAM', 'VOID', 'REVERSED', 'URGENT', 'RTO_DELIVERED', 'DELETED', 'EXPIRED'],
+};
+const BY_CODE = new Map(Object.entries(TONES).flatMap(([tone, codes]) => codes.map((c) => [c, tone])));
+export const toneOf = (code) => BY_CODE.get(code) ?? 'neutral';

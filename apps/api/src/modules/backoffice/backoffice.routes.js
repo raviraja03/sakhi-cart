@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
 import { ok } from '../../utils/response.js';
+import { customersRouter } from './customers.routes.js';
 import { getDashboard } from './dashboard.service.js';
 
 /**
@@ -13,3 +14,5 @@ export const backofficeRouter = Router();
 
 backofficeRouter.get('/admin/dashboard', validate({ query: z.object({ days: z.coerce.number().int().refine((d) => [7, 30, 90, 365].includes(d), 'Use 7, 30, 90 or 365.').default(30) }).strict() }), async (req, res) =>
   ok(req, res, await getDashboard(req.auth, req.valid.query)));
+
+backofficeRouter.use(customersRouter);
