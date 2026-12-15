@@ -11,6 +11,8 @@ const SHUTDOWN_GRACE_MS = 10_000;
 
 async function start() {
   await sequelize.authenticate(); // fail fast when PostgreSQL is unreachable
+  const [[{ encoding }]] = await sequelize.query("SELECT current_setting('server_encoding') AS encoding");
+  if (encoding !== 'UTF8') logger.error({ encoding }, 'The database is not UTF8: Hindi text and the rupee sign will fail to save. Recreate it with ENCODING UTF8.');
   const schema = await getSchemaStatus();
   if (schema.pending.length) {
     logger.error({ pending: schema.pending }, 'Database has pending migrations: run `npm run db:migrate`. /health/ready will report 503.');

@@ -4,6 +4,7 @@ import { validate } from '../../middleware/validate.js';
 import { ok } from '../../utils/response.js';
 import { categoriesRouter } from './categories.routes.js';
 import { customersRouter } from './customers.routes.js';
+import { ordersRouter } from './orders.routes.js';
 import { getDashboard } from './dashboard.service.js';
 import { sellerPerformance } from './sellers.service.js';
 import { idParams, z } from './shared.js';
@@ -20,6 +21,7 @@ backofficeRouter.get('/admin/dashboard', validate({ query: z.object({ days: z.co
 
 backofficeRouter.use(customersRouter);
 backofficeRouter.use(categoriesRouter);
+backofficeRouter.use(ordersRouter);
 
 backofficeRouter.get('/admin/sellers/:id/performance', requirePermission('sellers.view'), validate({
   params: idParams, query: z.object({ days: z.coerce.number().int().refine((d) => [30, 90, 365].includes(d), 'Use 30, 90 or 365.').default(90) }).strict(),

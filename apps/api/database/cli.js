@@ -50,9 +50,13 @@ const commands = {
   async check() {
     await sequelize.authenticate();
     const [[row]] = await sequelize.query(
-      "SELECT version() AS version, current_setting('TimeZone') AS timezone, current_database() AS database",
+      "SELECT version() AS version, current_setting('TimeZone') AS timezone, current_database() AS database, current_setting('server_encoding') AS encoding",
     );
-    console.log(`Connected to database "${row.database}" (session time zone ${row.timezone}).`);
+    console.log(`Connected to database "${row.database}" (session time zone ${row.timezone}, encoding ${row.encoding}).`);
+    if (row.encoding !== 'UTF8') {
+      console.error(`WARNING: the database encoding is ${row.encoding}, not UTF8. Hindi text and the rupee sign cannot be stored. Recreate it with ENCODING 'UTF8' (see apps/api/README.md).`);
+      process.exitCode = 1;
+    }
     console.log(row.version);
     await status(createMigrator(), 'Migrations');
   },

@@ -22,7 +22,8 @@ export async function ensureTestDatabase() {
   await admin.connect();
   try {
     const { rowCount } = await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [name]);
-    if (!rowCount) await admin.query(`CREATE DATABASE "${name}"`);
+    // UTF-8 whatever the operating system's locale (Windows defaults to WIN1252, which cannot store Hindi or the rupee sign).
+    if (!rowCount) await admin.query(`CREATE DATABASE "${name}" WITH ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0`);
   } finally {
     await admin.end();
   }

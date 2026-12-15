@@ -10,11 +10,15 @@ import { useToast } from '../components/ui/toastContext.js';
 export function useUrlFilters(defaults) {
   const [params, setParams] = useSearchParams();
   const values = Object.fromEntries(Object.entries(defaults).map(([k, d]) => [k, params.get(k) ?? d]));
-  const set = (key, value) => {
+  /** set('status', 'X') or set({ status: '', view: 'returns' }) to change several filters in one navigation. */
+  const set = (keyOrChanges, value) => {
+    const changes = typeof keyOrChanges === 'string' ? { [keyOrChanges]: value } : keyOrChanges;
     const next = new URLSearchParams(params);
-    if (value === '' || value === null || value === undefined || value === defaults[key]) next.delete(key);
-    else next.set(key, String(value));
-    if (key !== 'page') next.delete('page');
+    for (const [key, v] of Object.entries(changes)) {
+      if (v === '' || v === null || v === undefined || v === defaults[key]) next.delete(key);
+      else next.set(key, String(v));
+    }
+    if (!('page' in changes)) next.delete('page');
     setParams(next, { replace: true });
   };
   return [values, set];

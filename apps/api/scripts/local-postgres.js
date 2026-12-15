@@ -20,13 +20,20 @@ const pgServer = new EmbeddedPostgres({
   password: 'sakhi_local_dev', // local development only; never reuse outside this machine
   port,
   persistent: true,
+  // UTF-8 regardless of the machine's locale (on Windows initdb would otherwise pick WIN1252).
+  initdbFlags: ['--encoding=UTF8', '--locale=C'],
   onLog: () => {},
   onError: (e) => console.error(e),
 });
 
 if (!initialised) await pgServer.initialise();
 await pgServer.start();
-if (!initialised) await pgServer.createDatabase(database);
+if (!initialised) {
+  const client = pgServer.getPgClient();
+  await client.connect();
+  await client.query(`CREATE DATABASE "${database}" WITH ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0`);
+  await client.end();
+}
 
 console.log(`Local PostgreSQL ready: postgres://sakhi:***@127.0.0.1:${port}/${database}  (Ctrl+C to stop)`);
 

@@ -6,7 +6,7 @@ import { useAuth } from '../auth/authStore.js';
 
 /** Renders UI with the app's providers and a signed-in user holding `permissions`. */
 export function renderWithApp(ui, { permissions = [], route = '/' } = {}) {
-  useAuth.setState({ status: 'authenticated', user: { fullName: 'Test Admin', roles: ['TEST'], permissions } });
+  useAuth.setState({ status: 'authenticated', user: { id: 'me', fullName: 'Test Admin', roles: ['TEST'], permissions } });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>

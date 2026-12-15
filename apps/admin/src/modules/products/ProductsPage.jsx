@@ -21,7 +21,7 @@ export default function ProductsPage() {
   return (
     <>
       <PageHeader title="Products" description="Review new and changed listings, verify GI, ODOP, SHG and Handmade claims, and choose featured products." />
-      <Tabs label="Product views" value={view} onChange={(v) => { set('status', ''); set('view', v); }}
+      <Tabs label="Product views" value={view} onChange={(v) => set({ status: '', view: v })}
         tabs={VIEWS.map(([k, l]) => [k, l, k === 'queue' ? queue?.pendingReview : k === 'claims' ? queue?.pendingClaims : undefined])} />
       <FilterBar>
         <SearchInput label="Search by product or seller" value={f.q} onChange={(v) => set('q', v)} />
