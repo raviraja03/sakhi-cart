@@ -56,12 +56,17 @@ export function createRateLimiter({ windowMs = env.http.rateLimitWindowMs, limit
 }
 
 // The only endpoints that accept a file upload. Everything else must send JSON.
-const MULTIPART_ROUTES = new Set(['/seller/application/documents']);
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const MULTIPART_ROUTES = [
+  /^\/seller\/application\/documents$/,
+  new RegExp(`^/seller/products/${UUID}/media$`),
+  new RegExp(`^/seller/products/${UUID}/claims/(GI|ODOP|SHG|HANDMADE)/evidence$`),
+];
 
 /** State-changing requests with a body must be JSON (TRD 12: content-type validation). */
 export function requireJsonBody(req, _res, next) {
   const hasBody = Number(req.get('content-length') ?? 0) > 0 || req.get('transfer-encoding');
-  if (req.method === 'POST' && MULTIPART_ROUTES.has(req.path) && req.is('multipart/form-data')) return next();
+  if (req.method === 'POST' && MULTIPART_ROUTES.some((r) => r.test(req.path)) && req.is('multipart/form-data')) return next();
   if (['POST', 'PUT', 'PATCH'].includes(req.method) && hasBody && !req.is('application/json')) {
     return next(new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json.'));
   }

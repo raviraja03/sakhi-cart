@@ -67,51 +67,6 @@ export async function updateStaff(req, userId, changes) {
   });
 }
 
-// ---- Products -------------------------------------------------------------------------------------------------------
-const toProduct = (p) => ({
-  id: p.id, slug: p.slug, title: p.title, status: p.status, priceMinor: p.basePriceMinor, currency: p.currency,
-  shortDescription: p.shortDescription, moderationNote: p.moderationNote, updatedAt: p.updatedAt,
-});
-
-export async function listProducts(sellerId, query) {
-  const { rows, count } = await models.Product.findAndCountAll({
-    where: { sellerId, ...(query.status && { status: query.status }) },
-    order: [['updatedAt', 'DESC'], ['id', 'ASC']],
-    ...toLimitOffset(query),
-  });
-  return { items: rows.map(toProduct), total: count };
-}
-
-async function ownProduct(sellerId, id, options = {}) {
-  const product = await models.Product.findOne({ where: { id, sellerId }, ...options });
-  if (!product) throw ApiError.notFound('Product not found.');
-  return product;
-}
-
-export async function getProduct(sellerId, id) {
-  const product = await ownProduct(sellerId, id, {
-    include: [{ model: models.ProductVariant, as: 'productVariants', include: [{ model: models.InventoryItem, as: 'inventoryItem' }] }],
-  });
-  return {
-    ...toProduct(product), description: product.description, careInstructions: product.careInstructions, tags: product.tags,
-    variants: product.productVariants.map((v) => ({
-      id: v.id, sku: v.sku, title: v.title, priceMinor: v.priceMinor,
-      onHand: v.inventoryItem?.onHand ?? 0, reserved: v.inventoryItem?.reserved ?? 0,
-    })),
-  };
-}
-
-export async function updateProduct(req, id, changes) {
-  return sequelize.transaction(async (transaction) => {
-    const product = await ownProduct(req.seller.id, id, { transaction, lock: transaction.LOCK.UPDATE });
-    if (product.status === 'ARCHIVED') throw ApiError.conflict('Archived products cannot be edited.');
-    const before = Object.fromEntries(Object.keys(changes).map((k) => [k, product[k]]));
-    await product.update(changes, { transaction });
-    await recordAudit(req, { action: 'seller.product_update', entityType: 'product', entityId: id, before, after: changes }, { transaction });
-    return toProduct(product);
-  });
-}
-
 // ---- Orders (a seller sees only their own fulfilment group, never other sellers' lines or payment details) ------------
 const toSellerOrder = (so) => ({
   id: so.id, orderNumber: so.order?.orderNumber, status: so.status, subtotalMinor: so.subtotalMinor,

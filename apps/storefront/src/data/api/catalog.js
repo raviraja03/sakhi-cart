@@ -6,6 +6,8 @@ import { DEFAULT_PAGE_SIZE, buildFacets, filterProducts, paginate, sortProducts 
 import { buildSearchIndex, buildSuggestions, didYouMean, searchProducts } from '../../features/catalog/search.js';
 import { journalSummary } from './content.js';
 import { notFound, respond } from './client.js';
+import { authEnabled } from '../auth/authClient.js';
+import * as live from './liveCatalog.js';
 
 const index = buildSearchIndex(products);
 const bySlug = (list, slug) => list.find((x) => x.slug === slug);
@@ -66,16 +68,16 @@ function runQuery(params = {}) {
   };
 }
 
-export const listProducts = (params) => respond(() => runQuery(params));
+const demo_listProducts = (params) => respond(() => runQuery(params));
 
-export const getProduct = (slug) =>
+const demo_getProduct = (slug) =>
   respond(() => {
     const product = bySlug(products, slug);
     if (!product) throw notFound('Product');
     return product;
   });
 
-export const getRelatedProducts = (slug, limit = 8) =>
+const demo_getRelatedProducts = (slug, limit = 8) =>
   respond(() => {
     const product = bySlug(products, slug);
     if (!product) throw notFound('Product');
@@ -86,7 +88,7 @@ export const getRelatedProducts = (slug, limit = 8) =>
       .slice(0, limit);
   });
 
-export const listCategories = () =>
+const demo_listCategories = () =>
   respond(() =>
     categories.map((c) => {
       const mine = products.filter((p) => p.categorySlug === c.slug);
@@ -95,7 +97,7 @@ export const listCategories = () =>
     }),
   );
 
-export const getCategory = (slug) =>
+const demo_getCategory = (slug) =>
   respond(() => {
     const category = bySlug(categories, slug);
     if (!category) throw notFound('Category');
@@ -114,9 +116,9 @@ const withCollectionStats = (c) => {
   return { ...c, productCount: first.total, image: first.items[0]?.images[0] ?? null };
 };
 
-export const listCollections = () => respond(() => collections.map(withCollectionStats));
+const demo_listCollections = () => respond(() => collections.map(withCollectionStats));
 
-export const getCollection = (slug) =>
+const demo_getCollection = (slug) =>
   respond(() => {
     const collection = bySlug(collections, slug);
     if (!collection) throw notFound('Collection');
@@ -140,7 +142,7 @@ function withSellerStats(seller) {
   };
 }
 
-export const listSellers = ({ region, craft, groupType, limit } = {}) =>
+const demo_listSellers = ({ region, craft, groupType, limit } = {}) =>
   respond(() => {
     let list = sellers.map(withSellerStats);
     if (region) list = list.filter((s) => s.regionSlug === region);
@@ -149,14 +151,14 @@ export const listSellers = ({ region, craft, groupType, limit } = {}) =>
     return limit ? list.slice(0, limit) : list;
   });
 
-export const getSeller = (slug) =>
+const demo_getSeller = (slug) =>
   respond(() => {
     const seller = bySlug(sellers, slug);
     if (!seller) throw notFound('Seller');
     return withSellerStats(seller);
   });
 
-export const listCrafts = () =>
+const demo_listCrafts = () =>
   respond(() =>
     crafts.map((c) => ({
       ...c,
@@ -166,7 +168,7 @@ export const listCrafts = () =>
   );
 
 /** Regions with the crafts and products found there (seller location). Only regions with products. */
-export const listRegions = () =>
+const demo_listRegions = () =>
   respond(() =>
     regions
       .map((r) => {
@@ -185,7 +187,7 @@ export const listRegions = () =>
       .sort((a, b) => b.productCount - a.productCount),
   );
 
-export const searchSuggestions = (query) =>
+const demo_searchSuggestions = (query) =>
   respond(() => buildSuggestions({ query, products, categories, crafts, sellers }), { delay: 80 });
 
 // ---- Editorial content ------------------------------------------------------------------------
@@ -209,18 +211,18 @@ export const getImpactSummary = () =>
 // ---- Detail lookups used by the catalogue pages -----------------------------------------------
 
 /** Preserves the order of `ids`; unknown ids are skipped (e.g. a product removed since it was viewed). */
-export const getProductsByIds = (ids = []) =>
+const demo_getProductsByIds = (ids = []) =>
   respond(() => ids.map((id) => products.find((p) => p.id === id)).filter(Boolean));
 
 /** Sample reviews and demo rating. Everything returned here is demo content. */
-export const getProductReviews = (slug) =>
+const demo_getProductReviews = (slug) =>
   respond(() => {
     const product = bySlug(products, slug);
     if (!product) throw notFound('Product');
     return { rating: product.rating, isDemo: true, reviews: sampleReviews(product) };
   });
 
-export const getRegion = (slug) =>
+const demo_getRegion = (slug) =>
   respond(() => {
     const region = bySlug(regions, slug);
     if (!region) throw notFound('Region');
@@ -234,7 +236,7 @@ export const getRegion = (slug) =>
     };
   });
 
-export const getCraft = (slug) =>
+const demo_getCraft = (slug) =>
   respond(() => {
     const craft = bySlug(crafts, slug);
     if (!craft) throw notFound('Craft');
@@ -257,3 +259,27 @@ export const getImageCredits = () =>
       }))
       .sort((a, b) => a.title.localeCompare(b.title)),
   );
+
+// ---- Source selection ---------------------------------------------------------------------------------------------
+/**
+ * With an API configured (VITE_API_BASE_URL) the catalogue comes from it; otherwise the Milestone 1 demo data is used.
+ * VITE_CATALOGUE_SOURCE=demo keeps the demo catalogue even with an API (e.g. to demo sign-in only).
+ */
+export const catalogueSource = authEnabled && import.meta.env.VITE_CATALOGUE_SOURCE !== 'demo' ? 'api' : 'demo';
+const pick = (name, demoFn) => (catalogueSource === 'api' ? live[name] : demoFn);
+export const listProducts = pick('listProducts', demo_listProducts);
+export const getProduct = pick('getProduct', demo_getProduct);
+export const getRelatedProducts = pick('getRelatedProducts', demo_getRelatedProducts);
+export const listCategories = pick('listCategories', demo_listCategories);
+export const getCategory = pick('getCategory', demo_getCategory);
+export const listCollections = pick('listCollections', demo_listCollections);
+export const getCollection = pick('getCollection', demo_getCollection);
+export const listSellers = pick('listSellers', demo_listSellers);
+export const getSeller = pick('getSeller', demo_getSeller);
+export const listCrafts = pick('listCrafts', demo_listCrafts);
+export const listRegions = pick('listRegions', demo_listRegions);
+export const searchSuggestions = pick('searchSuggestions', demo_searchSuggestions);
+export const getProductsByIds = pick('getProductsByIds', demo_getProductsByIds);
+export const getProductReviews = pick('getProductReviews', demo_getProductReviews);
+export const getRegion = pick('getRegion', demo_getRegion);
+export const getCraft = pick('getCraft', demo_getCraft);

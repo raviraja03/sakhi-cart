@@ -35,6 +35,7 @@ function sequelizeType(c) {
     case 'date': return 'DataTypes.DATEONLY';
     case 'jsonb': return 'DataTypes.JSONB';
     case 'inet': return 'DataTypes.INET';
+    case 'tsvector': return 'DataTypes.TSVECTOR'; // maintained by a database trigger; never written by the application
     case 'numeric': return `DataTypes.DECIMAL(${c.numeric_precision}, ${c.numeric_scale})`;
     case 'ARRAY':
       if (c.udt_name === '_text') return 'DataTypes.ARRAY(DataTypes.TEXT)';

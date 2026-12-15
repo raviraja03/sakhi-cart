@@ -97,11 +97,13 @@ export default function ProductGallery({ product }) {
       )}
 
       <p className="text-caption text-brown-muted">
-        {isPhoto ? (
+        {isPhoto && current.illustrative ? (
           <>
             Illustrative photo of the craft. Photo: {current.credit.author}, {current.credit.license}.{' '}
             <Link to="/image-credits" className="underline underline-offset-2 hover:text-pink">Image credits</Link>
           </>
+        ) : isPhoto ? (
+          'Photo provided by the seller.'
         ) : (
           'Generated illustration of the craft’s pattern. Not a photograph of the product.'
         )}
@@ -111,10 +113,12 @@ export default function ProductGallery({ product }) {
         {isPhoto && (
           <figure>
             <img src={current.src} alt={current.alt} className="mx-auto max-h-[70dvh] w-auto max-w-full rounded-md object-contain" />
-            <figcaption className="mt-3 text-center text-caption text-brown-muted">
-              Photo: {current.credit.author}, {current.credit.license}.{' '}
-              <a href={current.credit.source} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2 hover:text-pink">Source</a>
-            </figcaption>
+            {current.credit?.source && (
+              <figcaption className="mt-3 text-center text-caption text-brown-muted">
+                Photo: {current.credit.author}, {current.credit.license}.{' '}
+                <a href={current.credit.source} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2 hover:text-pink">Source</a>
+              </figcaption>
+            )}
           </figure>
         )}
       </Modal>

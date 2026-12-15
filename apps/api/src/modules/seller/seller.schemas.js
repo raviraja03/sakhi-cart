@@ -20,21 +20,6 @@ export const updateStaffBody = z
   .strict()
   .refine((v) => Object.keys(v).length > 0, 'Provide at least one field to change.');
 
-export const listProductsQuery = z
-  .object({ ...paginationQuery(20), status: z.enum(['DRAFT', 'PENDING_REVIEW', 'ACTIVE', 'REJECTED', 'SUSPENDED', 'ARCHIVED']).optional() })
-  .strict();
-
-// Only descriptive fields. Price, status, category and provenance go through moderation and have their own workflows.
-export const updateProductBody = z
-  .object({
-    shortDescription: z.string().trim().max(300).nullable().optional(),
-    description: z.string().trim().max(10_000).nullable().optional(),
-    careInstructions: z.string().trim().max(2000).nullable().optional(),
-    tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
-  })
-  .strict()
-  .refine((v) => Object.keys(v).length > 0, 'Provide at least one field to change.');
-
 export const listOrdersQuery = z
   .object({ ...paginationQuery(20), status: z.enum(['PENDING', 'ACCEPTED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED']).optional() })
   .strict();

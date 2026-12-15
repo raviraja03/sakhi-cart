@@ -3,7 +3,8 @@ import { models } from '../../src/db/models/index.js';
 
 const PERMISSIONS = {
   sellers: ['view', 'review', 'approve', 'suspend'],
-  products: ['view', 'moderate', 'approve'],
+  // verify_claims: verify or reject GI / ODOP / SHG / Handmade claims. Never held by any seller role.
+  products: ['view', 'moderate', 'approve', 'verify_claims'],
   categories: ['manage'],
   collections: ['manage'],
   orders: ['view', 'manage', 'cancel'],

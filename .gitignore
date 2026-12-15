@@ -13,3 +13,5 @@ coverage/
 
 # Local private document storage (seller verification documents)
 apps/api/storage/
+# Local product photographs uploaded in development
+apps/api/media/

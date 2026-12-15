@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate.js';
 import { requireAudience, requireMfaWhenEnabled, requirePermission } from '../../middleware/authorize.js';
 import { validate } from '../../middleware/validate.js';
+import { adminCatalogueRouter } from '../catalogue/catalogue.routes.js';
 import { created, ok, okPaginated } from '../../utils/response.js';
 import {
   createUserBody, idParams, listAuditQuery, listUsersQuery, setRolesBody, updateUserBody,
@@ -30,7 +31,9 @@ adminRouter.post('/admin/users/:id/revoke-sessions', requirePermission('users.ma
   ok(req, res, await svc.revokeUserSessions(req, req.valid.params.id)));
 adminRouter.get('/admin/roles', requirePermission('roles.manage'), async (req, res) => ok(req, res, await svc.listRoles()));
 
-// Seller applications and verification live in modules/onboarding.
+// Seller applications and verification live in modules/onboarding; catalogue moderation, taxonomy, collections and the
+// stock overview in modules/catalogue.
+adminRouter.use(adminCatalogueRouter);
 
 // Audit log
 adminRouter.get('/admin/audit-logs', requirePermission('audit.view'), validate({ query: listAuditQuery }), async (req, res) =>

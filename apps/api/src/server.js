@@ -5,6 +5,7 @@ import { logger } from './config/logger.js';
 import { sequelize } from './db/sequelize.js';
 import { getSchemaStatus } from './db/schemaStatus.js';
 import { state } from './modules/health/health.service.js';
+import { startReservationSweeper } from './modules/catalogue/inventory.service.js';
 
 const SHUTDOWN_GRACE_MS = 10_000;
 
@@ -22,6 +23,8 @@ async function start() {
 
   await new Promise((resolve) => server.listen(env.port, env.host, resolve));
   logger.info({ port: env.port, nodeEnv: env.nodeEnv, docs: env.swaggerEnabled ? '/api/v1/docs' : 'disabled' }, 'Sakhi Cart API listening');
+  // Releases checkout stock holds whose time ran out. Safe with several API instances (rows are claimed with SKIP LOCKED).
+  const stopSweeper = startReservationSweeper();
 
   let stopping = false;
   const shutdown = async (signal) => {
@@ -29,6 +32,7 @@ async function start() {
     stopping = true;
     logger.info({ signal }, 'shutting down');
     state.shuttingDown = true; // readiness turns 503 so the load balancer stops sending traffic
+    stopSweeper();
     const force = setTimeout(() => {
       logger.error('graceful shutdown timed out; exiting');
       process.exit(1);

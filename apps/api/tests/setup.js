@@ -10,3 +10,4 @@ process.env.OTP_DELIVERY ??= 'log';
 import os from 'node:os';
 import path from 'node:path';
 process.env.STORAGE_DIR ??= path.join(os.tmpdir(), 'sakhi-cart-test-storage');
+process.env.MEDIA_DIR ??= path.join(os.tmpdir(), 'sakhi-cart-test-media');

@@ -170,7 +170,9 @@ export function ReviewsSection({ slug }) {
       errorTitle="We could not load reviews"
       skeleton={<div className="space-y-3"><Skeleton className="h-16 w-full max-w-sm" /><Skeleton className="h-24 w-full" /></div>}
     >
-      {({ rating, reviews }) => (
+      {({ rating, reviews, isDemo }) => (!isDemo || !rating) ? (
+        <p className="rounded-lg bg-ivory p-4 text-small text-brown-muted">No reviews yet. Reviews from customers who bought this product will appear here.</p>
+      ) : (
         <div>
           <div className="flex flex-wrap items-center gap-4 rounded-lg bg-ivory p-4">
             <p className="text-display !text-brown">{rating.average.toFixed(1)}</p>

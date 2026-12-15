@@ -5,8 +5,9 @@ export function ok(req, res, data, meta = {}, status = 200) {
 
 export const created = (req, res, data, meta) => ok(req, res, data, meta, 201);
 
-export function okPaginated(req, res, items, { page, pageSize, total }) {
+export function okPaginated(req, res, items, { page, pageSize, total }, extraMeta = {}) {
   return ok(req, res, items, {
+    ...extraMeta,
     pagination: { page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) },
   });
 }

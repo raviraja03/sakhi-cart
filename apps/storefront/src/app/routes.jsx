@@ -102,10 +102,17 @@ export const routes = [
           { path: 'seller/sign-up', lazy: page(() => import('../pages/seller/SellerSignUpPage.jsx')) },
           { path: 'seller/application', lazy: page(() => import('../pages/seller/SellerApplicationPage.jsx')) },
           { path: 'seller/profile', lazy: page(() => import('../pages/seller/SellerProfilePage.jsx')) },
+          { path: 'seller/products', lazy: page(() => import('../pages/seller/SellerProductsPage.jsx')) },
+          { path: 'seller/products/:id', lazy: page(() => import('../pages/seller/SellerProductEditPage.jsx')) },
+          { path: 'seller/inventory', lazy: page(() => import('../pages/seller/SellerInventoryPage.jsx')) },
           // Staff screens. Hidden from navigation and noindex; the API enforces who may use them.
           { path: 'admin/sign-in', lazy: page(() => import('../pages/admin/AdminSignInPage.jsx')) },
           { path: 'admin/sellers', lazy: page(() => import('../pages/admin/AdminSellersPage.jsx')) },
           { path: 'admin/sellers/:id', lazy: page(() => import('../pages/admin/AdminSellerDetailPage.jsx')) },
+          { path: 'admin/products', lazy: page(() => import('../pages/admin/AdminProductsPage.jsx')) },
+          { path: 'admin/products/:id', lazy: page(() => import('../pages/admin/AdminProductDetailPage.jsx')) },
+          { path: 'admin/catalogue', lazy: page(() => import('../pages/admin/AdminCataloguePage.jsx')) },
+          { path: 'admin/collections', lazy: page(() => import('../pages/admin/AdminCollectionsPage.jsx')) },
           {
             path: 'journal',
             lazy: page(() => import('../pages/info/JournalPages.jsx'), 'JournalPage'),

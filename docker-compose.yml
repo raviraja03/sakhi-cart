@@ -39,6 +39,8 @@ services:
       OTP_DELIVERY: ${OTP_DELIVERY:-disabled}
       DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?set DATA_ENCRYPTION_KEY (32 random bytes, base64)}
       STORAGE_DIR: /var/lib/sakhi/storage
+      MEDIA_DIR: /var/lib/sakhi/media
+      MEDIA_BASE_URL: ${MEDIA_BASE_URL:-/media}
     depends_on:
       postgres: { condition: service_healthy }
 
@@ -54,6 +56,7 @@ services:
       postgres: { condition: service_healthy }
     volumes:
       - documents:/var/lib/sakhi/storage     # private seller documents; back this volume up
+      - media:/var/lib/sakhi/media           # public product photographs; back this volume up too
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -61,3 +64,4 @@ services:
 volumes:
   pgdata:
   documents:
+  media:

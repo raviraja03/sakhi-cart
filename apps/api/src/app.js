@@ -20,9 +20,9 @@ import { adminRouter } from './modules/admin/admin.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { meRouter } from './modules/me/me.routes.js';
 import { sellerRouter } from './modules/seller/seller.routes.js';
-import { categoriesRouter } from './modules/categories/categories.routes.js';
+import { publicCatalogueRouter } from './modules/catalogue/catalogue.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
-import { productsRouter } from './modules/products/products.routes.js';
+import { mediaStatic } from './middleware/media.js';
 
 export const API_PREFIX = '/api/v1';
 
@@ -38,6 +38,9 @@ export function createApp() {
   app.use(corsMiddleware);
 
   // Probes live outside the versioned prefix too, because load balancers and Docker call them directly.
+  // Public product photographs (in production Nginx or a CDN usually serves this directory instead). Mounted before the
+  // API's no-store headers so the files can be cached.
+  app.use('/media', mediaStatic());
   app.use(apiHelmet, noStore, healthRouter);
 
   const v1 = express.Router();
@@ -46,8 +49,7 @@ export function createApp() {
   v1.use(express.json({ limit: env.http.bodyLimit, strict: true }));
   v1.use(cookieParser());
   v1.use(healthRouter);
-  v1.use(categoriesRouter);
-  v1.use(productsRouter);
+  v1.use(publicCatalogueRouter);
   v1.use(authRouter);
   v1.use(meRouter);
   v1.use(onboardingPublicRouter);

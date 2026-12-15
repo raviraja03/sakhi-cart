@@ -4,7 +4,7 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { state } from '../src/modules/health/health.service.js';
 import { clearTransactionalData, prepareDatabase, sequelize } from './helpers/db.js';
-import { makeCategory, makeProduct, makeSeller } from './helpers/factories.js';
+import { makeCategory, makeProduct, makeSeller, makeUser } from './helpers/factories.js';
 
 const app = createApp();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -161,13 +161,17 @@ describe('API foundation', () => {
     it('returns product detail with variants, availability and only VERIFIED provenance', async () => {
       const { product, variants } = await makeProduct({ variants: 2, stock: 3 });
       await sequelize.query('UPDATE inventory_items SET on_hand = 0 WHERE variant_id = :id', { replacements: { id: variants[1].id } });
-      await sequelize.models.ProductProvenance.bulkCreate([
-        { productId: product.id, provenanceType: 'GI', verificationStatus: 'UNVERIFIED', claimText: 'seller says GI' },
-        { productId: product.id, provenanceType: 'ODOP', verificationStatus: 'VERIFIED', verifiedAt: new Date(), referenceCode: 'ODOP-1' },
-      ]);
+      const { ProductProvenance, ProvenanceEvidence } = sequelize.models;
+      await ProductProvenance.create({ productId: product.id, provenanceType: 'GI', verificationStatus: 'UNVERIFIED', claimText: 'seller says GI' });
+      // A claim is only verified by an independent reviewer and only with evidence (database guard, migration 0011).
+      const odop = await ProductProvenance.create({ productId: product.id, provenanceType: 'ODOP', verificationStatus: 'PENDING', referenceCode: 'ODOP-1' });
+      await ProvenanceEvidence.create({ provenanceId: odop.id, sellerId: product.sellerId, objectKey: `sellers/${product.sellerId}/00000000-0000-4000-8000-000000000001.pdf`, originalFilename: 'odop.pdf', mimeType: 'application/pdf', detectedType: 'pdf', sizeBytes: 10 });
+      const reviewer = await makeUser();
+      await odop.update({ verificationStatus: 'VERIFIED', verifiedAt: new Date(), verifiedBy: reviewer.id });
 
       const res = await request(app).get(`/api/v1/products/${product.slug}`).expect(200);
-      assert.deepEqual(res.body.data.verifiedProvenance, [{ type: 'ODOP', referenceCode: 'ODOP-1' }]);
+      assert.deepEqual(res.body.data.verifiedProvenance, [{ type: 'ODOP', label: 'ODOP', referenceCode: 'ODOP-1' }]);
+      assert.deepEqual(res.body.data.verifiedClaims, ['ODOP']);
       assert.equal(res.body.data.variants.length, 2);
       assert.deepEqual(res.body.data.variants.map((v) => v.inStock), [true, false]);
       assert.ok(!JSON.stringify(res.body).includes('claimText'));

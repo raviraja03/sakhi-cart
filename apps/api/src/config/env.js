@@ -32,8 +32,14 @@ const schema = z.object({
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
   SWAGGER_ENABLED: bool.optional(),
 
-  // Public base URL of the media bucket/CDN. Product media is stored as object keys and exposed as URLs built from this.
-  MEDIA_BASE_URL: z.string().url().optional(),
+  // Product photographs (public). Stored under MEDIA_DIR and served at /media by this API (or by Nginx / a CDN). Media URLs
+  // are MEDIA_BASE_URL + '/' + key; when unset: http://localhost:PORT/media in development and test, '/media' in production
+  // (same origin behind Nginx).
+  MEDIA_BASE_URL: z.string().refine((v) => v.startsWith('/') || /^https?:\/\//.test(v), 'must be an http(s) URL or an absolute path').optional(),
+  MEDIA_DIR: z.string().default('./media'),
+  IMAGE_UPLOAD_MAX_BYTES: z.coerce.number().int().min(100_000).max(20_000_000).default(8_000_000),
+  // How long a checkout stock hold lasts before the sweeper releases it.
+  RESERVATION_TTL_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
 
   // Authentication. Secrets are required in production; in development and test a random per-process secret is used
   // (tokens then stop working when the process restarts).
@@ -112,7 +118,9 @@ export function parseEnv(source = process.env) {
       rateLimitWindowMs: env.RATE_LIMIT_WINDOW_MS,
       rateLimitMax: env.RATE_LIMIT_MAX,
     },
-    mediaBaseUrl: env.MEDIA_BASE_URL?.replace(/\/$/, ''),
+    mediaBaseUrl: (env.MEDIA_BASE_URL ?? (isProduction ? '/media' : `http://localhost:${env.PORT}/media`)).replace(/\/$/, ''),
+    media: { dir: env.MEDIA_DIR, maxUploadBytes: env.IMAGE_UPLOAD_MAX_BYTES },
+    inventory: { reservationTtlMinutes: env.RESERVATION_TTL_MINUTES },
     auth: {
       accessSecret: env.JWT_ACCESS_SECRET ?? randomBytes(48).toString('base64url'),
       otpSecret: env.OTP_HMAC_SECRET ?? randomBytes(48).toString('base64url'),

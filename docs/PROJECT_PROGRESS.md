@@ -1,6 +1,6 @@
 # Project progress
 
-Last updated: 8 December 2026 (Milestone 2, Phase 1)
+Last updated: 15 December 2026 (Milestone 2, catalogue management)
 
 ## Milestone 1: Premium client-demo customer website
 
@@ -23,11 +23,36 @@ Later phases are proposals and will be confirmed one at a time.
 | 1 | Backend foundation and database: Express API, PostgreSQL, Sequelize, migrations and seeders, validation, error handling, logging and request IDs, security middleware, `/api/v1`, Swagger, health checks, Docker, 60-table schema | Complete, pending review |
 | 2 | Authentication, roles and permissions enforcement, seller tenant isolation. [AUTH_SECURITY.md](AUTH_SECURITY.md). (Requested as "Milestone 2, Phase 1: authentication"; numbered 2 here because the backend foundation is already Phase 1.) | Complete, pending review. OTP provider and admin MFA enrolment not built |
 | 3 | Seller and SHG onboarding: application, private document storage, admin verification, seller portal status and profile. [SELLER_ONBOARDING.md](SELLER_ONBOARDING.md) | Complete, pending review. No notifications, no malware scan |
-| 4 | Customer commerce: cart, checkout, orders, stock reservation, payments | Not started (payment gateway not chosen) |
-| 5 | Seller catalogue and order tools, admin portal | Not started |
-| 6 | Commissions, settlements, CMS, support, notifications, storefront connected to the real API | Not started |
+| 4 | Catalogue management: seller products, variants, SKUs, prices and discounts, photos, stock and stock ledger, reservations, low-stock alerts, GI / ODOP / SHG / Handmade claims with evidence and independent verification, moderation, categories, subcategories, crafts, regions, featured products, homepage collections, PostgreSQL search and filters, storefront catalogue on the API. [CATALOGUE.md](CATALOGUE.md). (Requested as "Milestone 2, Phase 3".) | Complete, pending review. Cart and checkout still client-side |
+| 5 | Customer commerce: server cart, checkout, orders (using the stock reservations from 4), payments | Not started (payment gateway not chosen) |
+| 6 | Seller order tools, fulfilment and shipping, admin order operations | Not started |
+| 7 | Commissions, settlements, CMS, support, notifications | Not started |
 
 See [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) and [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+
+## Milestone 2, catalogue management summary
+
+**Built**: migration 0011 (product life cycle with APPROVED, OUT_OF_STOCK and INACTIVE; price and stock roll-ups and
+ACTIVE / OUT_OF_STOCK switching by trigger; low-stock alert notifications by trigger; weighted full-text and trigram search
+fields; two-level categories; region types; claim evidence table and the verification guard; moderation history; homepage
+collections; cart stock holds), seeder 004 (`products.verify_claims`), the catalogue module (seller products, variants,
+photos with re-encoding, claims and evidence, stock and reservations with an expiry sweeper, moderation, taxonomy,
+collections, public search with facets, suggestions, related products, sellers, crafts, regions), OpenAPI entries,
+public media serving, and storefront screens (seller products, product editor, stock; admin review, product decision,
+taxonomy, collections) plus the live catalogue adapter. Details and gaps: [CATALOGUE.md](CATALOGUE.md).
+
+**Verified (15 December 2026)**: **193 of 193 API tests** against real PostgreSQL (24 new in `catalogue.test.js`: life cycle
+and review rules, delete versus archive, variants and SKUs, photo validation and metadata stripping, tenant isolation,
+claims and the database verification guard, stock ledger, concurrent last-unit holds, release, commit and expiry, alerts,
+search, typo tolerance, facets, index use via EXPLAIN, taxonomy, collections, permissions); migration 0011 applies, reverts
+and re-applies. **455 of 455 storefront tests** (8 new). Lint clean in both apps; the storefront production build succeeds.
+Live check: the API on a development database driven over HTTP (create, photo, submit, approve, publish, GI claim with
+evidence, verify, search "madhubni"), and the storefront in headless Edge against it: search, GI Tag and product pages show
+live data, the seller's photo and the verified badge. That run found and fixed one bug (the reviews section crashed for a
+product with no reviews).
+
+**Not verified**: the new seller and admin screens were not clicked through in a browser (they build and their logic is unit
+tested; the API behind them is integration tested); Docker build with the new `media` volume.
 
 ## Milestone 2, Phase 1 summary
 

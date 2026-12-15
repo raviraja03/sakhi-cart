@@ -3,9 +3,8 @@ import { authenticate } from '../../middleware/authenticate.js';
 import { requireAudience, requireSeller } from '../../middleware/authorize.js';
 import { validate } from '../../middleware/validate.js';
 import { created, ok, okPaginated } from '../../utils/response.js';
-import {
-  createStaffBody, idParams, listOrdersQuery, listProductsQuery, updateProductBody, updateStaffBody, userIdParams,
-} from './seller.schemas.js';
+import { sellerCatalogueRouter } from '../catalogue/catalogue.routes.js';
+import { createStaffBody, idParams, listOrdersQuery, updateStaffBody, userIdParams } from './seller.schemas.js';
 import * as svc from './seller.service.js';
 
 export const sellerRouter = Router();
@@ -21,15 +20,8 @@ sellerRouter.post('/seller/staff', requireSeller({ permission: 'seller_profile.m
 sellerRouter.patch('/seller/staff/:userId', requireSeller({ permission: 'seller_profile.manage' }), validate({ params: userIdParams, body: updateStaffBody }), async (req, res) =>
   ok(req, res, await svc.updateStaff(req, req.valid.params.userId, req.valid.body)));
 
-const products = requireSeller({ permission: 'seller_products.manage' });
-sellerRouter.get('/seller/products', products, validate({ query: listProductsQuery }), async (req, res) => {
-  const { items, total } = await svc.listProducts(req.seller.id, req.valid.query);
-  okPaginated(req, res, items, { page: req.valid.query.page, pageSize: req.valid.query.pageSize, total });
-});
-sellerRouter.get('/seller/products/:id', products, validate({ params: idParams }), async (req, res) =>
-  ok(req, res, await svc.getProduct(req.seller.id, req.valid.params.id)));
-sellerRouter.patch('/seller/products/:id', products, validate({ params: idParams, body: updateProductBody }), async (req, res) =>
-  ok(req, res, await svc.updateProduct(req, req.valid.params.id, req.valid.body)));
+// Products, variants, photographs, provenance claims and stock: modules/catalogue.
+sellerRouter.use(sellerCatalogueRouter);
 
 const orders = requireSeller({ permission: 'seller_orders.manage' });
 sellerRouter.get('/seller/orders', orders, validate({ query: listOrdersQuery }), async (req, res) => {

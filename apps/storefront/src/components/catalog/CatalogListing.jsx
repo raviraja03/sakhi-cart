@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { catalogueSource } from '../../data/api/catalog.js';
 import { filtersToApi } from '../../features/catalog/params.js';
 import { useCatalogParams } from '../../features/catalog/useCatalogParams.js';
 import { useProducts } from '../../hooks/queries.js';
@@ -115,7 +116,7 @@ export default function CatalogListing({ scope, collection, hide = [], pageSize 
                 {data.items.map((p, i) => <li key={p.id}><ShopProductCard product={p} priority={i < 3 && params.page === 1} /></li>)}
               </ul>
               <Pagination className="mt-10" page={data.page} pageCount={data.pageCount} onChange={params.setPage} />
-              <p className="mt-6 text-center text-caption text-brown-muted">Ratings and photos are illustrative demo content.</p>
+              {catalogueSource === 'demo' && <p className="mt-6 text-center text-caption text-brown-muted">Ratings and photos are illustrative demo content.</p>}
             </>
           )}
         </div>
