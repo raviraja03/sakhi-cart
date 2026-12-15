@@ -3,7 +3,7 @@ import InfoPage from '../../components/info/InfoPage.jsx';
 import DemoNotice from '../../components/layout/DemoNotice.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { cn } from '../../lib/cn.js';
-import { useAdminAuthStore, useSellerAuthStore } from '../auth/authStore.js';
+import { useSellerAuthStore } from '../auth/authStore.js';
 import { useSellerMembership } from './helpers.js';
 import RequireAuth from '../auth/RequireAuth.jsx';
 
@@ -60,32 +60,7 @@ export function SellerPage({ title, description, permission, children }) {
   );
 }
 
-const ADMIN_LINKS = [['/admin/products', 'Product review'], ['/admin/catalogue', 'Categories, crafts and regions'], ['/admin/collections', 'Collections'], ['/admin/sellers', 'Seller applications']];
-
-function AdminFrame({ children }) {
-  const user = useAdminAuthStore((s) => s.user);
-  const signOut = useAdminAuthStore((s) => s.signOut);
-  return (
-    <div className="container-page py-8">
-      <PortalNav links={ADMIN_LINKS} user={user} onSignOut={() => signOut()} label="Administration" />
-      {children}
-    </div>
-  );
-}
-
-export function AdminPage({ title, description, children }) {
-  return (
-    <InfoPage noindex eyebrow="Staff only" title={title} description={description}>
-      {() => (
-        <RequireAuth useStore={useAdminAuthStore} signInPath="/admin/sign-in">
-          <AdminFrame>{children}</AdminFrame>
-        </RequireAuth>
-      )}
-    </InfoPage>
-  );
-}
-
-/** Previous / next pager for admin and seller tables. */
+/** Previous / next pager for seller tables. */
 export function Pager({ pagination, page, onPage }) {
   if (!pagination || pagination.totalPages <= 1) return null;
   return (

@@ -1,13 +1,12 @@
 /**
- * Seller and admin catalogue requests (real API). Every call goes through the portal's auth client, which adds the access
+ * Seller catalogue requests (real API). Every call goes through the portal's auth client, which adds the access
  * token and refreshes it once on a 401. The API enforces ownership and permissions; nothing here is a security control.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { adminClient, sellerClient } from '../../data/auth/authClient.js';
+import { sellerClient } from '../../data/auth/authClient.js';
 import { toQuery } from '../../data/api/liveCatalog.js';
 
 const sreq = sellerClient.authedRequest;
-const areq = adminClient.authedRequest;
 const withQuery = (path, params) => {
   const q = toQuery(params ?? {});
   return q ? `${path}?${q}` : path;
@@ -93,68 +92,6 @@ export function useInventoryMutation(fn) {
 export const adjustStock = (variantId, body) => sreq(`/seller/inventory/${variantId}/adjustments`, { method: 'POST', body });
 export const setThreshold = (variantId, lowStockThreshold) => sreq(`/seller/inventory/${variantId}`, { method: 'PATCH', body: { lowStockThreshold } });
 export const markAlertsRead = () => sreq('/seller/inventory/alerts/read', { method: 'POST' });
-
-// ---- Admin ----------------------------------------------------------------------------------------------------------
-
-export const adminKeys = {
-  products: (params) => ['admin', 'products', params ?? {}],
-  product: (id) => ['admin', 'product', id],
-  taxonomy: (kind) => ['admin', 'taxonomy', kind],
-  collections: ['admin', 'collections'],
-};
-
-export const useModerationList = (params) =>
-  useQuery({ queryKey: adminKeys.products(params), queryFn: () => areq(withQuery('/admin/products', params), { withMeta: true }), placeholderData: keepPreviousData, retry: false });
-export const useModerationProduct = (id) => useQuery({ queryKey: adminKeys.product(id), queryFn: () => areq(`/admin/products/${id}`), enabled: Boolean(id), retry: false });
-
-export function useModerationAction(id, fn) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: fn,
-    onSuccess: (data) => {
-      if (data?.id === id) qc.setQueryData(adminKeys.product(id), data);
-      else qc.invalidateQueries({ queryKey: adminKeys.product(id) });
-      qc.invalidateQueries({ queryKey: ['admin', 'products'] });
-    },
-  });
-}
-export const moderation = (id) => ({
-  approve: (body) => areq(`/admin/products/${id}/approve`, { method: 'POST', body }),
-  reject: (reason) => areq(`/admin/products/${id}/reject`, { method: 'POST', body: { reason } }),
-  note: (note) => areq(`/admin/products/${id}/notes`, { method: 'POST', body: { note } }),
-  feature: (body) => areq(`/admin/products/${id}/featured`, { method: 'PUT', body }),
-  verifyClaim: (claimId, note) => areq(`/admin/products/${id}/claims/${claimId}/verify`, { method: 'POST', body: note ? { note } : {} }),
-  rejectClaim: (claimId, reason) => areq(`/admin/products/${id}/claims/${claimId}/reject`, { method: 'POST', body: { reason } }),
-  downloadEvidence: (evidenceId) => adminClient.download(`/admin/products/${id}/evidence/${evidenceId}/file`),
-  downloadClaimDocument: (claimId) => adminClient.download(`/admin/products/${id}/claims/${claimId}/document`),
-});
-
-const TAXONOMY_PATH = { category: 'categories', craft: 'crafts', region: 'regions' };
-export const useTaxonomy = (kind) => useQuery({ queryKey: adminKeys.taxonomy(kind), queryFn: () => areq(`/admin/${TAXONOMY_PATH[kind]}`), retry: false });
-export function useTaxonomyMutation(kind) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, body, remove }) => {
-      const base = `/admin/${TAXONOMY_PATH[kind]}`;
-      if (remove) return areq(`${base}/${id}`, { method: 'DELETE' });
-      return id ? areq(`${base}/${id}`, { method: 'PATCH', body }) : areq(base, { method: 'POST', body });
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'taxonomy'] }),
-  });
-}
-
-export const useCollectionsAdmin = () => useQuery({ queryKey: adminKeys.collections, queryFn: () => areq('/admin/collections'), retry: false });
-export function useCollectionMutation() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, body, remove, productIds }) => {
-      if (remove) return areq(`/admin/collections/${id}`, { method: 'DELETE' });
-      if (productIds) return areq(`/admin/collections/${id}/products`, { method: 'PUT', body: { productIds } });
-      return id ? areq(`/admin/collections/${id}`, { method: 'PATCH', body }) : areq('/admin/collections', { method: 'POST', body });
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.collections }),
-  });
-}
 
 /** Saves a downloaded private file through a temporary object URL. */
 export function saveDownload({ blob, filename }) {

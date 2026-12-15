@@ -35,7 +35,6 @@ describe('seller and staff pages without a backend', () => {
   it.each([
     ['/seller/sign-in', 'Seller sign in', /not switched on in this demo/i],
     ['/seller/sign-up', 'Start a seller application', /not open in this demo/i],
-    ['/admin/sign-in', 'Staff sign in', /not available in this demo/i],
   ])('%s explains that it is not available', async (path, heading, text) => {
     renderRoute(path);
     expect(await screen.findByRole('heading', { level: 1, name: heading }, T)).toBeInTheDocument();
@@ -45,11 +44,14 @@ describe('seller and staff pages without a backend', () => {
   it.each([
     ['/seller/application', 'Seller sign in'],
     ['/seller/profile', 'Seller sign in'],
-    ['/admin/sellers', 'Staff sign in'],
-    ['/admin/sellers/11111111-1111-4111-8111-111111111111', 'Staff sign in'],
   ])('%s sends a signed-out visitor to sign-in', async (path, heading) => {
     renderRoute(path);
     expect(await screen.findByRole('heading', { level: 1, name: heading }, T)).toBeInTheDocument();
+  });
+
+  it.each(['/admin/sign-in', '/admin/sellers/11111111-1111-4111-8111-111111111111'])('%s says the admin panel has moved', async (path) => {
+    renderRoute(path);
+    expect(await screen.findByRole('heading', { level: 1, name: 'The admin panel has moved' }, T)).toBeInTheDocument();
   });
 
   it('Become a Seller keeps the Milestone 1 demo form when no backend is configured', async () => {
