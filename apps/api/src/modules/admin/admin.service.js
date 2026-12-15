@@ -30,7 +30,9 @@ export async function listUsers(query) {
     const like = `%${escapeLike(query.q)}%`;
     where[Op.or] = [{ fullName: { [Op.iLike]: like } }, { email: { [Op.iLike]: like } }, { phone: { [Op.like]: like } }];
   }
-  const include = query.role ? [{ model: models.Role, as: 'roles', where: { code: query.role }, attributes: [], through: { attributes: [] } }] : [];
+  // staff=true: only people holding a platform role (the admin users list).
+  const include = query.role ? [{ model: models.Role, as: 'roles', where: { code: query.role }, attributes: [], through: { attributes: [] } }]
+    : query.staff ? [{ model: models.Role, as: 'roles', where: { scope: 'PLATFORM' }, attributes: [], through: { attributes: [] } }] : [];
   const { rows, count } = await models.User.findAndCountAll({ where, include, distinct: true, order: [['createdAt', 'DESC'], ['id', 'ASC']], ...toLimitOffset(query) });
   const roles = await rolesOf(rows.map((u) => u.id));
   return { items: rows.map((u) => toUser(u, roles.get(u.id))), total: count };
@@ -143,10 +145,12 @@ export async function listAuditLogs(query) {
     ...(query.entityId && { entityId: query.entityId }),
     ...(query.actorUserId && { actorUserId: query.actorUserId }),
   };
-  const { rows, count } = await models.AuditLog.findAndCountAll({ where, order: [['createdAt', 'DESC'], ['id', 'ASC']], ...toLimitOffset(query) });
+  const { rows, count } = await models.AuditLog.findAndCountAll({
+    where, include: [{ model: models.User, as: 'actorUser', attributes: ['fullName'] }], order: [['createdAt', 'DESC'], ['id', 'ASC']], ...toLimitOffset(query),
+  });
   return {
     items: rows.map((a) => ({
-      id: a.id, at: a.createdAt, actorUserId: a.actorUserId, actorRoles: a.actorRoles, action: a.action, entityType: a.entityType,
+      id: a.id, at: a.createdAt, actorUserId: a.actorUserId, actorName: a.actorUser?.fullName ?? null, actorRoles: a.actorRoles, action: a.action, entityType: a.entityType,
       entityId: a.entityId, before: a.beforeData, after: a.afterData, requestId: a.requestId, ipAddress: a.ipAddress,
     })),
     total: count,

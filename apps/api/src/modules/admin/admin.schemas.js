@@ -12,6 +12,7 @@ export const listUsersQuery = z
     q: z.string().trim().min(1).max(100).optional(),
     role: roleCode.optional(),
     status: z.enum(['PENDING', 'ACTIVE', 'SUSPENDED', 'DELETED']).optional(),
+    staff: z.enum(['true']).transform(() => true).optional(),
   })
   .strict();
 
