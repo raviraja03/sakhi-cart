@@ -113,7 +113,9 @@ export const LIST_COLUMNS = `
     WHERE pv.product_id = p.id AND pv.verification_status = 'VERIFIED') AS verified,
   (SELECT json_build_object('available', coalesce(sum(greatest(i.on_hand - i.reserved, 0)), 0),
           'low', coalesce(bool_and(i.allow_backorder OR i.on_hand - i.reserved <= i.low_stock_threshold), false))
-     FROM product_variants v JOIN inventory_items i ON i.variant_id = v.id WHERE v.product_id = p.id AND v.is_active) AS stock`;
+     FROM product_variants v JOIN inventory_items i ON i.variant_id = v.id WHERE v.product_id = p.id AND v.is_active) AS stock,
+  (SELECT json_build_object('count', count(*), 'defaultId', (array_agg(v.id ORDER BY v.is_default DESC, v.sort_order, v.created_at, v.id))[1])
+     FROM product_variants v WHERE v.product_id = p.id AND v.is_active) AS variant_info`;
 
 export function stockStatus(row) {
   if (row.made_to_order) return 'made_to_order';
@@ -156,6 +158,9 @@ export function toListItem(row) {
     isHandmade: row.verified.includes('HANDMADE'),
     verifiedClaims: row.verified,
     image: toImage(row.image),
+    // Cards add the default variant directly; a product with several variants opens a chooser first.
+    variantCount: row.variant_info?.count ?? 0,
+    defaultVariantId: row.variant_info?.defaultId ?? null,
   };
 }
 

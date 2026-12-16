@@ -19,6 +19,7 @@ import { adminOnboardingRouter, applicationRouter, onboardingPublicRouter } from
 import { adminRouter } from './modules/admin/admin.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { meRouter } from './modules/me/me.routes.js';
+import { shopRouter } from './modules/shop/shop.routes.js';
 import { sellerRouter } from './modules/seller/seller.routes.js';
 import { publicCatalogueRouter } from './modules/catalogue/catalogue.routes.js';
 import { publicCmsRouter } from './modules/backoffice/cms.routes.js';
@@ -57,6 +58,7 @@ export function createApp() {
   v1.use(publicServiceRouter);
   v1.use(publicSettingsRouter);
   v1.use(authRouter);
+  v1.use(shopRouter); // before meRouter: it authenticates /me/wishlist itself
   v1.use(meRouter);
   v1.use(onboardingPublicRouter);
   v1.use(applicationRouter);

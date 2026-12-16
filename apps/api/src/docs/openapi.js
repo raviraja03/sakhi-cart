@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { authPaths, authSecuritySchemes, authTags } from './openapi.auth.js';
 import { backofficePaths, backofficeTags } from './openapi.backoffice.js';
+import { shopPaths, shopTags } from './openapi.shop.js';
 import { cataloguePaths, catalogueTags } from './openapi.catalogue.js';
 
 const pkg = createRequire(import.meta.url)('../../package.json');
@@ -43,11 +44,13 @@ export function buildOpenApiSpec({ serverUrl = '/api/v1' } = {}) {
       ...authTags,
       ...catalogueTags,
       ...backofficeTags,
+      ...shopTags,
     ],
     paths: {
       ...authPaths,
       ...cataloguePaths,
       ...backofficePaths,
+      ...shopPaths,
       '/health': {
         get: {
           tags: ['Health'],
