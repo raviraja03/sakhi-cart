@@ -61,6 +61,13 @@ const schema = z.object({
   STORAGE_DIR: z.string().default('./storage'),
   UPLOAD_MAX_BYTES: z.coerce.number().int().min(100_000).max(20_000_000).default(5_000_000),
 
+  // Storefront page rendering for search engines and link previews (src/modules/seo). PUBLIC_SITE_URL is the storefront's
+  // public origin (canonical links, sitemap); STOREFRONT_INDEX_FILE is the built storefront index.html (apps/storefront/dist);
+  // SEO_ALLOW_INDEXING must match the storefront build's VITE_ALLOW_INDEXING.
+  PUBLIC_SITE_URL: z.string().url().optional(),
+  STOREFRONT_INDEX_FILE: z.string().optional(),
+  SEO_ALLOW_INDEXING: bool.default(false),
+
   // Seeding (development and test only)
   SEED_ADMIN_EMAIL: z.string().email().default('admin@sakhicart.example'),
   SEED_ADMIN_PASSWORD: z.string().min(12).optional(),
@@ -132,6 +139,7 @@ export function parseEnv(source = process.env) {
     security: { dataKey: env.DATA_ENCRYPTION_KEY ? Buffer.from(env.DATA_ENCRYPTION_KEY, 'base64') : randomBytes(32) },
     storage: { dir: env.STORAGE_DIR, maxUploadBytes: env.UPLOAD_MAX_BYTES },
     swaggerEnabled: env.SWAGGER_ENABLED ?? !isProduction,
+    seo: { siteUrl: env.PUBLIC_SITE_URL?.replace(/\/+$/, '') ?? null, indexFile: env.STOREFRONT_INDEX_FILE ?? null, allowIndexing: env.SEO_ALLOW_INDEXING },
     seed: { adminEmail: env.SEED_ADMIN_EMAIL, adminPassword: env.SEED_ADMIN_PASSWORD },
   };
 }

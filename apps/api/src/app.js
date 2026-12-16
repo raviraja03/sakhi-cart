@@ -20,6 +20,7 @@ import { adminRouter } from './modules/admin/admin.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { meRouter } from './modules/me/me.routes.js';
 import { shopRouter } from './modules/shop/shop.routes.js';
+import { seoRouter } from './modules/seo/seo.routes.js';
 import { sellerRouter } from './modules/seller/seller.routes.js';
 import { publicCatalogueRouter } from './modules/catalogue/catalogue.routes.js';
 import { publicCmsRouter } from './modules/backoffice/cms.routes.js';
@@ -54,6 +55,7 @@ export function createApp() {
   v1.use(cookieParser());
   v1.use(healthRouter);
   v1.use(publicCatalogueRouter);
+  v1.use(seoRouter);
   v1.use(publicCmsRouter);
   v1.use(publicServiceRouter);
   v1.use(publicSettingsRouter);

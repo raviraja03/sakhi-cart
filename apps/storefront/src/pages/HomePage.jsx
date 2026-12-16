@@ -1,4 +1,6 @@
 import PageMeta from '../components/layout/PageMeta.jsx';
+import StructuredData from '../components/layout/StructuredData.jsx';
+import { siteStructuredData } from '../lib/structuredData.js';
 import CategorySection from '../components/home/CategorySection.jsx';
 import CtaSection from '../components/home/CtaSection.jsx';
 import HeroSection from '../components/home/HeroSection.jsx';
@@ -43,6 +45,7 @@ export default function HomePage() {
   return (
     <>
       <PageMeta description="Handmade, ODOP, GI-tagged and SHG products from women entrepreneurs and artisans across India. Meet the makers behind every piece." />
+      <StructuredData data={siteStructuredData()} />
       {order.map((key) => {
         const Section = SECTIONS[key];
         return key === 'hero' ? <Section key={key} banner={heroBanner} /> : <Section key={key} />;

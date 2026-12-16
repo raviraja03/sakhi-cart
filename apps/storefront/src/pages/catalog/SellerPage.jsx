@@ -6,6 +6,8 @@ import HeaderSkeleton from '../../components/catalog/HeaderSkeleton.jsx';
 import PageMeta from '../../components/layout/PageMeta.jsx';
 import { SellerAvatar, SellerCover } from '../../components/sellers/SakhiCard.jsx';
 import Badge from '../../components/ui/Badge.jsx';
+import StructuredData from '../../components/layout/StructuredData.jsx';
+import { sellerStructuredData } from '../../lib/structuredData.js';
 import Breadcrumbs from '../../components/ui/Breadcrumbs.jsx';
 import ErrorState from '../../components/ui/ErrorState.jsx';
 import ResourceNotFound from '../../components/ui/ResourceNotFound.jsx';
@@ -30,6 +32,7 @@ export default function SellerPage() {
   return (
     <>
       <PageMeta title={seller.displayName} description={`${seller.tagline}. ${seller.district}, ${seller.regionName}.`} />
+      <StructuredData data={sellerStructuredData(seller)} />
       <section className="border-b border-line bg-white" aria-labelledby="seller-name">
         <div className="container-page py-4">
           <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Meet Our Sakhis', to: '/meet-our-sakhis' }, { label: seller.displayName }]} />

@@ -6,6 +6,8 @@ import { useRecentStore } from '../../features/recent/recentStore.js';
 import { useShopActions } from '../../features/shop/useShopActions.js';
 import { useWishlistStore } from '../../features/wishlist/wishlistStore.js';
 import { useProduct, useSeller } from '../../hooks/queries.js';
+import StructuredData from '../../components/layout/StructuredData.jsx';
+import { breadcrumbStructuredData, productStructuredData } from '../../lib/structuredData.js';
 import PageMeta from '../../components/layout/PageMeta.jsx';
 import DeliveryCheck from '../../components/product/pdp/DeliveryCheck.jsx';
 import ProductGallery from '../../components/product/pdp/ProductGallery.jsx';
@@ -108,21 +110,21 @@ function ProductView({ product }) {
     }
   }
 
+  const crumbs = [
+    { label: 'Home', to: '/' },
+    { label: 'Shop', to: '/shop' },
+    { label: product.categoryName, to: `/category/${product.categorySlug}` },
+    { label: product.subcategoryName, to: `/category/${product.categorySlug}/${product.subcategorySlug}` },
+    { label: product.title },
+  ];
+
   return (
     <>
       <PageMeta title={product.title} description={product.shortDescription || product.description} image={product.images?.[0]?.src} type="product" />
+      <StructuredData data={[productStructuredData(product), breadcrumbStructuredData(crumbs)]} />
 
       <div className="container-page pb-24 pt-6 lg:pb-10">
-        <Breadcrumbs
-          className="mb-6"
-          items={[
-            { label: 'Home', to: '/' },
-            { label: 'Shop', to: '/shop' },
-            { label: product.categoryName, to: `/category/${product.categorySlug}` },
-            { label: product.subcategoryName, to: `/category/${product.categorySlug}/${product.subcategorySlug}` },
-            { label: product.title },
-          ]}
-        />
+        <Breadcrumbs className="mb-6" items={crumbs} />
 
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
           <div className="min-w-0 lg:sticky lg:top-44 lg:self-start">
