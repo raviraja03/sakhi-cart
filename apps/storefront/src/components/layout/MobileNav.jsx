@@ -3,7 +3,8 @@ import { ChevronDown, Heart, ShoppingBag, UserRound } from 'lucide-react';
 import Drawer from '../ui/Drawer.jsx';
 import Logo from '../ui/Logo.jsx';
 import SearchBar from './SearchBar.jsx';
-import { categories, collectionLinks, identityLinks } from '../../constants/navigation.js';
+import { collectionLinks, identityLinks } from '../../constants/navigation.js';
+import { useNavCategories } from '../../hooks/useNavCategories.js';
 
 function NavLink({ to, onClose, children }) {
   return (
@@ -27,6 +28,7 @@ function Group({ title, children }) {
 
 /** Mobile / tablet navigation drawer. */
 export default function MobileNav({ open, onClose, onSearch, onNavigate, onOpenCart }) {
+  const categories = useNavCategories();
   return (
     <Drawer open={open} onClose={onClose} side="left" title="Menu">
       <div className="-mx-1 space-y-4">

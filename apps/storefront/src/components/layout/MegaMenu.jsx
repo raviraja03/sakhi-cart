@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '../../lib/cn.js';
-import { categories, collectionLinks, identityLinks } from '../../constants/navigation.js';
+import { collectionLinks, identityLinks } from '../../constants/navigation.js';
+import { useNavCategories } from '../../hooks/useNavCategories.js';
 
 function Column({ title, children }) {
   return (
@@ -29,6 +30,7 @@ function MenuLink({ to, onNavigate, children, hint }) {
  * users. Escape and outside clicks close it; link clicks close it via onNavigate.
  */
 export default function MegaMenu({ label }) {
+  const categories = useNavCategories();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const panelId = useId();

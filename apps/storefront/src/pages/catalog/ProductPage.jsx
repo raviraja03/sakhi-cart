@@ -15,7 +15,7 @@ import { DemoRating } from '../../components/product/ProductCard.jsx';
 import PriceBlock from '../../components/product/PriceBlock.jsx';
 import ProvenanceBadges from '../../components/product/ProvenanceBadges.jsx';
 import VariantPicker from '../../components/product/VariantPicker.jsx';
-import { useVariantSelection } from '../../components/product/useVariantSelection.js';
+import { purchaseState, useVariantSelection } from '../../components/product/useVariantSelection.js';
 import Breadcrumbs from '../../components/ui/Breadcrumbs.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ErrorState from '../../components/ui/ErrorState.jsx';
@@ -72,11 +72,13 @@ function ProductView({ product }) {
   const visit = useRecentStore((s) => s.visit);
   const sellerQuery = useSeller(product.sellerSlug);
   const variant = useVariantSelection(product);
-  const max = maxQuantityFor(product);
+  // The chosen variant's own price, stock and SKU once every option is picked (live catalogue); otherwise the product's.
+  const buy = purchaseState(product, variant, maxQuantityFor);
+  const max = buy.max;
   const [qty, setQty] = useState(1);
   const [buyNowOpen, setBuyNowOpen] = useState(false);
   const outOfStock = max === 0;
-  const st = stock[product.stockStatus];
+  const st = stock[buy.stockStatus];
 
   // Record the visit for "Recently viewed".
   useEffect(() => { visit(product.id); }, [visit, product.id]);
@@ -136,12 +138,12 @@ function ProductView({ product }) {
               <h1 className="mt-1 text-h1">{product.title}</h1>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
                 <a href="#reviews" className="rounded hover:text-pink"><DemoRating rating={product.rating} className="text-small" /></a>
-                <span className="text-caption text-brown-muted">SKU {product.sku}</span>
+                <span className="text-caption text-brown-muted">SKU {buy.skuCode}</span>
               </div>
             </div>
 
             <div>
-              <PriceBlock pricePaise={product.pricePaise} comparePricePaise={product.comparePricePaise} size="lg" />
+              <PriceBlock pricePaise={buy.pricePaise} comparePricePaise={buy.comparePricePaise} size="lg" />
               <p className="mt-1 text-caption text-brown-muted">Shipping and taxes are calculated at checkout.</p>
             </div>
 
@@ -161,7 +163,8 @@ function ProductView({ product }) {
               <p className={`flex items-center gap-1.5 text-small font-medium ${st.tone}`} data-testid="stock-status">
                 <st.icon className="size-4" aria-hidden="true" />
                 {st.text}
-                {product.stockStatus === 'made_to_order' && product.leadTimeDays ? `: about ${product.leadTimeDays} days` : ''}
+                {buy.stockStatus === 'made_to_order' && product.leadTimeDays ? `: about ${product.leadTimeDays} days` : ''}
+                {variant.unavailable ? ' (this combination is not made)' : ''}
               </p>
             </div>
 
@@ -223,7 +226,7 @@ function ProductView({ product }) {
         <div className="mx-auto flex max-w-xl items-center gap-3">
           <div className="min-w-0">
             <p className="truncate text-caption text-brown-muted">{product.title}</p>
-            <PriceBlock pricePaise={product.pricePaise} comparePricePaise={product.comparePricePaise} />
+            <PriceBlock pricePaise={buy.pricePaise} comparePricePaise={buy.comparePricePaise} />
           </div>
           <Button className="ml-auto shrink-0" leftIcon={ShoppingBag} disabled={outOfStock} onClick={handleAdd}>
             {outOfStock ? 'Out of stock' : 'Add to cart'}

@@ -2,6 +2,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import * as catalog from '../data/api/catalog.js';
 import * as content from '../data/api/content.js';
 import { getCheckoutConfig } from '../data/api/checkoutConfig.js';
+import { getHomepage } from '../data/api/cms.js';
+import { liveData } from '../data/api/source.js';
 import { useDebouncedValue } from './useDebouncedValue.js';
 
 /** Query keys in one place so invalidation in Milestone 2 stays predictable. */
@@ -36,6 +38,13 @@ export const useCrafts = () => useQuery({ queryKey: keys.crafts, queryFn: catalo
 export const useRegions = () => useQuery({ queryKey: keys.regions, queryFn: catalog.listRegions });
 export const useHomeContent = () => useQuery({ queryKey: keys.homeContent, queryFn: catalog.getHomeContent });
 export const useImpactSummary = () => useQuery({ queryKey: keys.impact, queryFn: catalog.getImpactSummary });
+
+/**
+ * Homepage sections (order and visibility) and live banners from the admin panel. Only with the live catalogue; with the
+ * demo data `data` stays undefined and the built-in homepage is shown.
+ */
+export const useHomepageCms = () =>
+  useQuery({ queryKey: ['cms-homepage'], queryFn: getHomepage, enabled: liveData, staleTime: 5 * 60_000, retry: 1 });
 
 /** Debounced (200 ms) suggestions for the search box. */
 export function useSearchSuggestions(query) {

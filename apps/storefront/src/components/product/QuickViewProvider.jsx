@@ -13,7 +13,10 @@ import { DemoRating } from './ProductCard.jsx';
 import PriceBlock from './PriceBlock.jsx';
 import ProvenanceBadges from './ProvenanceBadges.jsx';
 import VariantPicker from './VariantPicker.jsx';
-import { useVariantSelection } from './useVariantSelection.js';
+import { purchaseState, useVariantSelection } from './useVariantSelection.js';
+import { useProduct } from '../../hooks/queries.js';
+import { Skeleton } from '../ui/Skeleton.jsx';
+import ErrorState from '../ui/ErrorState.jsx';
 
 const stockText = {
   in_stock: 'In stock',
@@ -25,9 +28,10 @@ const stockText = {
 function QuickViewBody({ product, onClose }) {
   const { addToCart, toggleWishlist } = useShopActions();
   const wishlisted = useWishlistStore((s) => s.items.some((i) => i.productId === product.id));
-  const max = maxQuantityFor(product);
   const [qty, setQty] = useState(1);
   const variant = useVariantSelection(product);
+  const buy = purchaseState(product, variant, maxQuantityFor);
+  const max = buy.max;
   const outOfStock = max === 0;
   const image = product.images?.[0];
 
@@ -52,11 +56,11 @@ function QuickViewBody({ product, onClose }) {
           {' · '}{product.sellerLocation ?? product.regionName}
         </p>
         <DemoRating rating={product.rating} />
-        <PriceBlock pricePaise={product.pricePaise} comparePricePaise={product.comparePricePaise} size="lg" />
+        <PriceBlock pricePaise={buy.pricePaise} comparePricePaise={buy.comparePricePaise} size="lg" />
         <p className="text-small text-ink">{product.shortDescription}</p>
         <ProvenanceBadges provenance={product.provenance} size="md" />
         <p className={outOfStock ? 'text-small font-medium text-pink-600' : 'text-small font-medium text-leaf'}>
-          {stockText[product.stockStatus]}
+          {stockText[buy.stockStatus]}
           {product.stockStatus === 'made_to_order' && product.leadTimeDays ? ` · about ${product.leadTimeDays} days` : ''}
         </p>
 
@@ -79,6 +83,19 @@ function QuickViewBody({ product, onClose }) {
   );
 }
 
+/**
+ * A product card from a listing knows only its default variant. When the product has several, the full product (its
+ * options and each variant's price and stock) is loaded before the choice is offered.
+ */
+function QuickViewContent({ product, onClose }) {
+  const needsDetail = Boolean(product.hasVariants && !product.skus?.length);
+  const detail = useProduct(needsDetail ? product.slug : null);
+  if (!needsDetail) return <QuickViewBody product={product} onClose={onClose} />;
+  if (detail.isPending) return <div role="status" aria-label="Loading product options" className="grid gap-4 sm:grid-cols-[2fr_3fr]"><Skeleton className="aspect-[4/5] rounded-lg" /><div className="space-y-3"><Skeleton className="h-6 w-2/3" /><Skeleton className="h-8 w-1/3" /><Skeleton className="h-24" /></div></div>;
+  if (detail.isError) return <ErrorState title="We could not load this product" onRetry={() => detail.refetch()} />;
+  return <QuickViewBody product={detail.data} onClose={onClose} />;
+}
+
 /** Holds the single Quick View modal for the whole page. */
 export default function QuickViewProvider({ children }) {
   const [product, setProduct] = useState(null);
@@ -89,7 +106,7 @@ export default function QuickViewProvider({ children }) {
       {children}
       <Modal open={product !== null} onClose={close} title={product?.title ?? 'Quick view'} size="lg">
         {/* Keyed so quantity and variant choice reset for each product. */}
-        {product && <QuickViewBody key={product.id} product={product} onClose={close} />}
+        {product && <QuickViewContent key={product.id} product={product} onClose={close} />}
       </Modal>
     </QuickViewContext.Provider>
   );

@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { Clock } from 'lucide-react';
 import CraftArt from '../../components/art/CraftArt.jsx';
 import InfoPage from '../../components/info/InfoPage.jsx';
@@ -41,19 +41,26 @@ export function JournalPostPage() {
         <>
           <div className="container-page py-8">
             <div className="relative h-40 overflow-hidden rounded-lg md:h-60" aria-hidden="true">
-              <CraftArt pattern={p.art.pattern} palette={p.art.palette} scale={1.3} decorative framed={false} />
+              {p.image?.src
+                ? <img src={p.image.src} srcSet={p.image.srcSet} sizes="(min-width: 1024px) 960px, 100vw" alt="" className="size-full object-cover" />
+                : <CraftArt pattern={p.art.pattern} palette={p.art.palette} scale={1.3} decorative framed={false} />}
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-3 text-small text-brown-muted">
               <Badge tone="pink" size="sm">{p.category}</Badge>
               <span className="inline-flex items-center gap-1"><Clock className="size-4" aria-hidden="true" /> {p.readMinutes} min read</span>
             </div>
             <article className="mt-4 max-w-prose">
-              {p.body.map((s) => (
-                <section key={s.h} className="mb-6">
-                  <h2 className="text-h3">{s.h}</h2>
-                  <p className="mt-2 text-body-lg text-brown-muted">{s.p}</p>
+              {p.body.map((s, i) => (
+                <section key={`${i}-${s.h}`} className="mb-6">
+                  {s.h && <h2 className="text-h3">{s.h}</h2>}
+                  {s.p && <p className={s.h ? 'mt-2 text-body-lg text-brown-muted' : 'text-body-lg text-brown-muted'}>{s.p}</p>}
                 </section>
               ))}
+              {p.seller && (
+                <p className="mt-8 rounded-lg border border-line bg-white p-5 text-body">
+                  This story is about <Link to={`/sellers/${p.seller.slug}`} className="font-medium text-pink underline underline-offset-4">{p.seller.displayName}</Link>. Visit their shop to see what they make.
+                </p>
+              )}
             </article>
           </div>
           <NextSteps

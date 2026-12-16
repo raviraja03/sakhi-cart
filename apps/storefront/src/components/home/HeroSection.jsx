@@ -17,11 +17,11 @@ const chips = [
  * Three arches (jharokha windows) filled with real, openly licensed craft photographs, with floating cards.
  * Credits for these photos are on /image-credits.
  */
-function ArchPhoto({ src, focus }) {
-  return <img src={src} alt="" decoding="async" fetchPriority="high" style={{ objectPosition: focus }} className="size-full object-cover" />;
+function ArchPhoto({ src, srcSet, focus }) {
+  return <img src={src} srcSet={srcSet} sizes={srcSet ? "(min-width: 1024px) 280px, 50vw" : undefined} alt="" decoding="async" fetchPriority="high" style={{ objectPosition: focus }} className="size-full object-cover" />;
 }
 
-function HeroComposition() {
+function HeroComposition({ centre }) {
   return (
     <div className="relative mx-auto aspect-[5/6] w-full max-w-[34rem]" aria-hidden="true">
       {/* soft backdrop shapes */}
@@ -30,7 +30,7 @@ function HeroComposition() {
 
       {/* centre arch */}
       <ArchFrame className="absolute inset-x-[24%] bottom-0 top-[6%] shadow-lift" ringClassName="ring-pink">
-        <ArchPhoto src={ikatImg} focus="50% 40%" />
+        <ArchPhoto src={centre?.src ?? ikatImg} srcSet={centre?.srcSet} focus="50% 40%" />
       </ArchFrame>
       {/* left arch */}
       <ArchFrame className="absolute bottom-[6%] left-[1%] h-[52%] w-[30%] shadow-card" ringClassName="ring-leaf">
@@ -54,7 +54,16 @@ function HeroComposition() {
   );
 }
 
-export default function HeroSection() {
+/** Internal links use the router; anything else (an absolute URL set in the admin panel) is an ordinary link. */
+const isInternal = (url) => typeof url === 'string' && url.startsWith('/') && !url.startsWith('//');
+
+/**
+ * banner: an optional live HOME_HERO banner from the admin panel. Its title becomes the eyebrow, its subtitle the
+ * paragraph, its link the main button and its image the centre photograph. The brand headline stays.
+ */
+export default function HeroSection({ banner = null }) {
+  const link = banner?.linkUrl ?? null;
+  const centre = banner?.imageUrl ? { src: banner.imageUrl, srcSet: banner.imageSmallUrl ? `${banner.imageSmallUrl} 600w, ${banner.imageUrl} 1600w` : undefined } : null;
   return (
     <section aria-labelledby="hero-title" className="relative overflow-hidden bg-ivory">
       <div className="motif-dots pointer-events-none absolute inset-y-0 left-0 hidden w-1/3 opacity-[0.12] lg:block" aria-hidden="true" />
@@ -62,7 +71,7 @@ export default function HeroSection() {
         <div>
           <p className="flex items-center gap-2 text-eyebrow uppercase text-pink">
             <span className="h-px w-8 bg-pink" aria-hidden="true" />
-            Empowering Indian women
+            {banner?.title ?? 'Empowering Indian women'}
           </p>
           <h1 id="hero-title" className="mt-4 text-display">
             Made by <span className="text-pink">women.</span>
@@ -70,11 +79,12 @@ export default function HeroSection() {
             Rooted in <span className="text-leaf">tradition.</span>
           </h1>
           <p className="mt-5 max-w-prose text-body-lg text-brown-muted">
-            Sakhi Cart brings handmade, ODOP, GI-tagged and SHG products from women entrepreneurs and artisans across India
-            straight to you, with the story of every maker.
+            {banner?.subtitle || 'Sakhi Cart brings handmade, ODOP, GI-tagged and SHG products from women entrepreneurs and artisans across India straight to you, with the story of every maker.'}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button as={Link} to="/shop" size="lg" rightIcon={ArrowRight}>Shop Now</Button>
+            {link && !isInternal(link)
+              ? <Button as="a" href={link} size="lg" rightIcon={ArrowRight}>Shop Now</Button>
+              : <Button as={Link} to={link ?? '/shop'} size="lg" rightIcon={ArrowRight}>Shop Now</Button>}
             <Button as={Link} to="/meet-our-sakhis" size="lg" variant="neutral">Explore Our Sakhis</Button>
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2" aria-label="Browse by identity">
@@ -88,7 +98,7 @@ export default function HeroSection() {
             ))}
           </ul>
         </div>
-        <HeroComposition />
+        <HeroComposition centre={centre} />
       </div>
     </section>
   );

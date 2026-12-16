@@ -76,6 +76,8 @@ export default function CheckoutPage() {
         setProblem({ kind: 'validation', message: error.message });
       } else if (error instanceof ApiError && error.code === 'CART_CHANGED') {
         setProblem({ kind: 'cart', message: error.message, issues: error.details?.issues ?? [] });
+        // Live catalogue: show the server's current cart (re-checked prices and stock) behind the message.
+        useCartStore.getState().load?.().catch(() => {});
       } else {
         setProblem({ kind: 'generic', message: 'We could not place your demo order just now. Nothing was charged. Please try again.' });
         toast.error('We could not place your demo order. Please try again.');
@@ -89,7 +91,8 @@ export default function CheckoutPage() {
     mutation.mutate({
       idempotencyKey,
       couponCode,
-      lines: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, selection: l.selection, title: l.title })),
+      // pricePaise is only compared with the server's price to spot a change the customer has not seen; it never sets a price.
+      lines: lines.map((l) => ({ lineId: l.lineId, productId: l.productId, quantity: l.quantity, selection: l.selection, title: l.title, pricePaise: l.pricePaise })),
       contact: { fullName: values.fullName, email: values.email, phone: values.phone },
       address: { line1: values.line1, line2: values.line2, landmark: values.landmark, city: values.city, state: values.state, pin: values.pin },
       paymentMethod: values.paymentMethod,

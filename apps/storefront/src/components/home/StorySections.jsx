@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Info, Quote } from 'lucide-react';
+import { catalogueSource } from '../../data/api/catalog.js';
 import { useHomeContent, useImpactSummary } from '../../hooks/queries.js';
 import CraftArt from '../art/CraftArt.jsx';
 import JournalCard from '../journal/JournalCard.jsx';
@@ -155,8 +156,10 @@ export function ImpactSection() {
           <SectionHeading
             id="impact-title"
             eyebrow="Our reach"
-            title="The demo catalogue at a glance"
-            description="Real impact figures will appear here once the marketplace is live and the data can be verified."
+            title={catalogueSource === 'api' ? 'Sakhi Cart today' : 'The demo catalogue at a glance'}
+            description={catalogueSource === 'api'
+              ? 'Counted live from the marketplace: the sellers, products, states and craft traditions on the storefront now.'
+              : 'Real impact figures will appear here once the marketplace is live and the data can be verified.'}
             align="center"
             tone="dark"
           />
@@ -192,6 +195,8 @@ export function ImpactSection() {
 
 export function TestimonialsSection() {
   const query = useHomeContent();
+  // There are no real customer testimonials yet when the live catalogue is used: the section is left out, not invented.
+  if (catalogueSource === 'api' || (query.data && query.data.testimonials.length === 0)) return null;
   return (
     <section aria-labelledby="testimonials-title" className="container-page pt-section">
       <SectionHeading

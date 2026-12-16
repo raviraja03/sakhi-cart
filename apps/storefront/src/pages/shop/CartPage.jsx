@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Heart, ShoppingBag, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Heart, Info, ShoppingBag, TriangleAlert } from 'lucide-react';
 import { useCartStore } from '../../features/cart/cartStore.js';
 import { evaluateCoupon } from '../../features/cart/pricing.js';
 import { useCartSummary } from '../../features/cart/useCartSummary.js';
@@ -47,15 +47,24 @@ export default function CartPage() {
   const clear = useCartStore((s) => s.clear);
   const applyCoupon = useCartStore((s) => s.applyCoupon);
   const removeCoupon = useCartStore((s) => s.removeCoupon);
+  const notices = useCartStore((s) => s.notices);
+  const dismissNotices = useCartStore((s) => s.dismissNotices);
   const wishlistCount = useWishlistStore(selectWishlistCount);
   const productIds = useMemo(() => lines.map((l) => l.productId), [lines]);
   const { map: products, query: productsQuery } = useProductMap(productIds);
   const [confirmClear, setConfirmClear] = useState(false);
+  // Live catalogue: re-check prices and stock with the server each time the cart page opens.
+  useEffect(() => { useCartStore.getState().load?.().catch(() => {}); }, []);
 
-  // Items that are no longer purchasable according to the current catalogue.
-  const unavailable = productsQuery.isSuccess
-    ? lines.filter((l) => !products.has(l.productId) || products.get(l.productId).stockStatus === 'out_of_stock')
-    : [];
+  // Items that cannot be bought now: the server says so for each line (live catalogue); with the demo data the current
+  // catalogue is checked.
+  const serverChecked = lines.some((l) => l.status);
+  const unavailable = serverChecked
+    ? lines.filter((l) => l.status !== 'available')
+    : productsQuery.isSuccess
+      ? lines.filter((l) => !products.has(l.productId) || products.get(l.productId).stockStatus === 'out_of_stock')
+      : [];
+  const changes = (notices ?? []).filter((n) => n.type === 'price_changed' || n.type === 'quantity_reduced');
 
   function handleRemove(line) {
     remove(line.lineId);
@@ -110,9 +119,35 @@ export default function CartPage() {
 
       <div className="container-page grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
         <div className="min-w-0 space-y-5">
-          <DemoNotice title="This is a demo cart">
-            Prices, the shipping estimate and coupon codes are sample values. No payment is taken at any step.
-          </DemoNotice>
+          {serverChecked ? (
+            <DemoNotice title="Checkout is still a demo">
+              Your cart is saved, and its prices and stock are checked again every time you open it. The shipping estimate and coupon
+              codes are sample values, and no payment is taken at any step.
+            </DemoNotice>
+          ) : (
+            <DemoNotice title="This is a demo cart">
+              Prices, the shipping estimate and coupon codes are sample values. No payment is taken at any step.
+            </DemoNotice>
+          )}
+
+          {changes.length > 0 && (
+            <div role="status" className="flex gap-3 rounded-lg border border-gold/60 bg-gold-50 p-4 text-small text-brown">
+              <Info className="mt-0.5 size-5 shrink-0 text-marigold-text" aria-hidden="true" />
+              <div className="flex-1">
+                <p className="font-semibold">Some items in your cart changed</p>
+                <ul className="mt-1 list-disc pl-5">
+                  {changes.map((n) => (
+                    <li key={`${n.type}-${n.variantId}`}>
+                      {n.type === 'price_changed'
+                        ? <>{n.title}: the price is now {formatINR(n.toMinor)} (it was {formatINR(n.fromMinor)}).</>
+                        : <>{n.title}: only {n.to} can be sent now, so the quantity was reduced from {n.from}.</>}
+                    </li>
+                  ))}
+                </ul>
+                <Button variant="link" size="sm" className="mt-2" onClick={dismissNotices}>OK</Button>
+              </div>
+            </div>
+          )}
 
           {unavailable.length > 0 && (
             <div role="alert" className="flex gap-3 rounded-lg border border-pink/40 bg-pink-50 p-4 text-small text-pink-600">

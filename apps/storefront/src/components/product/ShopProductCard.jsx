@@ -18,7 +18,7 @@ export default function ShopProductCard({ product, className, priority }) {
       priority={priority}
       wishlisted={wishlisted}
       onToggleWishlist={toggleWishlist}
-      onAddToCart={(p) => (p.variants?.length ? open(p) : addToCart(p))}
+      onAddToCart={(p) => (p.variants?.length || p.hasVariants ? open(p) : addToCart(p))}
       onQuickView={open}
     />
   );

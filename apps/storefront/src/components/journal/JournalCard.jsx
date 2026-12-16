@@ -9,7 +9,9 @@ export default function JournalCard({ post }) {
     <Link to={`/journal/${post.slug}`} className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-white shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
       <div className="aspect-[16/10] overflow-hidden">
         <div className="size-full transition-transform duration-700 group-hover:scale-105">
-          <CraftArt pattern={post.art.pattern} palette={post.art.palette} decorative />
+          {post.image?.src
+            ? <img src={post.image.src} srcSet={post.image.srcSet} sizes="(min-width: 768px) 33vw, 100vw" alt="" loading="lazy" className="size-full object-cover" />
+            : <CraftArt pattern={post.art.pattern} palette={post.art.palette} decorative />}
         </div>
       </div>
       <div className="flex flex-1 flex-col p-5">

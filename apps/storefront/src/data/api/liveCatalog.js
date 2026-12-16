@@ -2,42 +2,21 @@
  * The storefront catalogue backed by the real API (/api/v1). Same functions and result shapes as the demo catalogue in
  * catalog.js, so pages and hooks do not change. Used when VITE_API_BASE_URL is set.
  *
- * What stays from the demo even with the API: editorial homepage content, the impact figures and the generated craft
- * artwork (pattern and palette by craft or category) shown when a product has no photograph.
+ * Only the build for the API includes this module (see #catalogue-source in vite.config.js); it never loads the demo
+ * products. What it still takes from src/data: the generated craft artwork (pattern and palette by craft or category,
+ * shown when a product has no photograph), the editorial homepage copy, and the credits of the site's own photographs.
  */
-import { apiBaseUrl } from '../auth/authClient.js';
-import { categories as demoCategories, crafts as demoCrafts, groupTypeLabels } from '../demo/index.js';
-import { ApiError } from './client.js';
+import { categories as demoCategories, crafts as demoCrafts } from '../demo/reference.js';
+import { howItWorks, missionPillars } from '../demo/content.js';
+import siteCredits from '../demo/imageCredits.json';
+import { listJournal } from './content.js';
+import { apiGet, toQuery } from './http.js';
 
-async function get(path, params) {
-  const query = params ? `?${toQuery(params)}` : '';
-  let response;
-  try {
-    response = await fetch(`${apiBaseUrl}${path}${query}`, { headers: { Accept: 'application/json' } });
-  } catch {
-    throw new ApiError('NETWORK_ERROR', 'We could not reach the server. Check your connection and try again.', 0);
-  }
-  let payload = null;
-  try {
-    payload = await response.json();
-  } catch {
-    /* non-JSON body */
-  }
-  if (!response.ok) {
-    const e = payload?.error;
-    throw new ApiError(e?.code ?? 'REQUEST_FAILED', e?.message ?? 'Something went wrong. Please try again.', response.status, e?.fields ?? e?.details ?? null);
-  }
-  return payload?.data;
-}
+export { toQuery };
 
-/** Repeated keys for lists (category=a&category=b), skipping empty values. */
-export function toQuery(params) {
-  const q = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    for (const v of [].concat(value)) if (v !== undefined && v !== null && v !== '' && v !== false) q.append(key, String(v));
-  }
-  return q.toString();
-}
+export const catalogueSource = 'api';
+
+const get = apiGet;
 
 // ---- Mapping -------------------------------------------------------------------------------------------------------
 
@@ -111,7 +90,11 @@ export function mapProduct(p) {
     stockStatus: p.stockStatus,
     leadTimeDays: p.leadTimeDays ?? null,
     variants: p.optionGroups ?? [],
-    skus: p.variants ?? [],
+    // Sellable variants (product page): id, options, price, stock. List items only know the default variant and how many exist.
+    skus: (p.variants ?? []).map((v) => ({ ...v, pricePaise: v.priceMinor, comparePricePaise: v.compareAtPriceMinor ?? null })),
+    defaultVariantId: p.defaultVariantId ?? p.variants?.[0]?.id ?? null,
+    variantCount: p.variantCount ?? p.variants?.length ?? 0,
+    hasVariants: (p.optionGroups?.length ?? 0) > 0 || (p.variantCount ?? 0) > 1,
     images,
     art: artFor(p.craft?.slug, p.category?.slug),
     tags: p.tags ?? [],
@@ -216,7 +199,8 @@ const mapCollection = (c) => ({ ...c, image: mapImage(c.image, c.title), filters
 export const listCollections = async () => (await get('/collections')).map(mapCollection);
 export const getCollection = async (slug) => mapCollection(await get(`/collections/${encodeURIComponent(slug)}`));
 
-const GROUP_TYPE = { SHG: 'shg', ARTISAN: 'artisan-group', COOPERATIVE: 'cooperative', HOME_ENTREPRENEUR: 'home-entrepreneur', OTHER: 'other' };
+const GROUP_TYPE = { SHG: 'shg', ARTISAN: 'artisan-group', COOPERATIVE: 'cooperative', HOME_ENTREPRENEUR: 'individual', OTHER: 'other' };
+const groupTypeLabels = { shg: 'Self Help Group', 'artisan-group': 'Artisan group', cooperative: 'Cooperative', individual: 'Individual entrepreneur', other: 'Seller' };
 
 function mapSeller(s) {
   const groupType = GROUP_TYPE[s.sellerType] ?? 'other';
@@ -243,7 +227,7 @@ function mapSeller(s) {
   };
 }
 
-const GROUP_TYPE_PARAM = { shg: 'shg', 'artisan-group': 'artisan', cooperative: 'cooperative', 'home-entrepreneur': 'home-entrepreneur', other: 'other' };
+const GROUP_TYPE_PARAM = { shg: 'shg', 'artisan-group': 'artisan', cooperative: 'cooperative', individual: 'home-entrepreneur', other: 'other' };
 export const listSellers = async ({ region, craft, groupType, limit } = {}) =>
   (await get('/sellers', { region, craft, groupType: GROUP_TYPE_PARAM[groupType], limit })).map(mapSeller);
 export const getSeller = async (slug) => mapSeller(await get(`/sellers/${encodeURIComponent(slug)}`));
@@ -267,3 +251,45 @@ const mapRegion = (r) => ({
 });
 export const listRegions = async () => (await get('/regions')).map(mapRegion);
 export const getRegion = async (slug) => mapRegion(await get(`/regions/${encodeURIComponent(slug)}`));
+
+// ---- Homepage content, figures and credits ----------------------------------------------------------------------------
+
+/**
+ * Editorial homepage copy. There are no real customer testimonials yet, so none are shown (the section hides itself).
+ * Journal cards come from the CMS (artisan stories and articles) plus the built-in craft guides.
+ */
+export async function getHomeContent() {
+  const journal = await listJournal();
+  return { missionPillars, howItWorks, testimonials: [], announcements: [], journal: journal.slice(0, 3) };
+}
+
+/** Live figures: only what is on the storefront right now. */
+export async function getImpactSummary() {
+  const stats = await get('/catalogue/stats');
+  return {
+    title: 'Sakhi Cart today',
+    description: 'Counted live from the marketplace: the sellers, products, states and craft traditions on the storefront now.',
+    label: 'These figures update as sellers join and products are listed.',
+    isDemo: false,
+    figures: [
+      { key: 'sellers', value: stats.sellers, label: stats.sellers === 1 ? 'seller group' : 'seller groups' },
+      { key: 'products', value: stats.products, label: stats.products === 1 ? 'product' : 'products' },
+      { key: 'states', value: stats.states, label: stats.states === 1 ? 'state represented' : 'states represented' },
+      { key: 'crafts', value: stats.crafts, label: stats.crafts === 1 ? 'craft tradition' : 'craft traditions' },
+    ],
+  };
+}
+
+/** The homepage hero uses three of the site's own openly licensed photographs; they are credited with the products'. */
+const HERO_PHOTOS = ['ikat-saree', 'bluepottery-vase', 'madhubani-peacock'];
+const SOURCE_IN_CREDIT = /^(.*) \((https?:\/\/[^)]+)\)$/;
+
+export async function getImageCredits() {
+  const rows = await get('/catalogue/image-credits');
+  const products = rows.map((r) => {
+    const [, author, source] = SOURCE_IN_CREDIT.exec(r.credit) ?? [null, r.credit, null];
+    return { key: r.image?.url ?? r.product.id, title: r.image?.altText || r.product.title, author, source, license: r.licence ?? '', licenseUrl: null, products: [r.product] };
+  });
+  const site = HERO_PHOTOS.filter((k) => siteCredits[k]).map((k) => ({ key: k, ...siteCredits[k], products: [] }));
+  return [...products, ...site];
+}

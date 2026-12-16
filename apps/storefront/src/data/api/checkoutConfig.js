@@ -1,4 +1,4 @@
-import { coupons, demoShipping, paymentMethods } from '../demo/index.js';
+import { coupons, demoShipping, paymentMethods } from '../demo/coupons.js';
 import { respond } from './client.js';
 
 /**

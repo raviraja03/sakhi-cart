@@ -1,11 +1,16 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, PackageSearch, ShoppingBag } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Heart, MapPin, PackageSearch, ShoppingBag } from 'lucide-react';
+import { liveData } from '../../data/api/source.js';
 import { authEnabled } from '../../data/auth/authClient.js';
-import { useAuthStore } from '../../features/auth/authStore.js';
+import { authedRequest, useAuthStore } from '../../features/auth/authStore.js';
 import InfoPage from '../../components/info/InfoPage.jsx';
 import DemoNotice from '../../components/layout/DemoNotice.jsx';
-import { useCartStore } from '../../features/cart/cartStore.js';
+import Button from '../../components/ui/Button.jsx';
+import QueryBoundary from '../../components/ui/QueryBoundary.jsx';
+import { TextSkeleton } from '../../components/ui/Skeleton.jsx';
+import { selectCartCount, useCartStore } from '../../features/cart/cartStore.js';
 import { useOrderStore } from '../../features/orders/orderStore.js';
 import { useWishlistStore } from '../../features/wishlist/wishlistStore.js';
 import { formatDateTime, formatINR } from '../../lib/format.js';
@@ -81,7 +86,115 @@ function Overview() {
   );
 }
 
+const STATUS_LABEL = {
+  PENDING_PAYMENT: 'Awaiting payment', CONFIRMED: 'Confirmed', PROCESSING: 'Being prepared', PARTIALLY_SHIPPED: 'Partly shipped', SHIPPED: 'Shipped',
+  PARTIALLY_DELIVERED: 'Partly delivered', DELIVERED: 'Delivered', CANCELLED: 'Cancelled', COMPLETED: 'Completed',
+};
+
+/** The customer's real orders (none until checkout is live) and the demo orders placed in this browser. */
+function LiveOrders() {
+  const status = useAuthStore((s) => s.status);
+  const demoOrders = useOrderStore((s) => s.orders);
+  const orders = useQuery({
+    queryKey: ['me', 'orders'],
+    queryFn: () => authedRequest('/me/orders?page=1&pageSize=20'),
+    enabled: status === 'authenticated',
+  });
+  return (
+    <section aria-labelledby="orders-title" className="mt-10 max-w-3xl">
+      <h2 id="orders-title" className="text-h3">Your orders</h2>
+      {status !== 'authenticated' ? (
+        <p className="mt-3 rounded-lg border border-line bg-white p-5 text-brown-muted">
+          <Link to="/sign-in" className="text-pink underline underline-offset-4">Sign in</Link> to see your orders.
+        </p>
+      ) : (
+        <div className="mt-4">
+          <QueryBoundary query={orders} errorTitle="We could not load your orders" skeleton={<TextSkeleton lines={3} />}>
+            {(list) => (list.length === 0 ? (
+              <p className="rounded-lg border border-line bg-white p-5 text-brown-muted">
+                You have no orders yet. Online checkout is being prepared; until then, orders placed here are demo orders kept in this browser.
+              </p>
+            ) : (
+              <ul className="divide-y divide-line rounded-lg border border-line bg-white shadow-card">
+                {list.map((o) => (
+                  <li key={o.id} className="px-5 py-4">
+                    <p className="font-medium text-brown">{o.orderNumber}</p>
+                    <p className="text-small text-brown-muted">
+                      {o.placedAt ? formatDateTime(o.placedAt) : 'Not placed yet'} · {formatINR(o.totalMinor)} · {STATUS_LABEL[o.status] ?? o.status}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ))}
+          </QueryBoundary>
+        </div>
+      )}
+      {demoOrders.length > 0 && (
+        <>
+          <h3 className="mt-8 text-h4">Demo orders in this browser</h3>
+          <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-white shadow-card">
+            {demoOrders.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div>
+                  <p className="font-medium text-brown">{o.number}</p>
+                  <p className="text-small text-brown-muted">{formatDateTime(o.placedAt)} · {formatINR(o.totals.totalPaise)} · payment not collected</p>
+                </div>
+                <Link to={`/order-confirmation/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline">View</Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function LiveOverview() {
+  const status = useAuthStore((s) => s.status);
+  const cartCount = useCartStore(selectCartCount);
+  const wishlistCount = useWishlistStore((s) => s.items.length);
+  const signedIn = status === 'authenticated';
+  const saved = wishlistCount === 1 ? '1 saved product' : `${wishlistCount} saved products`;
+  const cards = [
+    { to: '/cart', icon: ShoppingBag, label: 'Cart', text: cartCount === 1 ? '1 item' : `${cartCount} items` },
+    { to: '/wishlist', icon: Heart, label: 'Wishlist', text: signedIn ? saved : `${saved} in this browser` },
+    { to: '/account/profile', icon: MapPin, label: 'Profile and addresses', text: signedIn ? 'Your details and saved addresses' : 'Sign in to manage them' },
+  ];
+  return (
+    <div className="container-page py-10">
+      <SignInPanel />
+      <ul className="grid gap-5 sm:grid-cols-3">
+        {cards.map(({ to, icon: Icon, label, text }) => (
+          <li key={to}>
+            <Link to={to} className="group flex h-full items-center gap-4 rounded-lg border border-line bg-white p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift">
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-pink-50 text-pink"><Icon className="size-6" aria-hidden="true" /></span>
+              <span>
+                <span className="block font-semibold text-brown group-hover:text-pink">{label}</span>
+                <span className="block text-small text-brown-muted">{text}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {status === 'anonymous' && (
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button as={Link} to="/sign-in">Sign in</Button>
+          <Button as={Link} to="/sign-up" variant="secondary">Create an account</Button>
+        </div>
+      )}
+      <LiveOrders />
+    </div>
+  );
+}
+
 export default function AccountPage() {
+  if (liveData) {
+    return (
+      <InfoPage noindex eyebrow="Your space" title="Your Account" description="Your cart, saved products, details and orders.">
+        {() => <LiveOverview />}
+      </InfoPage>
+    );
+  }
   return (
     <InfoPage noindex eyebrow="Your space" title="Your Account (demo)" description="What this browser has saved while you explore the demo.">
       {() => <Overview />}

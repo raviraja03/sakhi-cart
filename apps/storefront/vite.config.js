@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv } from 'vite';
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 
 /**
@@ -16,6 +17,21 @@ function htmlMeta(env) {
   };
 }
 
+/**
+ * Where catalogue and checkout data come from, decided at build time so a build contains only one source:
+ *  - the real API (src/data/api/liveCatalog.js, liveCheckout.js) when VITE_API_BASE_URL is set;
+ *  - the Milestone 1 demo data (demoCatalog.js, demoCheckout.js) otherwise, or with VITE_CATALOGUE_SOURCE=demo.
+ * Tests use the demo data unless VITE_CATALOGUE_SOURCE=api is set explicitly.
+ */
+function dataSources(env, mode) {
+  const live = Boolean(env.VITE_API_BASE_URL) && env.VITE_CATALOGUE_SOURCE !== 'demo' && (mode !== 'test' || env.VITE_CATALOGUE_SOURCE === 'api');
+  const file = (name) => fileURLToPath(new URL(`./src/data/api/${name}.js`, import.meta.url));
+  return {
+    '#catalogue-source': file(live ? 'liveCatalog' : 'demoCatalog'),
+    '#checkout-source': file(live ? 'liveCheckout' : 'demoCheckout'),
+  };
+}
+
 // Long-lived vendor chunks: they change rarely, so browsers keep them cached across deployments of app code.
 const vendorChunks = [
   ['vendor-react', ['/node_modules/react/', '/node_modules/react-dom/', '/node_modules/scheduler/']],
@@ -23,8 +39,11 @@ const vendorChunks = [
   ['vendor-query', ['/node_modules/@tanstack/']],
 ];
 
+const envDir = fileURLToPath(new URL('.', import.meta.url));
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), htmlMeta(loadEnv(mode, process.cwd(), 'VITE_'))],
+  plugins: [react(), htmlMeta(loadEnv(mode, envDir, 'VITE_'))],
+  resolve: { alias: dataSources(loadEnv(mode, envDir, 'VITE_'), mode) },
   server: {
     port: 5173,
     // Same-origin API calls in development (set VITE_API_BASE_URL=/api/v1), so the refresh cookie is first-party.

@@ -23,7 +23,7 @@ function WishlistCard({ item, product, onMove, onChoose, onRemove }) {
   const gone = !product;
   const image = product?.images?.[0];
   const outOfStock = gone || maxQuantityFor(product) === 0;
-  const needsChoice = !gone && product.variants?.length > 0;
+  const needsChoice = !gone && (product.variants?.length > 0 || Boolean(product.hasVariants));
   const href = `/products/${item.slug}`;
   const title = product?.title ?? item.title;
 
@@ -72,12 +72,13 @@ function WishlistCard({ item, product, onMove, onChoose, onRemove }) {
   );
 }
 
-/** Wishlist page (/wishlist). The list is saved in this browser and survives refreshes. */
+/** Wishlist page (/wishlist). Saved in this browser, or to the customer's account when signed in (live catalogue). */
 export default function WishlistPage() {
   const toast = useToast();
   const items = useWishlistStore((s) => s.items);
   const removeFromWishlist = useWishlistStore((s) => s.remove);
   const clearWishlist = useWishlistStore((s) => s.clear);
+  const onAccount = useWishlistStore((s) => s.remote);
   const addToCart = useCartStore((s) => s.add);
   const { open: openQuickView } = useQuickView();
   const ids = useMemo(() => items.map((i) => i.productId), [items]);
@@ -93,7 +94,7 @@ export default function WishlistPage() {
   }
 
   function moveAll() {
-    const movable = items.map((i) => map.get(i.productId)).filter((p) => p && !p.variants?.length && maxQuantityFor(p) > 0);
+    const movable = items.map((i) => map.get(i.productId)).filter((p) => p && !p.variants?.length && !p.hasVariants && maxQuantityFor(p) > 0);
     movable.forEach((p) => { addToCart(p, 1); removeFromWishlist(p.id); });
     const skipped = items.length - movable.length;
     toast.success(`${movable.length} ${movable.length === 1 ? 'item' : 'items'} moved to your cart.${skipped ? ` ${skipped} need your attention (options or availability).` : ''}`);
@@ -104,7 +105,7 @@ export default function WishlistPage() {
     toast.info(`${item.title} was removed from your wishlist.`);
   }
 
-  const description = items.length === 0 ? undefined : `${items.length} saved ${items.length === 1 ? 'piece' : 'pieces'}. Saved in this browser only.`;
+  const description = items.length === 0 ? undefined : `${items.length} saved ${items.length === 1 ? 'piece' : 'pieces'}. ${onAccount ? 'Saved to your account.' : 'Saved in this browser only.'}`;
 
   return (
     <>

@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { announcements as defaultMessages } from '../../data/demo/content.js';
+import { announcements as demoMessages } from '../../data/demo/content.js';
+import { liveData } from '../../data/api/source.js';
+import { useHomepageCms } from '../../hooks/queries.js';
 
 const INTERVAL_MS = 6000;
 
 /**
  * Slim promotional strip. Messages rotate every 6 s (paused on hover/focus, and not at all for
- * reduced-motion users). Content is configurable (admin-controlled in Milestone 2) and, in this demo,
- * always carries the "Demo" tag so promotions are never mistaken for real offers.
+ * reduced-motion users). With the live catalogue the messages are the ANNOUNCEMENT banners that are live in the admin
+ * panel (none: no strip). With the demo data they are sample messages and always carry the "Demo" tag, so promotions
+ * are never mistaken for real offers.
  */
-export default function AnnouncementBar({ messages = defaultMessages }) {
+export default function AnnouncementBar({ messages: given }) {
+  const cms = useHomepageCms();
+  const live = (cms.data?.banners ?? []).filter((b) => b.placement === 'ANNOUNCEMENT')
+    .map((b) => ({ id: b.id, text: b.title, cta: b.subtitle || (b.linkUrl ? 'Find out more' : ''), to: b.linkUrl }));
+  const messages = given ?? (liveData ? live : demoMessages);
   const [dismissed, setDismissed] = useState(false);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -34,10 +41,12 @@ export default function AnnouncementBar({ messages = defaultMessages }) {
       onBlur={() => setPaused(false)}
     >
       <div className="container-page relative flex min-h-10 items-center justify-center gap-3 py-2 pr-9">
-        <span className="hidden shrink-0 rounded-sm bg-gold px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brown sm:inline">Demo</span>
+        {!liveData && <span className="hidden shrink-0 rounded-sm bg-gold px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brown sm:inline">Demo</span>}
         <p key={current.id} className="animate-fade-in text-center text-caption sm:text-small">
           {current.text}{' '}
-          <Link to={current.to} className="font-medium text-gold underline underline-offset-4 hover:text-white">{current.cta}</Link>
+          {current.to && current.cta && (current.to.startsWith('/') && !current.to.startsWith('//')
+            ? <Link to={current.to} className="font-medium text-gold underline underline-offset-4 hover:text-white">{current.cta}</Link>
+            : <a href={current.to} className="font-medium text-gold underline underline-offset-4 hover:text-white">{current.cta}</a>)}
         </p>
         <button
           type="button"

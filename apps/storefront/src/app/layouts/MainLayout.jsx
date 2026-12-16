@@ -3,6 +3,8 @@ import AnnouncementBar from '../../components/layout/AnnouncementBar.jsx';
 import Footer from '../../components/layout/Footer.jsx';
 import Header from '../../components/layout/Header.jsx';
 import QuickViewProvider from '../../components/product/QuickViewProvider.jsx';
+import { liveData } from '../../data/api/source.js';
+import ShopSync from '../../features/shop/ShopSync.jsx';
 
 /** Public storefront shell: skip link, announcement, header, page outlet, footer. */
 export default function MainLayout() {
@@ -24,6 +26,7 @@ export default function MainLayout() {
         {loading && <div className="h-full w-full bg-pink animate-progress" />}
       </div>
 
+      {liveData && <ShopSync />}
       <AnnouncementBar />
       <Header />
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
