@@ -323,3 +323,30 @@ config, and set `ADMIN_MFA_REQUIRED=true` once MFA enrolment exists.
 
 **Verified:** the admin build, and the config file read by hand against the storefront config it is based on. **Not
 verified:** `nginx -t` on this file, and the script end to end. Both need a server with the API running.
+
+## 16. Storefront on the API (Milestone 2)
+
+Once the storefront is built with `VITE_API_BASE_URL=/api/v1`, it needs the API on the same host. Use
+`deploy/nginx/sakhicart-live.conf` **instead of** `sakhicart.conf`. It keeps the same static-file rules and adds:
+
+- `/api/` and `/media/`, proxied to the API on `127.0.0.1:4000`;
+- `/sitemap.xml`, generated live by the API;
+- the product, category, seller, collection, craft, region and journal pages, and the home page, sent through the API's
+  page renderer. Crawlers and link previews then get each page's own title, description, image and structured data. If
+  the API is unavailable, Nginx serves the normal app shell instead.
+
+On the API, set these in `.env`:
+
+```
+PUBLIC_SITE_URL=https://your-domain
+STOREFRONT_INDEX_FILE=/var/www/sakhicart/current/index.html
+SEO_ALLOW_INDEXING=false            # true only together with VITE_ALLOW_INDEXING=true
+CORS_ORIGINS=https://your-domain    # plus the admin host, if any
+TRUST_PROXY=1
+```
+
+Build the storefront with `VITE_API_BASE_URL=/api/v1` (in `apps/storefront/.env.production`). `deploy.sh` is otherwise
+unchanged. If the admin site is also installed, keep the `upstream sakhicart_api` block in only one of the two files.
+
+**Verified:** the page renderer and sitemap through the API (automated tests), and a production build of the storefront
+driven in headless Edge against the API. **Not verified:** `nginx -t` on this file. No server with nginx was available.

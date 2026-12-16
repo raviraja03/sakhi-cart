@@ -1,6 +1,6 @@
 # Project progress
 
-Last updated: 15 December 2026 (Milestone 2, catalogue management)
+Last updated: 16 December 2026 (Milestone 2, storefront on the backend)
 
 ## Milestone 1: Premium client-demo customer website
 
@@ -25,7 +25,8 @@ Later phases are proposals and will be confirmed one at a time.
 | 3 | Seller and SHG onboarding: application, private document storage, admin verification, seller portal status and profile. [SELLER_ONBOARDING.md](SELLER_ONBOARDING.md) | Complete, pending review. No notifications, no malware scan |
 | 4 | Catalogue management: seller products, variants, SKUs, prices and discounts, photos, stock and stock ledger, reservations, low-stock alerts, GI / ODOP / SHG / Handmade claims with evidence and independent verification, moderation, categories, subcategories, crafts, regions, featured products, homepage collections, PostgreSQL search and filters, storefront catalogue on the API. [CATALOGUE.md](CATALOGUE.md). (Requested as "Milestone 2, Phase 3".) | Complete, pending review. Cart and checkout still client-side |
 | 4A | Admin panel: separate admin app (`apps/admin`) with dashboard, customers, sellers, categories, products, orders (cancellation, shipments, returns, refund workflow), finance (transactions, commissions, settlements, payouts, reconciliation), content (banners, homepage sections, collections, About, artisan stories, FAQs, policies), corporate enquiries, support, reports with CSV / XLSX export, settings (admin users, roles and permissions, marketplace settings, audit log). Storefront forms now post to the API. [ADMIN_PANEL.md](ADMIN_PANEL.md). (Requested as "Milestone 2, Phase 4".) | Complete, pending review. No checkout yet, so orders are sample data; no payment gateway or e-mail / SMS provider |
-| 5 | Customer commerce: server cart, checkout, orders (using the stock reservations from 4), payments | Not started (payment gateway not chosen) |
+| 4B | Storefront on the backend: categories, search, sorting, filters, Handmade / ODOP / GI / SHG pages, collections, product pages with real photos, variants, stock and provenance, seller profiles, CMS banners, homepage sections and artisan stories, live impact figures, server cart (guest cookie, customer, merge at sign-in, price and stock revalidation), server wishlist, account with profile, addresses and orders, server-rendered metadata and JSON-LD, live sitemap. API builds carry no demo data. [STOREFRONT_INTEGRATION.md](STOREFRONT_INTEGRATION.md). (Requested as "Milestone 2, Phase 5".) | Complete, pending review. Checkout is still a demo (priced from the server cart) |
+| 5 | Customer commerce: real checkout and orders (using the stock reservations from 4), payments | Server cart done in 4B; checkout, orders and payments not started (payment gateway not chosen) |
 | 6 | Seller order tools, fulfilment and shipping | Admin order operations done in 4A; seller side not started |
 | 7 | Notifications; payment-gateway refunds and payouts | Commissions, settlements, CMS and support admin done in 4A; notifications not started |
 
@@ -308,6 +309,6 @@ browser (last 5) and "Clear demo data" removes it, including the typed address.
 | 15 | Seller profile and cover images: profile pictures are labelled initials placeholders, and cover photos are illustrative craft photos. Real maker photography, with consent, should replace both. | Client |
 | 16 | Corporate enquiry and contact forms now post to the API (rate-limited, consent required) when the storefront runs against it, and staff handle them in the admin panel. The seller-interest and newsletter forms still send nothing. No e-mail delivery or CAPTCHA yet. | Milestone 2 |
 | 17 | Not deployed. The Nginx config, scripts and guide were tested locally on real nginx, but never on a VPS with a real domain and certificate. A domain, server and SSH access are needed. | Client |
-| 18 | Link previews (WhatsApp, Facebook) show the site-wide card for every page, because the site is client-rendered. Pre-rendering or server-side rendering would fix this. | Milestone 2 |
+| 18 | Addressed for the live storefront: the API renders each public page's title, description, image and structured data for crawlers and link previews (STOREFRONT_INTEGRATION.md). Not yet checked with real WhatsApp / Facebook previews on a deployed domain. | Deployment |
 | 19 | No automated accessibility audit (axe, Lighthouse), no Safari or Firefox pass, no real-device pass. Keyboard and screen-reader semantics were checked in Edge and in tests only. | Next phase |
 
