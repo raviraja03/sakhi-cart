@@ -281,15 +281,25 @@ export async function publicHomepage() {
   return { sections: sections.map((s) => ({ key: s.sectionKey, title: s.title, subtitle: s.subtitle, config: s.config })), banners: banners.filter((b) => b.live) };
 }
 
+/** Public view of a page: no workflow fields, and the seller an artisan story is about (only while that seller is active). */
+async function withSellers(pages) {
+  const ids = [...new Set(pages.map((p) => p.sellerId).filter(Boolean))];
+  const sellers = ids.length ? new Map((await models.Seller.findAll({ where: { id: ids, status: 'ACTIVE' }, attributes: ['id', 'slug', 'displayName'] })).map((x) => [x.id, { slug: x.slug, displayName: x.displayName }])) : new Map();
+  return pages.map((p) => {
+    const { status: _s, sellerId, sellerName: _n, updatedAt: _u, ...rest } = toPage(p);
+    return { ...rest, seller: sellers.get(sellerId) ?? null };
+  });
+}
+
 export async function publicPage(slug) {
   const p = await models.CmsPage.findOne({ where: { slug, status: 'PUBLISHED', locale: 'en' } });
   if (!p) throw ApiError.notFound('Page not found.');
-  return toPage(p);
+  return (await withSellers([p]))[0];
 }
 
 export async function publicPages(type) {
   const list = await models.CmsPage.findAll({ where: { pageType: type, status: 'PUBLISHED', locale: 'en' }, order: [['publishedAt', 'DESC']] });
-  return list.map((p) => { const { body: _body, ...rest } = toPage(p); return rest; });
+  return (await withSellers(list)).map(({ body: _body, ...rest }) => rest);
 }
 
 export async function publicFaqs() {

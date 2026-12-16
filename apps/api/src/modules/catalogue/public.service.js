@@ -259,3 +259,34 @@ export async function getSeller(slug) {
   if (!seller) throw ApiError.notFound('Seller not found.');
   return seller;
 }
+
+// ---- Figures and credits ---------------------------------------------------------------------------------------------
+
+/** Live counts for the homepage impact strip: only what is on the storefront right now. Nothing is estimated. */
+export async function storefrontStats() {
+  const [row] = await rows(
+    `SELECT count(DISTINCT p.seller_id)::int AS sellers, count(DISTINCT p.id)::int AS products,
+            count(DISTINCT coalesce(s.region_id, p.region_id))::int AS states, count(DISTINCT p.craft_id)::int AS crafts
+       ${PUBLIC_FROM} WHERE ${PUBLIC_WHERE}`,
+  );
+  return row;
+}
+
+/** Credits for product photographs that carry one (openly licensed pictures need attribution), with their products. */
+export async function imageCredits() {
+  const list = await rows(
+    `SELECT m.object_key, m.small_key, m.width, m.height, m.alt_text, m.credit, m.licence, p.id AS product_id, p.slug, p.title
+       FROM product_media m JOIN products p ON p.id = m.product_id
+       JOIN sellers s ON s.id = p.seller_id AND s.status = 'ACTIVE'
+       JOIN categories c ON c.id = p.category_id AND c.is_active
+       LEFT JOIN categories pc ON pc.id = c.parent_id
+      WHERE ${PUBLIC_WHERE} AND m.credit IS NOT NULL
+      ORDER BY m.credit, p.title`,
+  );
+  return list.map((r) => ({
+    image: toImage({ key: r.object_key, small: r.small_key, width: r.width, height: r.height, alt: r.alt_text }),
+    credit: r.credit,
+    licence: r.licence,
+    product: { id: r.product_id, slug: r.slug, title: r.title },
+  }));
+}

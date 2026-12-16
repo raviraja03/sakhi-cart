@@ -154,6 +154,20 @@ describe('storefront cart', () => {
     assert.equal(await abandonExpiredGuestCarts(), 1);
   });
 
+  it('publishes live impact figures and photo credits for listed products only', async () => {
+    const { product, seller } = await makeProduct();
+    await makeProduct({ seller });
+    await makeProduct({ status: 'DRAFT' });
+    await models.ProductMedia.create({ productId: product.id, objectKey: `products/${product.id}/00000000-0000-4000-8000-000000000001.webp`, credit: 'A. Photographer (Wikimedia Commons)', licence: 'CC BY-SA 4.0', isPrimary: true });
+    const stats = (await request(app).get('/api/v1/catalogue/stats').expect(200)).body.data;
+    assert.equal(stats.products, 2);
+    assert.equal(stats.sellers, 1);
+    const credits = (await request(app).get('/api/v1/catalogue/image-credits').expect(200)).body.data;
+    assert.equal(credits.length, 1);
+    assert.equal(credits[0].credit, 'A. Photographer (Wikimedia Commons)');
+    assert.equal(credits[0].product.slug, product.slug);
+  });
+
   it('tells product cards which variant to add', async () => {
     const { product, variants } = await makeProduct({ variants: 2 });
     const item = (await request(app).get('/api/v1/catalogue/search').expect(200)).body.data.items.find((i) => i.id === product.id);

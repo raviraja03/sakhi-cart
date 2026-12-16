@@ -70,6 +70,8 @@ publicCatalogueRouter.get('/products/by-ids', validate({ query: s.byIdsQuery }),
 publicCatalogueRouter.get('/products/:slug', validate({ params: s.slugParams }), cache(30), async (req, res) => ok(req, res, await pub.getProductBySlug(req.valid.params.slug)));
 publicCatalogueRouter.get('/products/:slug/related', validate({ params: s.slugParams }), cache(60), async (req, res) => ok(req, res, await pub.relatedProducts(req.valid.params.slug)));
 publicCatalogueRouter.get('/search/suggestions', validate({ query: s.suggestionsQuery }), cache(60), async (req, res) => ok(req, res, await suggestions(req.valid.query.q)));
+publicCatalogueRouter.get('/catalogue/stats', cache(300), async (req, res) => ok(req, res, await pub.storefrontStats()));
+publicCatalogueRouter.get('/catalogue/image-credits', cache(300), async (req, res) => ok(req, res, await pub.imageCredits()));
 publicCatalogueRouter.get('/categories', cache(60), async (req, res) => ok(req, res, await pub.listCategories()));
 publicCatalogueRouter.get('/categories/:slug', validate({ params: s.slugParams }), cache(60), async (req, res) => ok(req, res, await pub.getCategory(req.valid.params.slug)));
 publicCatalogueRouter.get('/collections', validate({ query: s.collectionsQuery }), cache(60), async (req, res) => ok(req, res, await pub.listCollections(req.valid.query)));
