@@ -13,7 +13,7 @@ const PRODUCTS = [
 ];
 
 export async function up({ transaction, env, logger }) {
-  const { User, Role, Seller, SellerUser, Category, Craft, Region, Product, ProductVariant, InventoryItem, ProductMedia } = models;
+  const { User, Role, Seller, SellerUser, Category, Craft, Region, Product, ProductVariant, InventoryItem } = models;
 
   const generated = !env.seed.adminPassword;
   const password = env.seed.adminPassword ?? randomBytes(12).toString('base64url');
@@ -61,7 +61,7 @@ export async function up({ transaction, env, logger }) {
       transaction,
     });
     if (!isNew) continue;
-    await ProductMedia.create({ productId: product.id, objectKey: `samples/${p.slug}.webp`, altText: p.title, isPrimary: true, credit: 'Sample placeholder' }, { transaction });
+    // No photo record: there is no real photo file, and the storefront shows its generated craft artwork instead.
     for (const [index, [sku, title, price, stock]] of p.variants.entries()) {
       const variant = await ProductVariant.create({ productId: product.id, sku, title, optionValues: { Option: title }, priceMinor: price, isDefault: index === 0, sortOrder: index }, { transaction });
       await InventoryItem.create({ variantId: variant.id, onHand: stock, lowStockThreshold: 5 }, { transaction });
