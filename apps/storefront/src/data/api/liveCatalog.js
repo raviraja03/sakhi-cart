@@ -41,7 +41,8 @@ export function mapImage(img, alt) {
     alt: img.altText || alt,
     focus: null,
     illustrative: false, // a seller's own photograph of the product
-    credit: img.credit ? { author: img.credit, license: img.licence ?? '' } : null,
+    // A stored credit reads "Author (https://source)"; the page shows the author and links to /image-credits.
+    credit: img.credit ? { author: img.credit.replace(/ \(https?:\/\/[^)]+\)$/, ''), license: img.licence ?? '' } : null,
   };
 }
 

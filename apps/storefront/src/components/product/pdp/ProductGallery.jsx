@@ -102,6 +102,11 @@ export default function ProductGallery({ product }) {
             Illustrative photo of the craft. Photo: {current.credit.author}, {current.credit.license}.{' '}
             <Link to="/image-credits" className="underline underline-offset-2 hover:text-pink">Image credits</Link>
           </>
+        ) : isPhoto && current.credit?.author ? (
+          <>
+            Photo: {current.credit.author}{current.credit.license ? `, ${current.credit.license}` : ''}.{' '}
+            <Link to="/image-credits" className="underline underline-offset-2 hover:text-pink">Image credits</Link>
+          </>
         ) : isPhoto ? (
           'Photo provided by the seller.'
         ) : (
