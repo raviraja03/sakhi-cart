@@ -184,7 +184,8 @@ const withPartial = (shape) => ({
   create: z.object(shape).strict(),
   update: z.object(Object.fromEntries(Object.entries(shape).map(([k, s]) => [k, s.optional()]))).strict().refine(nonEmpty, 'Provide at least one field to change.'),
 });
-export const categoryBodies = withPartial({ ...taxonomyBase, parentId: uuid.nullable().optional() });
+// gstRateBp: GST contained in the prices of this category (basis points, 1200 = 12%); empty = parent's rate, then the default.
+export const categoryBodies = withPartial({ ...taxonomyBase, parentId: uuid.nullable().optional(), gstRateBp: z.number().int().min(0).max(2800).nullable().optional() });
 export const craftBodies = withPartial({ ...taxonomyBase, primaryRegionId: uuid.nullable().optional() });
 export const regionBodies = withPartial({ ...taxonomyBase, regionType: z.enum(['STATE', 'UNION_TERRITORY', 'ZONE']).optional() });
 

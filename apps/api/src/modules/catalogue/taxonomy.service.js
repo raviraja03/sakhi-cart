@@ -16,7 +16,7 @@ const KINDS = {
   category: {
     model: () => models.Category,
     entity: 'category',
-    fields: ['name', 'slug', 'description', 'parentId', 'sortOrder', 'isActive'],
+    fields: ['name', 'slug', 'description', 'parentId', 'sortOrder', 'isActive', 'gstRateBp'],
     label: 'Category',
     usage: `SELECT
               (SELECT count(*)::int FROM products WHERE category_id = :id) AS products,
