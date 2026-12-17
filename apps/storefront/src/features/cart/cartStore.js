@@ -78,6 +78,9 @@ function liveCart(set, get) {
     notices: [],
     ready: false,
     problem: null,
+    // The server's own totals and coupon for this cart (live catalogue): what checkout will charge, before delivery.
+    serverTotals: null,
+    serverCoupon: null,
     add(product, quantity = 1, selection = null) {
       const variant = resolveVariant(product, selection);
       if (!variant || variant.maxQuantity === 0) return 'unavailable';
@@ -122,6 +125,9 @@ function liveCart(set, get) {
     applyCoupon: (code) => { const c = normalizeCode(code); saveCoupon(c); set({ couponCode: c }); },
     removeCoupon: () => { saveCoupon(''); set({ couponCode: '' }); },
     dismissNotices: () => set({ notices: [] }),
+    /** Puts a coupon on the server cart. Rejects with the server's reason when it does not apply. */
+    applyServerCoupon: (code) => cartApi.applyCoupon(code).then(apply),
+    removeServerCoupon: () => cartApi.removeCoupon().then(apply).catch(fail),
     // Used by ShopSync.
     load: () => cartApi.get().then(apply),
     merge: () => cartApi.merge().then((res) => apply(res.cart)),

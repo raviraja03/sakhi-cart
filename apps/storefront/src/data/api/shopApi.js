@@ -37,7 +37,7 @@ export function toLine(item) {
 }
 
 /** Server cart to store state. Notices (price changed, quantity reduced, unavailable) are shown once by the cart page. */
-export const fromServerCart = (cart) => ({ lines: cart.items.map(toLine), notices: cart.notices ?? [] });
+export const fromServerCart = (cart) => ({ lines: cart.items.map(toLine), notices: cart.notices ?? [], serverTotals: cart.totals ?? null, serverCoupon: cart.coupon ?? null });
 
 export const cartApi = {
   get: () => request('/cart'),
@@ -46,6 +46,24 @@ export const cartApi = {
   remove: (variantId) => request(`/cart/items/${variantId}`, { method: 'DELETE' }),
   clear: () => request('/cart', { method: 'DELETE' }),
   merge: () => request('/cart/merge', { method: 'POST' }),
+  applyCoupon: (code) => request('/cart/coupon', { method: 'POST', body: { code } }),
+  removeCoupon: () => request('/cart/coupon', { method: 'DELETE' }),
+};
+
+/** A fresh idempotency key for one intended action (placing this order, starting this payment). */
+export const newIdempotencyKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}-${Math.random().toString(16).slice(2)}`;
+
+/** Checkout and the customer's orders (signed-in customers). Prices always come from the server. */
+export const checkoutApi = {
+  quote: (pincode) => request('/checkout/quote', { method: 'POST', body: pincode ? { pincode } : {} }),
+  place: (body, key) => request('/checkout/orders', { method: 'POST', body, headers: { 'Idempotency-Key': key } }),
+  pay: (orderId, key) => request(`/checkout/orders/${orderId}/pay`, { method: 'POST', headers: { 'Idempotency-Key': key } }),
+  verify: (orderId, body) => request(`/checkout/orders/${orderId}/verify`, { method: 'POST', body }),
+  status: (orderId, refresh = false) => request(`/checkout/orders/${orderId}/status${refresh ? '?refresh=1' : ''}`),
+  details: (orderId) => request(`/me/orders/${orderId}/details`),
+  cancel: (orderId, body) => request(`/me/orders/${orderId}/cancel`, { method: 'POST', body }),
+  addresses: () => request('/me/addresses'),
+  saveAddress: (body) => request('/me/addresses', { method: 'POST', body }),
 };
 
 /** A wishlist entry as the wishlist store keeps it. */

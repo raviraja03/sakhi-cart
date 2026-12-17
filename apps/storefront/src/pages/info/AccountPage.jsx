@@ -112,16 +112,19 @@ function LiveOrders() {
           <QueryBoundary query={orders} errorTitle="We could not load your orders" skeleton={<TextSkeleton lines={3} />}>
             {(list) => (list.length === 0 ? (
               <p className="rounded-lg border border-line bg-white p-5 text-brown-muted">
-                You have no orders yet. Online checkout is being prepared; until then, orders placed here are demo orders kept in this browser.
+                You have no orders yet. <Link to="/shop" className="text-pink underline underline-offset-4">Browse the shop</Link>.
               </p>
             ) : (
               <ul className="divide-y divide-line rounded-lg border border-line bg-white shadow-card">
                 {list.map((o) => (
-                  <li key={o.id} className="px-5 py-4">
-                    <p className="font-medium text-brown">{o.orderNumber}</p>
-                    <p className="text-small text-brown-muted">
-                      {o.placedAt ? formatDateTime(o.placedAt) : 'Not placed yet'} · {formatINR(o.totalMinor)} · {STATUS_LABEL[o.status] ?? o.status}
-                    </p>
+                  <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                    <div>
+                      <p className="font-medium text-brown">{o.orderNumber}</p>
+                      <p className="text-small text-brown-muted">
+                        {formatDateTime(o.placedAt ?? o.createdAt)} · {formatINR(o.totalMinor)} · {STATUS_LABEL[o.status] ?? o.status}
+                      </p>
+                    </div>
+                    <Link to={`/account/orders/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline">View</Link>
                   </li>
                 ))}
               </ul>

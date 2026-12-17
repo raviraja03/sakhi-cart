@@ -33,7 +33,7 @@ async function parse(response, withMeta = false) {
   throw new ApiError(e?.code ?? 'REQUEST_FAILED', e?.message ?? 'Something went wrong. Please try again.', response.status, e?.fields ?? e?.details ?? null);
 }
 
-async function rawFetch(path, { method = 'GET', body, token } = {}) {
+async function rawFetch(path, { method = 'GET', body, token, headers: extra } = {}) {
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   try {
     return await fetch(`${apiBaseUrl}${path}`, {
@@ -44,6 +44,7 @@ async function rawFetch(path, { method = 'GET', body, token } = {}) {
         // For a FormData body the browser must set the multipart boundary itself.
         ...(body !== undefined && !isForm && { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: `Bearer ${token}` }),
+        ...extra, // e.g. Idempotency-Key
       },
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });

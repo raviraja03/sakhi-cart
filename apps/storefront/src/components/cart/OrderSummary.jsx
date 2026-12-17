@@ -15,10 +15,12 @@ function Row({ label, hint, value, tone, strong }) {
 
 /**
  * The money breakdown, shared by the cart, checkout and confirmation pages so the numbers can never disagree.
- * `totals` comes from computeTotals() (or, on the confirmation page, from the stored order).
+ * `totals` comes from computeTotals() (demo), from the server (live store: totals.fromServer), or from a stored order.
+ * Live prices include GST: its amount is shown when the server has worked it out (checkout), otherwise "Included".
  */
 export default function OrderSummary({ totals, couponCode, className }) {
   const free = totals.shippingFree;
+  const live = Boolean(totals.fromServer);
   return (
     <dl className={className} aria-label="Order summary">
       <Row label={`Subtotal (${totals.itemCount} ${totals.itemCount === 1 ? 'item' : 'items'})`} value={formatINR(totals.subtotalPaise)} />
@@ -26,15 +28,17 @@ export default function OrderSummary({ totals, couponCode, className }) {
         <Row label="Already saved on listed prices" value={formatINR(totals.mrpSavingsPaise)} tone="text-leaf" />
       )}
       {totals.discountPaise > 0 && (
-        <Row label="Coupon discount" hint={couponCode ? `${couponCode} (demo)` : undefined} value={`− ${formatINR(totals.discountPaise)}`} tone="text-leaf" />
+        <Row label="Coupon discount" hint={couponCode ? (live ? couponCode : `${couponCode} (demo)`) : undefined} value={`− ${formatINR(totals.discountPaise)}`} tone="text-leaf" />
       )}
       <Row
-        label="Estimated shipping"
-        hint="Demo estimate"
+        label={live ? 'Shipping' : 'Estimated shipping'}
+        hint={live ? (totals.shippingNote ?? undefined) : 'Demo estimate'}
         value={totals.itemCount === 0 ? '—' : free ? 'Free' : formatINR(totals.shippingPaise)}
         tone={free ? 'text-leaf' : undefined}
       />
-      <Row label="Taxes" hint="Not calculated in this demo" value="Confirmed later" />
+      {live
+        ? <Row label="GST" hint="Included in the prices" value={totals.taxIncludedPaise ? formatINR(totals.taxIncludedPaise) : 'Included'} />
+        : <Row label="Taxes" hint="Not calculated in this demo" value="Confirmed later" />}
       <Row label="Total" value={formatINR(totals.totalPaise)} strong />
     </dl>
   );

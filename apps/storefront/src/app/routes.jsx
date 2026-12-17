@@ -3,6 +3,7 @@ import MainLayout from './layouts/MainLayout.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
 import RouteError, { RootError } from '../components/layout/RouteError.jsx';
 import PageLoading from '../components/ui/PageLoading.jsx';
+import { liveData } from '../data/api/source.js';
 
 // Pages are code-split. Each `lazy` loader returns the route's Component.
 const page =
@@ -74,7 +75,8 @@ export const routes = [
           },
           { path: 'cart', lazy: page(() => import('../pages/shop/CartPage.jsx')) },
           { path: 'wishlist', lazy: page(() => import('../pages/shop/WishlistPage.jsx')) },
-          { path: 'checkout', lazy: page(() => import('../pages/shop/CheckoutPage.jsx')) },
+          // The live store checks out against the API (Razorpay); the demo build keeps the Milestone 1 demo checkout.
+          { path: 'checkout', lazy: page(() => (liveData ? import('../pages/shop/LiveCheckoutPage.jsx') : import('../pages/shop/CheckoutPage.jsx'))) },
           {
             path: 'order-confirmation/:id',
             lazy: page(() => import('../pages/shop/OrderConfirmationPage.jsx')),
@@ -96,6 +98,7 @@ export const routes = [
           { path: 'track-order', lazy: page(() => import('../pages/info/TrackOrderPage.jsx')) },
           { path: 'account', lazy: page(() => import('../pages/info/AccountPage.jsx')) },
           { path: 'account/profile', lazy: page(() => import('../pages/auth/ProfilePage.jsx')) },
+          { path: 'account/orders/:id', lazy: page(() => import('../pages/shop/OrderDetailsPage.jsx')) },
           { path: 'sign-in', lazy: page(() => import('../pages/auth/SignInPage.jsx')) },
           { path: 'sign-up', lazy: page(() => import('../pages/auth/SignUpPage.jsx')) },
           { path: 'seller/sign-in', lazy: page(() => import('../pages/seller/SellerSignInPage.jsx')) },

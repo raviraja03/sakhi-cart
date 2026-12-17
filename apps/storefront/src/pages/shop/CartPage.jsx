@@ -9,6 +9,8 @@ import { useProductMap } from '../../hooks/useProductMap.js';
 import { formatINR } from '../../lib/format.js';
 import CartLine from '../../components/cart/CartLine.jsx';
 import CouponForm from '../../components/cart/CouponForm.jsx';
+import LiveCouponForm from '../../components/cart/LiveCouponForm.jsx';
+import { liveData } from '../../data/api/source.js';
 import OrderSummary from '../../components/cart/OrderSummary.jsx';
 import DemoNotice from '../../components/layout/DemoNotice.jsx';
 import PageHeader from '../../components/layout/PageHeader.jsx';
@@ -19,17 +21,20 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { useToast } from '../../components/ui/toast/useToast.js';
 
-/** Progress toward the (demo) free-shipping threshold. */
+/** Progress toward the free-shipping threshold (none is shown when the store has no threshold). */
 function ShippingProgress({ totals, shipping }) {
-  if (totals.itemCount === 0) return null;
-  const pct = Math.min(100, Math.round((totals.subtotalPaise / shipping.freeAbovePaise) * 100));
+  if (totals.itemCount === 0 || !shipping.freeAbovePaise) return null;
+  const live = Boolean(totals.fromServer);
+  const pct = Math.min(100, Math.round(((totals.subtotalPaise - (live ? totals.discountPaise : 0)) / shipping.freeAbovePaise) * 100));
   const unlocked = totals.shippingFree;
+  const demo = live ? '' : ' (demo)';
+  const word = live ? 'shipping' : 'estimated shipping';
   return (
     <div className="rounded-lg bg-ivory p-3">
       <p className="text-small text-brown">
         {unlocked
-          ? (totals.shippingFreeReason === 'coupon' ? 'Free estimated shipping applied with your coupon (demo).' : 'You have unlocked free estimated shipping (demo).')
-          : <>Add <strong>{formatINR(totals.freeShippingRemainingPaise)}</strong> more for free estimated shipping (demo).</>}
+          ? (totals.shippingFreeReason === 'coupon' ? `Free ${word} applied with your coupon${demo}.` : `You have unlocked free ${word}${demo}.`)
+          : <>Add <strong>{formatINR(totals.freeShippingRemainingPaise)}</strong> more for free {word}{demo}.</>}
       </p>
       <div role="progressbar" aria-label="Progress to free shipping" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="mt-2 h-2 overflow-hidden rounded-full bg-brown/10">
         <div className="h-full rounded-full bg-leaf transition-[width] duration-500" style={{ width: `${unlocked ? 100 : pct}%` }} />
@@ -119,11 +124,11 @@ export default function CartPage() {
 
       <div className="container-page grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
         <div className="min-w-0 space-y-5">
-          {serverChecked ? (
-            <DemoNotice title="Checkout is still a demo">
-              Your cart is saved, and its prices and stock are checked again every time you open it. The shipping estimate and coupon
-              codes are sample values, and no payment is taken at any step.
-            </DemoNotice>
+          {liveData ? (
+            <p className="flex items-start gap-2 text-small text-brown-muted">
+              <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              Your cart is saved, and its prices and stock are checked again every time you open it and when you place your order.
+            </p>
           ) : (
             <DemoNotice title="This is a demo cart">
               Prices, the shipping estimate and coupon codes are sample values. No payment is taken at any step.
@@ -174,7 +179,9 @@ export default function CartPage() {
         <aside aria-label="Cart summary" className="space-y-5 self-start rounded-lg border border-line bg-white p-5 shadow-card lg:sticky lg:top-44">
           <h2 className="text-h3">Summary</h2>
           <ShippingProgress totals={totals} shipping={shipping} />
-          {config.isPending ? (
+          {liveData ? (
+            <LiveCouponForm />
+          ) : config.isPending ? (
             <Skeleton className="h-24 w-full" />
           ) : config.isError ? (
             <p role="alert" className="text-small text-pink-600">Coupons could not be loaded right now. You can still continue.</p>
@@ -183,9 +190,11 @@ export default function CartPage() {
           )}
           <OrderSummary totals={totals} couponCode={totals.coupon.status === 'applied' ? totals.coupon.code : ''} />
           <Button as={Link} to="/checkout" size="lg" fullWidth rightIcon={ArrowRight} aria-disabled={unavailable.length > 0 || undefined} onClick={(e) => unavailable.length > 0 && e.preventDefault()}>
-            Proceed to checkout (demo)
+            {liveData ? 'Proceed to checkout' : 'Proceed to checkout (demo)'}
           </Button>
-          <p className="text-center text-caption text-brown-muted">No payment is taken. You will place a demo order on the next page.</p>
+          <p className="text-center text-caption text-brown-muted">
+            {liveData ? 'Pay securely by UPI, card, net banking or wallet through Razorpay.' : 'No payment is taken. You will place a demo order on the next page.'}
+          </p>
         </aside>
       </div>
 
