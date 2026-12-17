@@ -69,6 +69,8 @@ ordersRouter.post('/admin/orders/:id/refunds', requirePermission('orders.manage'
 }), async (req, res) => created(req, res, await returns.requestRefund(req, req.valid.params.id, req.valid.body)));
 ordersRouter.post('/admin/refunds/:id/approve', requirePermission('refunds.approve'), validate({ params: idParams, body: z.object({ note: z.string().trim().max(1000).optional() }).strict() }), async (req, res) =>
   ok(req, res, await returns.refundAction(req, req.valid.params.id, 'approve', req.valid.body)));
+ordersRouter.post('/admin/refunds/:id/retry', requirePermission('refunds.approve'), validate({ params: idParams, body: z.object({ note: z.string().trim().max(1000).optional() }).strict() }), async (req, res) =>
+  ok(req, res, await returns.refundAction(req, req.valid.params.id, 'retry', req.valid.body)));
 ordersRouter.post('/admin/refunds/:id/reject', requirePermission('refunds.approve'), validate({ params: idParams, body: z.object({ note: reason }).strict() }), async (req, res) =>
   ok(req, res, await returns.refundAction(req, req.valid.params.id, 'reject', req.valid.body)));
 ordersRouter.post('/admin/refunds/:id/complete', requirePermission('refunds.approve'), validate({

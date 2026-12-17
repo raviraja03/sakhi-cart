@@ -7,6 +7,9 @@ import { getSchemaStatus } from './db/schemaStatus.js';
 import { state } from './modules/health/health.service.js';
 import { startReservationSweeper } from './modules/catalogue/inventory.service.js';
 import { abandonExpiredGuestCarts } from './modules/shop/cart.service.js';
+import { startPaymentSweeper } from './modules/checkout/payments.service.js';
+import { purgeExpiredKeys } from './modules/checkout/idempotency.js';
+import { paymentProvider } from './integrations/payments/index.js';
 
 const SHUTDOWN_GRACE_MS = 10_000;
 
@@ -28,11 +31,16 @@ async function start() {
   logger.info({ port: env.port, nodeEnv: env.nodeEnv, docs: env.swaggerEnabled ? '/api/v1/docs' : 'disabled' }, 'Sakhi Cart API listening');
   // Releases checkout stock holds whose time ran out. Safe with several API instances (rows are claimed with SKIP LOCKED).
   const stopSweeper = startReservationSweeper();
-  // Guest carts unused for 30 days become ABANDONED (hourly).
+  // Unpaid orders past their deadline, payment reconciliation and refund retries (every minute).
+  const stopPayments = startPaymentSweeper();
+  const gateway = paymentProvider();
+  logger.info({ gateway: gateway ? `${gateway.name} (${gateway.live ? 'LIVE' : 'test mode'})` : 'not configured' }, 'payments');
+  // Guest carts unused for 30 days become ABANDONED, and expired idempotency keys are deleted (hourly).
   const cartTimer = setInterval(() => {
     abandonExpiredGuestCarts()
       .then((n) => n && logger.info({ abandoned: n }, 'expired guest carts abandoned'))
       .catch((err) => logger.error({ err }, 'guest cart sweep failed'));
+    purgeExpiredKeys().catch((err) => logger.error({ err }, 'idempotency key purge failed'));
   }, 3_600_000);
   cartTimer.unref();
 
@@ -43,6 +51,7 @@ async function start() {
     logger.info({ signal }, 'shutting down');
     state.shuttingDown = true; // readiness turns 503 so the load balancer stops sending traffic
     stopSweeper();
+    stopPayments();
     clearInterval(cartTimer);
     const force = setTimeout(() => {
       logger.error('graceful shutdown timed out; exiting');

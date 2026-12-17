@@ -4,6 +4,8 @@ import { env } from '../../config/env.js';
 import { sequelize } from '../../db/models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { PUBLIC_FROM, PUBLIC_WHERE, toImage } from '../catalogue/search.service.js';
+import { couponProblem, priceOrder } from '../checkout/pricing.js';
+import { shippingSettings } from '../checkout/shipping.js';
 
 /**
  * The storefront cart, kept in PostgreSQL.
@@ -112,12 +114,23 @@ async function purchasableVariant(variantId, transaction) {
   return row ?? null;
 }
 
+/** The cart's coupon, checked against its buyable lines: applied, or kept with the reason it does not apply (yet). */
+async function cartCouponFor(cartId, userId, buyable, transaction) {
+  const [cart] = await select('SELECT coupon_id FROM carts WHERE id = :cartId', { cartId }, transaction);
+  if (!cart?.coupon_id) return { coupon: null, couponView: null };
+  const [coupon] = await select('SELECT * FROM coupons WHERE id = :id', { id: cart.coupon_id }, transaction);
+  const byUser = userId ? (await select('SELECT count(*)::int AS n FROM coupon_redemptions WHERE coupon_id = :id AND user_id = :userId', { id: cart.coupon_id, userId }, transaction))[0].n : 0;
+  const lines = buyable.map((i) => ({ sellerId: i.sellerId, unitPriceMinor: i.priceMinor, quantity: i.quantity }));
+  const problem = couponProblem(coupon, lines, { now: new Date(), usage: { total: coupon?.used_count ?? 0, byUser } });
+  return { coupon: problem ? null : coupon, couponView: { code: coupon?.code ?? null, applied: !problem, message: problem } };
+}
+
 // ---- The revalidated view -------------------------------------------------------------------------------------------
 
 const LINES_SQL = `
   SELECT ci.variant_id, ci.quantity, ci.unit_price_seen_minor,
          v.sku, v.title AS variant_title, v.option_values, v.price_minor, v.compare_at_price_minor,
-         p.id AS product_id, p.slug, p.title, p.status, p.made_to_order, p.lead_time_days,
+         p.id AS product_id, p.slug, p.title, p.status, p.made_to_order, p.lead_time_days, p.seller_id,
          s.slug AS seller_slug, s.display_name AS seller_name,
          i.on_hand, i.reserved, i.allow_backorder, i.low_stock_threshold,
          (v.is_active AND s.status = 'ACTIVE' AND c.is_active AND (pc.id IS NULL OR pc.is_active) AND p.status IN ('ACTIVE','OUT_OF_STOCK')) AS is_public,
@@ -136,7 +149,7 @@ const LINES_SQL = `
 const EMPTY = Object.freeze({ items: [], notices: [], totals: { itemCount: 0, lineCount: 0, subtotalMinor: 0, savingsMinor: 0 }, hasIssues: false });
 
 /** Loads the cart, applies the revalidation rules above (persisting reduced quantities and seen prices) and returns it. */
-export async function cartView(cartId, transaction) {
+export async function cartView(cartId, transaction, userId = null) {
   if (!cartId) return EMPTY;
   const lines = await select(LINES_SQL, { cartId }, transaction);
   const notices = [];
@@ -176,17 +189,27 @@ export async function cartView(cartId, transaction) {
       madeToOrder: row.made_to_order,
       leadTimeDays: row.lead_time_days,
       lineTotalMinor: row.price_minor * quantity,
+      sellerId: row.seller_id,
     });
   }
   const buyable = items.filter((i) => i.status === 'available');
+  // The same server pricing as checkout (coupon, shipping estimate); checkout prices again when the order is placed.
+  const { coupon, couponView } = await cartCouponFor(cartId, userId, buyable, transaction);
+  const pricing = priceOrder({ lines: buyable.map((i) => ({ variantId: i.variantId, sellerId: i.sellerId, unitPriceMinor: i.priceMinor, quantity: i.quantity, gstRateBp: 0 })), coupon, shipping: await shippingSettings() });
   return {
-    items,
+    items: items.map(({ sellerId: _s, ...i }) => i),
     notices,
+    coupon: couponView,
     totals: {
       itemCount: buyable.reduce((n, i) => n + i.quantity, 0),
       lineCount: items.length,
-      subtotalMinor: buyable.reduce((n, i) => n + i.lineTotalMinor, 0),
+      subtotalMinor: pricing.subtotalMinor,
       savingsMinor: buyable.reduce((n, i) => n + (i.compareAtPriceMinor > i.priceMinor ? (i.compareAtPriceMinor - i.priceMinor) * i.quantity : 0), 0),
+      discountMinor: pricing.discountMinor,
+      shippingMinor: pricing.shippingMinor,
+      shippingWaived: pricing.shippingWaived,
+      freeShippingFromMinor: pricing.freeShippingFromMinor,
+      totalMinor: pricing.totalMinor,
     },
     hasIssues: items.some((i) => i.status !== 'available'),
   };
@@ -200,7 +223,7 @@ export async function getCart(req, res) {
     if (!cart) return EMPTY;
     if (cart.guest) await touchGuest(req, res, cart, transaction);
     await lockCart(cart.id, transaction);
-    return cartView(cart.id, transaction);
+    return cartView(cart.id, transaction, req.auth?.userId ?? null);
   });
 }
 
@@ -227,7 +250,7 @@ export async function addItem(req, res, { variantId, quantity }) {
     );
     await run('UPDATE carts SET updated_at = now() WHERE id = :id', { id: cart.id }, transaction);
     const status = next < wanted ? 'capped' : existing ? 'updated' : 'added';
-    return { status, cart: await cartView(cart.id, transaction) };
+    return { status, cart: await cartView(cart.id, transaction, req.auth?.userId ?? null) };
   });
 }
 
@@ -249,7 +272,7 @@ export async function setQuantity(req, res, variantId, quantity) {
       if (max > 0) await run('UPDATE cart_items SET quantity = :q, updated_at = now() WHERE cart_id = :cartId AND variant_id = :variantId', { q: Math.min(quantity, max), cartId: cart.id, variantId }, transaction);
     }
     await run('UPDATE carts SET updated_at = now() WHERE id = :id', { id: cart.id }, transaction);
-    return cartView(cart.id, transaction);
+    return cartView(cart.id, transaction, req.auth?.userId ?? null);
   });
 }
 
@@ -279,7 +302,7 @@ export async function mergeGuestCart(req, res) {
     const guest = await findGuestCart(req, transaction);
     const cart = await ensureCart(req, res, transaction);
     await lockCart(cart.id, transaction);
-    if (!guest) return { merged: 0, dropped: 0, cart: await cartView(cart.id, transaction) };
+    if (!guest) return { merged: 0, dropped: 0, cart: await cartView(cart.id, transaction, req.auth?.userId ?? null) };
     await lockCart(guest.id, transaction);
     const guestLines = await select('SELECT variant_id, quantity, unit_price_seen_minor FROM cart_items WHERE cart_id = :id ORDER BY created_at, id', { id: guest.id }, transaction);
     const mine = new Set((await select('SELECT variant_id FROM cart_items WHERE cart_id = :id', { id: cart.id }, transaction)).map((r) => r.variant_id));
@@ -300,7 +323,7 @@ export async function mergeGuestCart(req, res) {
     }
     await run(`UPDATE carts SET status = 'MERGED', updated_at = now() WHERE id = :id`, { id: guest.id }, transaction);
     await run('UPDATE carts SET updated_at = now() WHERE id = :id', { id: cart.id }, transaction);
-    return { merged, dropped, cart: await cartView(cart.id, transaction) };
+    return { merged, dropped, cart: await cartView(cart.id, transaction, req.auth?.userId ?? null) };
   });
   clearCookie(res);
   return result;
@@ -310,4 +333,35 @@ export async function mergeGuestCart(req, res) {
 export async function abandonExpiredGuestCarts() {
   const [, meta] = await run(`UPDATE carts SET status = 'ABANDONED', updated_at = now() WHERE user_id IS NULL AND status = 'ACTIVE' AND expires_at <= now()`);
   return meta?.rowCount ?? 0;
+}
+
+// ---- Coupon --------------------------------------------------------------------------------------------------------------
+
+/** Puts a coupon on the cart after checking it against the cart now. Checked again, under lock, when the order is placed. */
+export async function applyCoupon(req, res, code) {
+  const [coupon] = await select('SELECT * FROM coupons WHERE upper(code) = :code', { code: code.trim().toUpperCase() });
+  if (!coupon) throw new ApiError(422, 'COUPON_INVALID', 'This coupon code is not valid.');
+  return sequelize.transaction(async (transaction) => {
+    const cart = await ensureCart(req, res, transaction);
+    await lockCart(cart.id, transaction);
+    const userId = req.auth?.userId ?? null;
+    const view = await cartView(cart.id, transaction, userId);
+    const buyable = view.items.filter((i) => i.status === 'available').map((i) => ({ sellerId: null, unitPriceMinor: i.priceMinor, quantity: i.quantity, variantId: i.variantId }));
+    const sellers = new Map((await select('SELECT v.id, p.seller_id FROM product_variants v JOIN products p ON p.id = v.product_id WHERE v.id IN (:ids)', { ids: buyable.length ? buyable.map((b) => b.variantId) : ['00000000-0000-0000-0000-000000000000'] }, transaction)).map((r) => [r.id, r.seller_id]));
+    buyable.forEach((b) => { b.sellerId = sellers.get(b.variantId); });
+    const byUser = userId ? (await select('SELECT count(*)::int AS n FROM coupon_redemptions WHERE coupon_id = :id AND user_id = :userId', { id: coupon.id, userId }, transaction))[0].n : 0;
+    const problem = couponProblem(coupon, buyable, { now: new Date(), usage: { total: coupon.used_count, byUser } });
+    if (problem) throw new ApiError(422, 'COUPON_INVALID', problem);
+    await run('UPDATE carts SET coupon_id = :couponId, updated_at = now() WHERE id = :id', { couponId: coupon.id, id: cart.id }, transaction);
+    return cartView(cart.id, transaction, userId);
+  });
+}
+
+export async function removeCoupon(req) {
+  return sequelize.transaction(async (transaction) => {
+    const cart = await findCart(req, transaction);
+    if (!cart) return EMPTY;
+    await run('UPDATE carts SET coupon_id = NULL, updated_at = now() WHERE id = :id', { id: cart.id }, transaction);
+    return cartView(cart.id, transaction, req.auth?.userId ?? null);
+  });
 }

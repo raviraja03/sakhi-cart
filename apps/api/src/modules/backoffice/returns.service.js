@@ -1,6 +1,8 @@
 import { models, sequelize } from '../../db/models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { paymentProvider } from '../../integrations/payments/index.js';
+import { sendRefund } from '../checkout/payments.service.js';
 import { addOrderHistory, toRefund, toReturn } from './orders.service.js';
 import { like, page, rows } from './shared.js';
 
@@ -161,21 +163,54 @@ export async function requestRefund(req, orderId, { amountMinor, reason, orderIt
   });
 }
 
+/**
+ * What a completed refund means for its order (payment status) and for a return it settles. Used by the manual workflow
+ * and by the payment gateway's refund.processed webhook. `order` must be locked by the caller.
+ */
+export async function settleCompletedRefund(refund, order, transaction, now = new Date()) {
+  const [{ captured, refunded }] = await rows(
+    `SELECT (SELECT coalesce(sum(amount_minor), 0) FROM payments WHERE order_id = :id AND status = 'CAPTURED')::int AS captured,
+            (SELECT coalesce(sum(amount_minor), 0) FROM refunds WHERE order_id = :id AND status = 'COMPLETED')::int AS refunded`,
+    { id: order.id },
+    transaction,
+  );
+  await order.update({ paymentStatus: refunded >= captured ? 'REFUNDED' : 'PARTIALLY_REFUNDED' }, { transaction });
+  const ret = await models.ReturnRequest.findOne({ where: { refundId: refund.id }, transaction });
+  if (ret && OPEN_RETURN.includes(ret.status)) {
+    await ret.update({ status: 'REFUNDED', closedAt: now }, { transaction });
+    const item = await models.OrderItem.findByPk(ret.orderItemId, { transaction });
+    const [{ returned }] = await rows(`SELECT coalesce(sum(quantity), 0)::int AS returned FROM return_requests WHERE order_item_id = :id AND status = 'REFUNDED'`, { id: item.id }, transaction);
+    if (returned >= item.quantity) await item.update({ status: 'RETURNED' }, { transaction });
+  }
+}
+
 const REFUND_STEPS = {
   approve: { from: ['REQUESTED'], to: 'APPROVED' },
   reject: { from: ['REQUESTED', 'APPROVED'], to: 'REJECTED' },
   complete: { from: ['APPROVED', 'PROCESSING'], to: 'COMPLETED' },
   fail: { from: ['APPROVED', 'PROCESSING'], to: 'FAILED' },
+  retry: { from: ['FAILED'], to: 'APPROVED' },
+};
+
+/** A refund on a payment the gateway took is settled by the gateway: it is sent on approval and its result arrives by webhook. */
+const gatewayRefund = async (refund, transaction) => {
+  const provider = paymentProvider();
+  if (!provider) return false;
+  const payment = await models.Payment.findByPk(refund.paymentId, { transaction });
+  return payment?.provider === provider.name && Boolean(payment.providerPaymentId);
 };
 
 export async function refundAction(req, id, action, { note, reference } = {}) {
   const userId = req.auth.userId;
-  return sequelize.transaction(async (transaction) => {
+  const result = await sequelize.transaction(async (transaction) => {
     const refund = await models.Refund.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
     if (!refund) throw ApiError.notFound('Refund not found.');
     const step = REFUND_STEPS[action];
-    if (!step.from.includes(refund.status)) throw new ApiError(409, 'INVALID_TRANSITION', `A ${refund.status.toLowerCase()} refund cannot be ${{ approve: 'approved', reject: 'rejected', complete: 'completed', fail: 'marked failed' }[action]}.`);
+    if (!step.from.includes(refund.status)) throw new ApiError(409, 'INVALID_TRANSITION', `A ${refund.status.toLowerCase()} refund cannot be ${{ approve: 'approved', reject: 'rejected', complete: 'completed', fail: 'marked failed', retry: 'sent again' }[action]}.`);
     if (action === 'approve' && refund.requestedBy === userId) throw new ApiError(403, 'SEPARATION_OF_DUTIES', 'Someone else must approve a refund you requested.');
+    const viaGateway = await gatewayRefund(refund, transaction);
+    if (viaGateway && ['complete', 'fail'].includes(action)) throw new ApiError(409, 'GATEWAY_REFUND', 'This refund is settled by the payment gateway; its result arrives automatically.');
+    if (action === 'retry' && !viaGateway) throw new ApiError(409, 'INVALID_TRANSITION', 'Only a refund the payment gateway failed can be sent again.');
     const from = refund.status;
     const now = new Date();
     await refund.update({
@@ -184,28 +219,20 @@ export async function refundAction(req, id, action, { note, reference } = {}) {
       ...(action === 'reject' && { decidedAt: now, decisionNote: note }),
       ...(action === 'complete' && { completedAt: now, providerRefundId: reference }),
       ...(action === 'fail' && { failureReason: note }),
+      ...(action === 'retry' && { attempts: 0, lastError: null, failureReason: null, providerRefundId: null }),
     }, { transaction });
 
     const order = await models.Order.findByPk(refund.orderId, { transaction, lock: transaction.LOCK.UPDATE });
-    if (action === 'complete') {
-      const [{ captured, refunded }] = await rows(
-        `SELECT (SELECT coalesce(sum(amount_minor), 0) FROM payments WHERE order_id = :id AND status = 'CAPTURED')::int AS captured,
-                (SELECT coalesce(sum(amount_minor), 0) FROM refunds WHERE order_id = :id AND status = 'COMPLETED')::int AS refunded`,
-        { id: order.id },
-        transaction,
-      );
-      await order.update({ paymentStatus: refunded >= captured ? 'REFUNDED' : 'PARTIALLY_REFUNDED' }, { transaction });
-      const ret = await models.ReturnRequest.findOne({ where: { refundId: id }, transaction });
-      if (ret && OPEN_RETURN.includes(ret.status)) {
-        await ret.update({ status: 'REFUNDED', closedAt: now }, { transaction });
-        const item = await models.OrderItem.findByPk(ret.orderItemId, { transaction });
-        const [{ returned }] = await rows(`SELECT coalesce(sum(quantity), 0)::int AS returned FROM return_requests WHERE order_item_id = :id AND status = 'REFUNDED'`, { id: item.id }, transaction);
-        if (returned >= item.quantity) await item.update({ status: 'RETURNED' }, { transaction });
-      }
-    }
+    if (action === 'complete') await settleCompletedRefund(refund, order, transaction, now);
     if (['reject', 'fail'].includes(action)) await models.ReturnRequest.update({ refundId: null }, { where: { refundId: id, status: OPEN_RETURN }, transaction });
     await addOrderHistory(order.id, { from: null, to: order.status, note: `Refund ${step.to.toLowerCase()}${reference ? ` (reference ${reference})` : ''}${note ? `: ${note}` : ''}`, userId }, transaction);
     await recordAudit(req, { action: `refund.${action}`, entityType: 'refund', entityId: id, before: { status: from }, after: { status: step.to, note, reference } }, { transaction });
     return toRefund(refund);
   });
+  // Approved (or retried) gateway refunds go to the gateway now; a failed attempt is retried by the payment sweeper.
+  if (['approve', 'retry'].includes(action)) {
+    await sendRefund(id).catch(() => {});
+    return toRefund(await models.Refund.findByPk(id));
+  }
+  return result;
 }

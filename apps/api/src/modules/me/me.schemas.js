@@ -26,7 +26,7 @@ export const changePasswordBody = z
 const uuid = z.uuid('Invalid id.');
 export const idParams = { id: uuid };
 
-const addressFields = {
+export const addressFields = {
   label: z.string().trim().max(40).nullable().optional(),
   fullName: z.string().trim().min(2).max(120),
   phone,

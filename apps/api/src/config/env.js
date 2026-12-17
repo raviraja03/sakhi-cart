@@ -68,6 +68,15 @@ const schema = z.object({
   STOREFRONT_INDEX_FILE: z.string().optional(),
   SEO_ALLOW_INDEXING: bool.default(false),
 
+  // Payments (src/integrations/payments). Razorpay is the gateway. Keys come from the Razorpay dashboard (Settings > API keys,
+  // Webhooks). Outside production only TEST keys (rzp_test_...) are accepted, so a live secret can never be used by mistake.
+  // Without keys, checkout answers 503 PAYMENTS_NOT_CONFIGURED.
+  RAZORPAY_KEY_ID: z.string().regex(/^rzp_(test|live)_[A-Za-z0-9]+$/, 'must look like rzp_test_... or rzp_live_...').optional(),
+  RAZORPAY_KEY_SECRET: z.string().min(8).optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().min(8).optional(),
+  RAZORPAY_API_BASE: z.string().url().default('https://api.razorpay.com/v1'),
+  PAYMENT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(10_000),
+
   // Seeding (development and test only)
   SEED_ADMIN_EMAIL: z.string().email().default('admin@sakhicart.example'),
   SEED_ADMIN_PASSWORD: z.string().min(12).optional(),
@@ -97,6 +106,13 @@ export function parseEnv(source = process.env) {
     }
     if (missing.length) throw new Error(`Missing required production settings: ${missing.join(', ')}`);
   }
+
+  // Live payment keys are for production only; a half-configured gateway is refused rather than half-working.
+  if (env.NODE_ENV !== 'production' && env.RAZORPAY_KEY_ID?.startsWith('rzp_live_')) {
+    throw new Error('RAZORPAY_KEY_ID is a LIVE key. Outside production use test keys (rzp_test_...).');
+  }
+  const razorpayParts = [env.RAZORPAY_KEY_ID, env.RAZORPAY_KEY_SECRET, env.RAZORPAY_WEBHOOK_SECRET].filter(Boolean).length;
+  if (razorpayParts > 0 && razorpayParts < 3) throw new Error('Set all of RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET, or none of them.');
 
   const isProduction = env.NODE_ENV === 'production';
   return {
@@ -140,6 +156,10 @@ export function parseEnv(source = process.env) {
     storage: { dir: env.STORAGE_DIR, maxUploadBytes: env.UPLOAD_MAX_BYTES },
     swaggerEnabled: env.SWAGGER_ENABLED ?? !isProduction,
     seo: { siteUrl: env.PUBLIC_SITE_URL?.replace(/\/+$/, '') ?? null, indexFile: env.STOREFRONT_INDEX_FILE ?? null, allowIndexing: env.SEO_ALLOW_INDEXING },
+    payments: {
+      razorpay: env.RAZORPAY_KEY_ID ? { keyId: env.RAZORPAY_KEY_ID, keySecret: env.RAZORPAY_KEY_SECRET, webhookSecret: env.RAZORPAY_WEBHOOK_SECRET, apiBase: env.RAZORPAY_API_BASE.replace(/\/+$/, ''), live: env.RAZORPAY_KEY_ID.startsWith('rzp_live_') } : null,
+      timeoutMs: env.PAYMENT_TIMEOUT_MS,
+    },
     seed: { adminEmail: env.SEED_ADMIN_EMAIL, adminPassword: env.SEED_ADMIN_PASSWORD },
   };
 }

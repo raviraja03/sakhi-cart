@@ -15,6 +15,7 @@ export function define(sequelize) {
         imageKey: { type: DataTypes.TEXT, field: 'image_key' },
         sortOrder: { type: DataTypes.INTEGER, field: 'sort_order', defaultValue: 0, allowNull: false },
         isActive: { type: DataTypes.BOOLEAN, field: 'is_active', defaultValue: true, allowNull: false },
+        gstRateBp: { type: DataTypes.INTEGER, field: 'gst_rate_bp' },
       },
       { tableName: 'categories', timestamps: true, createdAt: 'createdAt', updatedAt: 'updatedAt', underscored: true },
     ),

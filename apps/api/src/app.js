@@ -20,6 +20,7 @@ import { adminRouter } from './modules/admin/admin.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { meRouter } from './modules/me/me.routes.js';
 import { shopRouter } from './modules/shop/shop.routes.js';
+import { checkoutRouter, webhookRoute } from './modules/checkout/checkout.routes.js';
 import { seoRouter } from './modules/seo/seo.routes.js';
 import { sellerRouter } from './modules/seller/seller.routes.js';
 import { publicCatalogueRouter } from './modules/catalogue/catalogue.routes.js';
@@ -48,6 +49,10 @@ export function createApp() {
   app.use('/media', mediaStatic());
   app.use(apiHelmet, noStore, healthRouter);
 
+  // Payment gateway webhooks: before the JSON parser and the rate limiter (the signature covers the raw body; the gateway
+  // retries in bursts).
+  app.post(`${API_PREFIX}/webhooks/razorpay`, apiHelmet, noStore, ...webhookRoute);
+
   const v1 = express.Router();
   v1.use(createRateLimiter());
   v1.use(requireJsonBody);
@@ -61,6 +66,7 @@ export function createApp() {
   v1.use(publicSettingsRouter);
   v1.use(authRouter);
   v1.use(shopRouter); // before meRouter: it authenticates /me/wishlist itself
+  v1.use(checkoutRouter); // before meRouter: it authenticates /me/orders/:id/details and /cancel itself
   v1.use(meRouter);
   v1.use(onboardingPublicRouter);
   v1.use(applicationRouter);

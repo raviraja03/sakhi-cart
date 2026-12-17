@@ -29,6 +29,9 @@ shopRouter.patch('/cart/items/:variantId', requireTrustedOrigin, validate({
 shopRouter.delete('/cart/items/:variantId', requireTrustedOrigin, validate({ params: variantParams }), async (req, res) =>
   ok(req, res, await cart.removeItem(req, res, req.valid.params.variantId)));
 shopRouter.delete('/cart', requireTrustedOrigin, async (req, res) => ok(req, res, await cart.clearCart(req)));
+shopRouter.post('/cart/coupon', requireTrustedOrigin, validate({ body: z.object({ code: z.string().trim().min(3).max(32) }).strict() }), async (req, res) =>
+  ok(req, res, await cart.applyCoupon(req, res, req.valid.body.code)));
+shopRouter.delete('/cart/coupon', requireTrustedOrigin, async (req, res) => ok(req, res, await cart.removeCoupon(req)));
 shopRouter.post('/cart/merge', requireTrustedOrigin, async (req, res) => ok(req, res, await cart.mergeGuestCart(req, res)));
 
 // Wishlist: signed-in customers only. The customer always comes from the token, never from the URL or body.

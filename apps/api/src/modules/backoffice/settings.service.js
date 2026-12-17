@@ -13,9 +13,11 @@ export const SETTINGS = {
   'marketplace.support_phone': { label: 'Support phone', schema: z.string().regex(/^\+91[6-9]\d{9}$/, 'Use +91 followed by a 10-digit mobile number.'), public: true, group: 'Contact', description: 'Shown on the contact page.' },
   'marketplace.support_hours': { label: 'Support hours', schema: z.string().trim().min(3).max(120), public: true, group: 'Contact', description: 'For example: Monday to Saturday, 10 am to 6 pm.' },
   'finance.settlement_hold_days': { label: 'Days before earnings can be settled', schema: z.number().int().min(0).max(60), group: 'Finance', description: 'Returns window after delivery. Business decision: confirm with the client.' },
-  'checkout.stock_reservation_minutes': { label: 'Stock hold during checkout (minutes)', schema: z.number().int().min(5).max(120), group: 'Checkout', description: 'How long stock is held for a buyer who has not paid yet. Used once checkout is live.' },
-  'checkout.cod_enabled': { label: 'Cash on delivery', schema: z.boolean(), public: true, group: 'Checkout', description: 'Whether customers may choose cash on delivery. Business decision; used once checkout is live.' },
-  'checkout.free_shipping_threshold_minor': { label: 'Free shipping from (paise)', schema: z.number().int().min(0).max(10_000_000).nullable(), public: true, group: 'Checkout', description: 'Order value from which shipping is free; empty for never. Business decision; used once checkout is live.' },
+  'checkout.stock_reservation_minutes': { label: 'Stock hold during checkout (minutes)', schema: z.number().int().min(5).max(120), group: 'Checkout', description: 'How long an unpaid order holds its stock while the customer pays. After that the order is cancelled (the gateway is asked first).' },
+  'checkout.cod_enabled': { label: 'Cash on delivery', schema: z.boolean(), public: true, group: 'Checkout', description: 'Whether customers may choose cash on delivery. Business decision. Not offered yet: checkout takes online payments only.' },
+  'checkout.free_shipping_threshold_minor': { label: 'Free shipping from (paise)', schema: z.number().int().min(0).max(10_000_000).nullable(), public: true, group: 'Checkout', description: 'Order value (after discounts) from which shipping is free; empty for never. Business decision.' },
+  'checkout.shipping_flat_minor': { label: 'Shipping charge per order (paise)', schema: z.number().int().min(0).max(1_000_000), public: true, group: 'Checkout', description: 'One delivery charge per order, GST included, shared between the sellers in proportion to their items. Business decision; until a courier is connected.' },
+  'tax.default_gst_rate_bp': { label: 'Default GST rate (basis points)', schema: z.number().int().min(0).max(2800), group: 'Tax', description: 'GST contained in prices (prices are GST-inclusive) when a category has no rate of its own: 500 = 5%, 1200 = 12%, 1800 = 18%. Confirm rates with the client\'s accountant.' },
   'platform.currency': { label: 'Currency', schema: z.literal('INR'), readOnly: true, public: true, group: 'Platform', description: 'Only INR is supported.' },
   'platform.display_timezone': { label: 'Display time zone', schema: z.literal('Asia/Kolkata'), readOnly: true, public: true, group: 'Platform', description: 'Times are stored in UTC and shown in this zone.' },
 };
@@ -43,9 +45,12 @@ export async function updateSetting(req, key, value) {
   return sequelize.transaction(async (transaction) => {
     const existing = await models.SystemSetting.findByPk(key, { transaction, lock: transaction.LOCK.UPDATE });
     const before = existing?.value ?? null;
-    if (existing) await existing.update({ value: parsed.data, updatedBy: req.auth.userId }, { transaction });
+    // An empty value (null) means "not set": the row is removed and the default applies.
+    if (parsed.data === null) { if (existing) await existing.destroy({ transaction }); }
+    else if (existing) await existing.update({ value: parsed.data, updatedBy: req.auth.userId }, { transaction });
     else await models.SystemSetting.create({ key, value: parsed.data, description: def.description, isPublic: Boolean(def.public), updatedBy: req.auth.userId }, { transaction });
     await recordAudit(req, { action: 'setting.update', entityType: 'system_setting', before: { key, value: before }, after: { key, value: parsed.data } }, { transaction });
+    cache.delete(key);
     return { key, value: parsed.data };
   });
 }
@@ -56,6 +61,17 @@ export async function publicSettings() {
   const stored = await models.SystemSetting.findAll({ where: { key: keys } });
   return Object.fromEntries(stored.map((s) => [s.key, s.value]));
 }
+
+/** The value of one setting, or the fallback when it was never set. Cached for 30 seconds; updates clear the cache. */
+const cache = new Map();
+export async function settingValue(key, fallback) {
+  const hit = cache.get(key);
+  if (hit && hit.until > Date.now()) return hit.value ?? fallback;
+  const row = await models.SystemSetting.findByPk(key);
+  cache.set(key, { value: row?.value ?? null, until: Date.now() + 30_000 });
+  return row?.value ?? fallback;
+}
+export const clearSettingsCache = () => cache.clear();
 
 // ---- Roles and permissions -----------------------------------------------------------------------------------------
 
