@@ -3,6 +3,7 @@ import { authPaths, authSecuritySchemes, authTags } from './openapi.auth.js';
 import { backofficePaths, backofficeTags } from './openapi.backoffice.js';
 import { shopPaths, shopTags } from './openapi.shop.js';
 import { checkoutPaths, checkoutTags } from './openapi.checkout.js';
+import { sellerPaths, sellerTags } from './openapi.seller.js';
 import { cataloguePaths, catalogueTags } from './openapi.catalogue.js';
 
 const pkg = createRequire(import.meta.url)('../../package.json');
@@ -47,6 +48,7 @@ export function buildOpenApiSpec({ serverUrl = '/api/v1' } = {}) {
       ...backofficeTags,
       ...shopTags,
       ...checkoutTags,
+      ...sellerTags,
     ],
     paths: {
       ...authPaths,
@@ -54,6 +56,7 @@ export function buildOpenApiSpec({ serverUrl = '/api/v1' } = {}) {
       ...backofficePaths,
       ...shopPaths,
       ...checkoutPaths,
+      ...sellerPaths,
       '/health': {
         get: {
           tags: ['Health'],

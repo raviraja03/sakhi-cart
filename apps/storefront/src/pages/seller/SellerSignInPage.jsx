@@ -7,9 +7,9 @@ import SignInForm from '../../features/auth/SignInForm.jsx';
 
 export default function SellerSignInPage() {
   return (
-    <InfoPage noindex eyebrow="Seller portal" title="Seller sign in" description="Check your application, upload documents or manage your seller profile.">
+    <InfoPage noindex eyebrow="Seller portal" title="Seller sign in" description="Manage your orders, products, stock and payouts, or check your application.">
       {() => authEnabled ? (
-        <SignInForm useStore={useSellerAuthStore} defaultTarget="/seller/application" signUp={{ prompt: 'Want to sell with us?', to: '/seller/sign-up', label: 'Start an application' }} />
+        <SignInForm useStore={useSellerAuthStore} defaultTarget="/seller" signUp={{ prompt: 'Want to sell with us?', to: '/seller/sign-up', label: 'Start an application' }} />
       ) : (
         <div className="container-page py-10">
           <DemoNotice title="The seller portal is not switched on in this demo">

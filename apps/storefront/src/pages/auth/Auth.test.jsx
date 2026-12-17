@@ -44,6 +44,9 @@ describe('seller and staff pages without a backend', () => {
   it.each([
     ['/seller/application', 'Seller sign in'],
     ['/seller/profile', 'Seller sign in'],
+    ['/seller', 'Seller sign in'],
+    ['/seller/orders', 'Seller sign in'],
+    ['/seller/earnings', 'Seller sign in'],
   ])('%s sends a signed-out visitor to sign-in', async (path, heading) => {
     renderRoute(path);
     expect(await screen.findByRole('heading', { level: 1, name: heading }, T)).toBeInTheDocument();

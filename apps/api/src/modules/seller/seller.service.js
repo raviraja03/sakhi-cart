@@ -1,7 +1,6 @@
 import { UniqueConstraintError } from 'sequelize';
 import { models, sequelize } from '../../db/models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
-import { toLimitOffset } from '../../utils/pagination.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { revokeAllSessions } from '../auth/sessions.service.js';
 
@@ -67,41 +66,4 @@ export async function updateStaff(req, userId, changes) {
   });
 }
 
-// ---- Orders (a seller sees only their own fulfilment group, never other sellers' lines or payment details) ------------
-const toSellerOrder = (so) => ({
-  id: so.id, orderNumber: so.order?.orderNumber, status: so.status, subtotalMinor: so.subtotalMinor,
-  shippingMinor: so.shippingMinor, totalMinor: so.totalMinor, placedAt: so.order?.placedAt, createdAt: so.createdAt,
-});
-
-export async function listOrders(sellerId, query) {
-  const { rows, count } = await models.SellerOrder.findAndCountAll({
-    where: { sellerId, ...(query.status && { status: query.status }) },
-    include: [{ model: models.Order, as: 'order', attributes: ['orderNumber', 'placedAt'] }],
-    order: [['createdAt', 'DESC'], ['id', 'ASC']],
-    ...toLimitOffset(query),
-  });
-  return { items: rows.map(toSellerOrder), total: count };
-}
-
-export async function getOrder(sellerId, id) {
-  const sellerOrder = await models.SellerOrder.findOne({
-    where: { id, sellerId },
-    include: [
-      { model: models.Order, as: 'order', attributes: ['id', 'orderNumber', 'placedAt'] },
-      { model: models.OrderItem, as: 'orderItems' },
-      { model: models.Shipment, as: 'shipments' },
-    ],
-  });
-  if (!sellerOrder) throw ApiError.notFound('Order not found.');
-  // Delivery details are needed to fulfil the order; the customer's account, e-mail and payment data are not exposed.
-  const shipTo = await models.OrderAddress.findOne({ where: { orderId: sellerOrder.order.id, addressType: 'SHIPPING' } });
-  return {
-    ...toSellerOrder(sellerOrder),
-    items: sellerOrder.orderItems.map((i) => ({
-      id: i.id, title: i.titleSnapshot, variant: i.variantTitleSnapshot, sku: i.skuSnapshot, unitPriceMinor: i.unitPriceMinor,
-      quantity: i.quantity, lineTotalMinor: i.lineTotalMinor, status: i.status,
-    })),
-    shipTo: shipTo && { fullName: shipTo.fullName, phone: shipTo.phone, line1: shipTo.line1, line2: shipTo.line2, city: shipTo.city, state: shipTo.state, pincode: shipTo.pincode },
-    shipments: sellerOrder.shipments.map((s) => ({ id: s.id, status: s.status, carrier: s.carrier, trackingNumber: s.trackingNumber })),
-  };
-}
+// Orders, shipping, returns, earnings, reports and store images: fulfilment, returns, earnings, reports and store services.

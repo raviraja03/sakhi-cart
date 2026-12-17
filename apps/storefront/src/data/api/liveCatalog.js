@@ -222,6 +222,8 @@ function mapSeller(s) {
     categories: s.categories ?? [],
     productCount: s.productCount,
     coverImage: mapImage(s.coverImage, s.displayName),
+    coverIsOwn: Boolean(s.coverIsOwn), // the seller's own photo, not an illustrative craft photo
+    logoImage: s.logoImage ? mapImage(s.logoImage, s.displayName) : null,
     art: artFor(craftSlugs[0], s.categories?.[0]?.slug),
     verificationStatus: 'verified', // only approved, active sellers are public
     isDemo: false,

@@ -83,14 +83,72 @@ export async function customerOrder(userId, orderId) {
 }
 
 /** Puts sold units of cancelled items back on the shelf (they had not shipped). */
-async function restock(order, items, userId, transaction) {
+const BY = { CUSTOMER: 'the customer', SELLER: 'the seller' };
+
+async function restock(order, items, { actor, userId }, transaction) {
   for (const item of items) {
+    if (!item.variantId) continue;
     const [stock] = await select('UPDATE inventory_items SET on_hand = on_hand + :q WHERE variant_id = :v RETURNING on_hand', { q: item.quantity, v: item.variantId }, transaction);
     if (stock) {
-      await models.InventoryMovement.create({ variantId: item.variantId, movementType: 'RETURN', quantityDelta: item.quantity, onHandAfter: stock.on_hand, referenceType: 'ORDER', referenceId: order.id, note: `Cancelled by the customer (order ${order.orderNumber})`, createdBy: userId }, { transaction });
+      await models.InventoryMovement.create({ variantId: item.variantId, movementType: 'RETURN', quantityDelta: item.quantity, onHandAfter: stock.on_hand, referenceType: 'ORDER', referenceId: order.id, note: `Cancelled by ${BY[actor]} (order ${order.orderNumber})`, createdBy: userId }, { transaction });
     }
   }
 }
+
+/**
+ * Cancels items of a PAID order that have not been handed to a courier, inside the caller's transaction (the order row
+ * must already be locked). Shared by customer and seller cancellation:
+ *  - the items become CANCELLED; their units go back on the shelf unless `restock` is false (a seller who has run out);
+ *  - a seller order with nothing left is CANCELLED (with when, why and by whom); the order is CANCELLED when nothing is left;
+ *  - a refund is created for the cancelled lines, or for everything not yet refunded when nothing is left (shipping too).
+ * Returns the id of the refund to send to the gateway after commit, or null.
+ */
+export async function cancelPaidItems(order, wanted, { actor, reason, userId, restock: putBack = true }, transaction) {
+  const orderId = order.id;
+  const allowed = await cancellableItemIds(orderId, transaction);
+  if (!wanted.length) throw new ApiError(409, 'NOT_CANCELLABLE', 'Nothing here can be cancelled now: it has shipped. Items can be returned after delivery.');
+  const refused = wanted.filter((id) => !allowed.includes(id));
+  if (refused.length) throw new ApiError(409, 'NOT_CANCELLABLE', 'Some of these items have shipped or are already cancelled, so they cannot be cancelled.', { details: { itemIds: refused } });
+
+  const by = BY[actor];
+  const items = await models.OrderItem.findAll({ where: { id: wanted, orderId }, transaction, lock: transaction.LOCK.UPDATE });
+  await models.OrderItem.update({ status: 'CANCELLED' }, { where: { id: wanted }, transaction });
+  if (putBack) await restock(order, items, { actor, userId }, transaction);
+  const now = new Date();
+  const sellerOrders = await models.SellerOrder.findAll({ where: { orderId }, transaction });
+  for (const so of sellerOrders) {
+    if (so.status !== 'CANCELLED' && !(await models.OrderItem.count({ where: { sellerOrderId: so.id, status: 'ACTIVE' }, transaction }))) {
+      const from = so.status;
+      await so.update({ status: 'CANCELLED', cancelledAt: now, cancellationReason: reason, cancelledBy: actor }, { transaction });
+      await history(orderId, { from, to: 'CANCELLED', sellerOrderId: so.id, note: `Cancelled by ${by}: ${reason}`, userId }, transaction);
+    }
+  }
+  const remaining = await models.OrderItem.count({ where: { orderId, status: 'ACTIVE' }, transaction });
+  const from = order.status;
+  if (!remaining) {
+    await order.update({ status: 'CANCELLED', cancelledAt: now, cancellationReason: reason }, { transaction });
+    await history(orderId, { from, to: 'CANCELLED', note: `Cancelled by ${by}: ${reason}`, userId }, transaction);
+  } else {
+    await history(orderId, { from, to: from, note: `${items.length} item${items.length === 1 ? '' : 's'} cancelled by ${by}: ${reason}`, userId }, transaction);
+  }
+
+  // Refund: the cancelled lines, or everything not yet refunded when nothing is left (shipping included).
+  const payment = await models.Payment.findOne({ where: { orderId, status: 'CAPTURED' }, order: [['capturedAt', 'ASC']], transaction, lock: transaction.LOCK.UPDATE });
+  if (!payment) return null;
+  const [{ committed }] = await select("SELECT coalesce(sum(amount_minor), 0)::int AS committed FROM refunds WHERE payment_id = :id AND status NOT IN ('REJECTED','FAILED')", { id: payment.id }, transaction);
+  const open = payment.amountMinor - committed;
+  const amount = Math.min(remaining ? items.reduce((n, i) => n + i.lineTotalMinor, 0) : open, open);
+  if (amount <= 0) return null;
+  const refund = await models.Refund.create({
+    paymentId: payment.id, orderId, orderItemId: items.length === 1 ? items[0].id : null, amountMinor: amount, status: 'APPROVED', initiatedBy: actor,
+    requestedBy: userId, decidedAt: now, reason: `Cancelled by ${by}: ${reason}`,
+  }, { transaction });
+  await history(orderId, { from: null, to: remaining ? order.status : 'CANCELLED', note: `Refund of ₹${(amount / 100).toFixed(2)} started.`, userId }, transaction);
+  return refund.id;
+}
+
+/** Sends a refund created by cancelPaidItems (after commit). A failed attempt is retried by the payment sweeper. */
+export const sendRefundLater = (refundId) => (refundId ? sendRefund(refundId).catch(() => {}) : Promise.resolve());
 
 /** Cancels the whole order (itemIds omitted) or some of its items. Returns the updated order and the refund started. */
 export async function cancelByCustomer(userId, orderId, { itemIds = null, reason }) {
@@ -104,45 +162,9 @@ export async function cancelByCustomer(userId, orderId, { itemIds = null, reason
   const refundId = await sequelize.transaction(async (transaction) => {
     const order = await ownOrder(userId, orderId, transaction, true);
     if (order.status === 'CANCELLED') throw new ApiError(409, 'NOT_CANCELLABLE', 'This order is already cancelled.');
-    const allowed = await cancellableItemIds(orderId, transaction);
-    const wanted = itemIds?.length ? itemIds : allowed;
-    if (!wanted.length) throw new ApiError(409, 'NOT_CANCELLABLE', 'Nothing in this order can be cancelled now: it has shipped. You can return items after delivery.');
-    const refused = wanted.filter((id) => !allowed.includes(id));
-    if (refused.length) throw new ApiError(409, 'NOT_CANCELLABLE', 'Some of these items have shipped or are already cancelled, so they cannot be cancelled.', { details: { itemIds: refused } });
-
-    const items = await models.OrderItem.findAll({ where: { id: wanted, orderId }, transaction, lock: transaction.LOCK.UPDATE });
-    await models.OrderItem.update({ status: 'CANCELLED' }, { where: { id: wanted }, transaction });
-    await restock(order, items, userId, transaction);
-    const sellerOrders = await models.SellerOrder.findAll({ where: { orderId }, transaction });
-    for (const so of sellerOrders) {
-      if (so.status !== 'CANCELLED' && !(await models.OrderItem.count({ where: { sellerOrderId: so.id, status: 'ACTIVE' }, transaction }))) {
-        await so.update({ status: 'CANCELLED' }, { transaction });
-        await history(orderId, { from: so.status, to: 'CANCELLED', sellerOrderId: so.id, note: reason, userId }, transaction);
-      }
-    }
-    const remaining = await models.OrderItem.count({ where: { orderId, status: 'ACTIVE' }, transaction });
-    const from = order.status;
-    if (!remaining) {
-      await order.update({ status: 'CANCELLED', cancelledAt: new Date(), cancellationReason: reason }, { transaction });
-      await history(orderId, { from, to: 'CANCELLED', note: `Cancelled by the customer: ${reason}`, userId }, transaction);
-    } else {
-      await history(orderId, { from, to: from, note: `${items.length} item${items.length === 1 ? '' : 's'} cancelled by the customer: ${reason}`, userId }, transaction);
-    }
-
-    // Refund: the cancelled lines, or everything not yet refunded when nothing is left (shipping included).
-    const payment = await models.Payment.findOne({ where: { orderId, status: 'CAPTURED' }, order: [['capturedAt', 'ASC']], transaction, lock: transaction.LOCK.UPDATE });
-    if (!payment) return null;
-    const [{ committed }] = await select("SELECT coalesce(sum(amount_minor), 0)::int AS committed FROM refunds WHERE payment_id = :id AND status NOT IN ('REJECTED','FAILED')", { id: payment.id }, transaction);
-    const open = payment.amountMinor - committed;
-    const amount = Math.min(remaining ? items.reduce((n, i) => n + i.lineTotalMinor, 0) : open, open);
-    if (amount <= 0) return null;
-    const refund = await models.Refund.create({
-      paymentId: payment.id, orderId, orderItemId: items.length === 1 ? items[0].id : null, amountMinor: amount, status: 'APPROVED', initiatedBy: 'CUSTOMER',
-      requestedBy: userId, decidedAt: new Date(), reason: `Cancelled by the customer: ${reason}`,
-    }, { transaction });
-    await history(orderId, { from: null, to: remaining ? order.status : 'CANCELLED', note: `Refund of ₹${(amount / 100).toFixed(2)} started.`, userId }, transaction);
-    return refund.id;
+    const wanted = itemIds?.length ? itemIds : await cancellableItemIds(orderId, transaction);
+    return cancelPaidItems(order, wanted, { actor: 'CUSTOMER', reason, userId }, transaction);
   });
-  if (refundId) await sendRefund(refundId).catch(() => {}); // a failed attempt is retried by the payment sweeper
+  await sendRefundLater(refundId);
   return { order: await customerOrder(userId, orderId), refund: refundId ? (await models.Refund.findByPk(refundId)).get({ plain: true }) : null };
 }

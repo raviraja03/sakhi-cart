@@ -60,8 +60,6 @@ export const authPaths = {
   '/seller/staff/{userId}': { patch: secured('Seller', 'Change a staff member\'s permissions or status') },
   '/seller/products': { get: secured('Seller', 'Own products only') },
   '/seller/products/{id}': { get: secured('Seller', 'One own product'), patch: secured('Seller', 'Edit descriptive fields of an own product') },
-  '/seller/orders': { get: secured('Seller', 'Own seller orders only') },
-  '/seller/orders/{id}': { get: secured('Seller', 'One own seller order (no customer contact or payment details)') },
   '/admin/users': { get: secured('Admin', 'List users (users.manage)'), post: secured('Admin', 'Create a staff user (users.manage)', { responses: { 201: okBody('Created') } }) },
   '/admin/users/{id}': { get: secured('Admin', 'One user (users.manage)'), patch: secured('Admin', 'Rename or suspend/reactivate; suspension revokes sessions') },
   '/admin/users/{id}/roles': { put: secured('Admin', 'Replace platform roles (users.manage + roles.manage)') },

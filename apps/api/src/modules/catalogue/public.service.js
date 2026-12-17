@@ -217,6 +217,7 @@ export async function listSellers({ region, craft, groupType, limit, slug } = {}
   if (craft) { where.push(`EXISTS (SELECT 1 FROM products pc JOIN crafts c2 ON c2.id = pc.craft_id WHERE pc.seller_id = s.id AND c2.slug = :craft AND pc.status IN ('ACTIVE','OUT_OF_STOCK'))`); replacements.craft = craft; }
   const sellers = await rows(
     `SELECT s.id, s.slug, s.display_name, s.seller_type, s.short_bio, s.story, s.city, s.district, s.state, s.member_count,
+            s.logo_key, s.cover_key,
             r.slug AS region_slug, r.name AS region_name,
             (SELECT count(*)::int FROM products p WHERE p.seller_id = s.id AND p.status IN ('ACTIVE','OUT_OF_STOCK')) AS product_count,
             (SELECT coalesce(json_agg(DISTINCT jsonb_build_object('slug', cr.slug, 'name', cr.name)) FILTER (WHERE cr.id IS NOT NULL), '[]')
@@ -251,7 +252,10 @@ const toSeller = (s) => ({
   productCount: s.product_count,
   crafts: s.crafts,
   categories: s.categories,
-  coverImage: toImage(s.cover),
+  // The seller's own cover picture when they have uploaded one, otherwise their best product photograph.
+  coverImage: s.cover_key ? toImage({ key: s.cover_key, small: s.cover_key.replace(/\.webp$/, '-sm.webp'), alt: s.display_name }) : toImage(s.cover),
+  coverIsOwn: Boolean(s.cover_key),
+  logoImage: s.logo_key ? toImage({ key: s.logo_key, small: s.logo_key.replace(/\.webp$/, '-sm.webp'), alt: s.display_name }) : null,
 });
 
 export async function getSeller(slug) {

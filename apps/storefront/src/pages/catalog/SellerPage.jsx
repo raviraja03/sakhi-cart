@@ -40,7 +40,7 @@ export default function SellerPage() {
         <div className="relative h-40 overflow-hidden bg-brown-50 md:h-56">
           <SellerCover seller={seller} sizes="100vw" />
         </div>
-        {seller.coverImage && (
+        {seller.coverImage && !seller.coverIsOwn && (
           <p className="container-page pt-1.5 text-right text-caption text-brown-muted">
             Illustrative craft photo, not this group’s own stock. <Link to="/image-credits" className="underline underline-offset-4 hover:text-pink">Photo credits</Link>
           </p>

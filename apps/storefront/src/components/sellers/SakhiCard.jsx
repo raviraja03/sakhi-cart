@@ -27,8 +27,10 @@ export function SellerCover({ seller, sizes = '(min-width: 1024px) 25vw, (min-wi
   return <CraftArt pattern={seller.art.pattern} palette={seller.art.palette} decorative framed={false} className={className} />;
 }
 
-/** Seller profile picture. There is no real maker photography yet, so this is a labelled initials placeholder. */
+/** Seller profile picture: their uploaded picture, or a labelled initials placeholder. */
 export function SellerAvatar({ seller, className }) {
+  // The seller's own profile picture when they have uploaded one (live data), otherwise their initials.
+  if (seller.logoImage?.src) return <img src={seller.logoImage.src} alt={seller.displayName} className={`${className} object-cover`} loading="lazy" />;
   return (
     <span role="img" aria-label={`${seller.displayName} (photo placeholder)`} className={className}>
       {initials(seller.displayName)}

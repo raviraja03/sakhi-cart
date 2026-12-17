@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import DemoNotice from '../../components/layout/DemoNotice.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -21,7 +21,8 @@ const TABS = [['', 'All'], ['DRAFT', 'Drafts'], ['PENDING_REVIEW', 'In review'],
 function Products() {
   const membership = useSellerMembership();
   const canStock = membership?.permissions?.includes('seller_inventory.manage');
-  const [filters, setFilters] = useState({ status: '', q: '', page: 1 });
+  const [params] = useSearchParams();
+  const [filters, setFilters] = useState(() => ({ status: params.get('status') ?? '', q: '', page: 1 }));
   const query = useSellerProducts(filters);
   const alerts = useStockAlerts(Boolean(canStock));
   const counts = query.data?.meta?.statusCounts ?? {};

@@ -1,4 +1,5 @@
 import { models } from '../../db/models/index.js';
+import { mediaUrl } from '../../integrations/mediaStore.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { INDIAN_STATES } from '../../utils/india.js';
 import { DOCUMENT_TYPES, applicationStatus, completion, isEditableByApplicant, requiredDocuments, SELLER_TYPES } from './rules.js';
@@ -47,6 +48,9 @@ const toProfile = (s, categories) => ({
   gstin: s.gstin,
   categoryIds: categories.map((c) => c.id),
   categories,
+  slug: s.slug,
+  logoUrl: mediaUrl(s.logoKey),
+  coverUrl: mediaUrl(s.coverKey),
 });
 
 /** Loads everything the application screens need. `admin` adds internal notes, reviewers and uploader details. */

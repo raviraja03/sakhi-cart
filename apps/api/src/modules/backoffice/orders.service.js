@@ -1,3 +1,4 @@
+import { Op } from 'sequelize';
 import { models, sequelize } from '../../db/models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { recordAudit } from '../audit/audit.service.js';
@@ -139,7 +140,7 @@ export async function cancelOrder(req, id, { reason }) {
     if (shipped.n) throw new ApiError(409, 'NOT_CANCELLABLE', 'Part of this order has already been handed to a courier. Use a return instead.');
     const from = order.status;
     await order.update({ status: 'CANCELLED', cancelledAt: new Date(), cancellationReason: reason }, { transaction });
-    await models.SellerOrder.update({ status: 'CANCELLED' }, { where: { orderId: id }, transaction });
+    await models.SellerOrder.update({ status: 'CANCELLED', cancelledAt: new Date(), cancellationReason: reason, cancelledBy: 'STAFF' }, { where: { orderId: id, status: { [Op.ne]: 'CANCELLED' } }, transaction });
     await models.OrderItem.update({ status: 'CANCELLED' }, { where: { orderId: id, status: 'ACTIVE' }, transaction });
     await models.Shipment.update({ status: 'CANCELLED' }, { where: { orderId: id }, transaction });
     await restoreStock(id, order.orderNumber, userId, transaction);
@@ -161,11 +162,11 @@ export async function cancelOrder(req, id, { reason }) {
 
 // ---- Shipments -----------------------------------------------------------------------------------------------------
 
-const SHIPMENT_FLOW = ['PENDING', 'LABEL_CREATED', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED'];
-const FINAL = ['DELIVERED', 'RTO_DELIVERED', 'CANCELLED'];
+export const SHIPMENT_FLOW = ['PENDING', 'LABEL_CREATED', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED'];
+export const FINAL = ['DELIVERED', 'RTO_DELIVERED', 'CANCELLED'];
 
 /** Seller-order and order status follow their shipments: any handed over = shipped; all delivered = delivered. */
-async function rollUp(order, userId, transaction) {
+export async function rollUp(order, userId, transaction) {
   const sos = await rows(
     `SELECT so.id, so.status,
             count(s.id) FILTER (WHERE s.status NOT IN ('PENDING','LABEL_CREATED','CANCELLED'))::int AS moving,
