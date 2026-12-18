@@ -76,9 +76,11 @@ export const sellerPaths = {
   },
 
   '/seller/earnings': { get: op('Gross sales, refund adjustments, commission, net earnings, pending settlement and payouts', '/seller/earnings', { permission: FINANCE }) },
-  '/seller/earnings/entries': { get: op('Earnings per delivered item (commission ledger)', '/seller/earnings/entries', { permission: FINANCE, extraParams: [...paging, ...query(['status', { type: 'string', enum: ['PENDING', 'ELIGIBLE', 'SETTLED', 'VOID'] }])] }) },
-  '/seller/settlements': { get: op('Payouts being prepared and paid', '/seller/settlements', { permission: FINANCE, extraParams: paging }) },
-  '/seller/settlements/{id}': { get: op('One payout: items, amounts and bank reference (UTR)', '/seller/settlements/{id}', { permission: FINANCE }) },
+  '/seller/earnings/entries': { get: op('The seller ledger: sales, delivery charges, refunds and adjustments with their reason', '/seller/earnings/entries', { permission: FINANCE, extraParams: [...paging, ...query(['status', { type: 'string', enum: ['PENDING', 'ELIGIBLE', 'SETTLED', 'VOID'] }], ['type', { type: 'string', enum: ['EARNING', 'SHIPPING', 'REFUND', 'ADJUSTMENT'] }])] }) },
+  '/seller/earnings/commissions': { get: op('Commission charged, by rule and rate', '/seller/earnings/commissions', { permission: FINANCE }) },
+  '/seller/settlements': { get: op('Settlement statements being prepared and paid', '/seller/settlements', { permission: FINANCE, extraParams: paging }) },
+  '/seller/settlements/{id}': { get: op('One statement: lines by section, amounts, payouts and bank reference (UTR)', '/seller/settlements/{id}', { permission: FINANCE }) },
+  '/seller/settlements/{id}/statement': { get: op('One statement as CSV', '/seller/settlements/{id}/statement', { permission: FINANCE }) },
   '/seller/payouts': { get: op('Bank transfers to the seller', '/seller/payouts', { permission: FINANCE, extraParams: paging }) },
 
   '/seller/reports': { get: op('Reports this member can open', '/seller/reports') },

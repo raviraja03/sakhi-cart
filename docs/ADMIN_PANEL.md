@@ -38,7 +38,7 @@ The menu shows a module only if the user holds one of its permissions. The API c
 | Sellers | `/sellers` | `sellers.*` | Applications and verification (Phase 3 of the onboarding work), seller profile, suspend or reactivate, performance (sales, orders, cancellations, returns over 30/90/365 days). |
 | Products | `/products` | `products.*` | Moderation queue, approve or reject with a reason, edit fields, feature, verify or reject GI / ODOP / SHG / Handmade claims (`products.verify_claims`). |
 | Categories | `/categories` | `categories.manage` | Two-level tree, slugs, visibility, sort order, category images (re-encoded to WebP). |
-| Finance | `/finance` | `payments.view`, `payments.reconcile`, `commissions.*`, `settlements.*` | Transactions (payments and refunds), commissions, settlements (generate, approve, mark paid with a bank reference), payouts, reconciliation of captured payments against orders. |
+| Finance | `/finance` | `payments.view`, `payments.reconcile`, `commissions.*`, `settlements.*` | Overview, transactions, commission rules (propose, approve, version, end), the seller ledger and adjustments, settlements (generate, approve, reject, cancel, statement), payouts (start, confirm with UTR, fail, bank-statement reconciliation), reconciliation. See [FINANCE.md](FINANCE.md). |
 | Content | `/cms` | `cms.manage`, `collections.manage` | Banners (with images and schedule), homepage sections (order and visibility), featured collections, About and artisan stories, FAQs, policies. Text is plain text only (no HTML). |
 | Corporate enquiries | `/enquiries` | `enquiries.manage` | List and filter, assign, status, internal notes, follow-up date, last contacted. |
 | Support | `/support` | `support.handle` | Tickets, replies and internal notes, assignment, priority and status, first response time. |
@@ -52,7 +52,7 @@ holds. The Super admin role, and the customer and seller roles, cannot be edited
 ## Rules the API enforces
 
 - **Separation of duties.** The person who requests a refund cannot approve it. The person who generates a settlement
-  cannot approve it.
+  cannot approve it, and the author of a commission rule cannot approve it.
 - **Reasons are required** for cancellations, rejections (refunds, returns, products, sellers) and suspensions.
 - **Audit log.** Every change records who, what, before and after, the request ID and the IP address. So do customer
   profile views and report exports.
@@ -92,8 +92,8 @@ See [DEPLOYMENT.md](DEPLOYMENT.md), section 15: `deploy/nginx/sakhicart-admin.co
 - **No payment gateway.** Refunds and payouts are recorded manually with the bank or gateway reference. Nothing is sent to
   a provider.
 - **No e-mail or SMS provider.** Assignment, reply and status changes do not notify anyone yet.
-- **Business decisions:** commission rates, the settlement hold period (`finance.settlement_hold_days`, 7 days as a
-  placeholder), cash on delivery and free-shipping threshold.
+- **Business decisions:** commission rates and the finance terms listed in [FINANCE.md](FINANCE.md), cash on delivery and
+  free-shipping threshold.
 - **Uploaded images** are not scanned for malware. Admin MFA enrolment is not built: MFA is enforced only when configured.
 - The development database created before the UTF-8 fix uses WIN1252 encoding. Recreate it (see DEPLOYMENT.md
   troubleshooting) so that ₹ and Hindi text work. `npm run db:check` reports the encoding.

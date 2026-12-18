@@ -195,7 +195,9 @@ describe('seller dashboard', () => {
       const shipment = (await me.post(`/seller/orders/${so}/dispatch`, { carrier: 'Delhivery', trackingNumber: 'DL998877' }).expect(200)).body.data.shipments[0];
       await me.patch(`/seller/orders/${so}/shipments/${shipment.id}`, { status: 'DELIVERED' }).expect(200);
       const fin = await admin();
-      await fin.post('/admin/finance/commission-rules', { name: 'Platform 10%', scope: 'GLOBAL', rateBps: 1000, effectiveFrom: new Date(Date.now() - 86_400_000).toISOString() }).expect(201);
+      const approver = await admin();
+      const rule = (await fin.post('/admin/finance/commission-rules', { name: 'Platform 10%', scope: 'GLOBAL', rateBps: 1000, effectiveFrom: new Date(Date.now() - 86_400_000).toISOString() }).expect(201)).body.data;
+      await approver.post(`/admin/finance/commission-rules/${rule.id}/approve`, {}).expect(200);
       await fin.post('/admin/finance/commissions/compute').expect(200);
 
       e = (await me.get('/seller/earnings').expect(200)).body.data;
@@ -208,7 +210,6 @@ describe('seller dashboard', () => {
       e = (await me.get('/seller/earnings').expect(200)).body.data;
       assert.deepEqual([e.pending.readyMinor, e.pending.preparingMinor, e.pendingSettlementMinor], [0, 90000, 90000], 'not counted twice');
       await models.SellerBankAccount.create({ sellerId: o.seller.id, accountHolderName: 'Meena', bankName: 'SBI', ifsc: 'SBIN0000001', accountNumberEncrypted: 'x', accountLast4: '1234', isPrimary: true, verificationStatus: 'VERIFIED', verifiedAt: new Date() });
-      const approver = await admin();
       await approver.post(`/admin/finance/settlements/${id}/approve`, {}).expect(200);
       await approver.post(`/admin/finance/settlements/${id}/pay`, { utr: 'UTR12345678' }).expect(200);
 
@@ -216,7 +217,7 @@ describe('seller dashboard', () => {
       assert.deepEqual([e.pendingSettlementMinor, e.paidOutMinor, e.payoutCount], [0, 90000, 1]);
       assert.deepEqual(e.bank, { bankName: 'SBI', accountLast4: '1234', verificationStatus: 'VERIFIED' });
       const settlement = (await me.get(`/seller/settlements/${id}`).expect(200)).body.data;
-      assert.deepEqual([settlement.status, settlement.netMinor, settlement.items.length, settlement.payouts[0].utr], ['PAID', 90000, 1, 'UTR12345678']);
+      assert.deepEqual([settlement.status, settlement.netMinor, settlement.lines.length, settlement.payouts[0].utr], ['PAID', 90000, 1, 'UTR12345678']);
       assert.ok(!JSON.stringify(settlement).includes('accountNumber'), 'no bank account number');
       assert.equal((await me.get('/seller/payouts').expect(200)).body.data[0].amountMinor, 90000);
     });

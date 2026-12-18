@@ -24,6 +24,7 @@ export const portalKeys = {
   settlements: (params) => ['seller', 'settlements', params ?? {}],
   settlement: (id) => ['seller', 'settlement', id],
   payouts: (params) => ['seller', 'payouts', params ?? {}],
+  commissions: ['seller', 'earnings', 'commissions'],
   reports: ['seller', 'reports'],
   report: (key, params) => ['seller', 'report', key, params],
 };
@@ -77,6 +78,11 @@ export const useEarnings = () => useQuery({ queryKey: portalKeys.earnings, query
 export const useEarningEntries = (params) => useQuery({ queryKey: portalKeys.entries(params), queryFn: () => list('/seller/earnings/entries', params), ...live });
 export const useSettlements = (params) => useQuery({ queryKey: portalKeys.settlements(params), queryFn: () => list('/seller/settlements', params), ...live });
 export const useSettlement = (id) => useQuery({ queryKey: portalKeys.settlement(id), queryFn: () => sreq(`/seller/settlements/${id}`), enabled: Boolean(id), retry: false });
+export const useCommissions = () => useQuery({ queryKey: portalKeys.commissions, queryFn: () => sreq('/seller/earnings/commissions'), retry: false });
+export async function downloadStatement(id, settlementNumber) {
+  const file = await sellerClient.download(`/seller/settlements/${id}/statement`);
+  return { ...file, filename: `sakhi-cart-statement-${settlementNumber}.csv` };
+}
 export const usePayouts = (params) => useQuery({ queryKey: portalKeys.payouts(params), queryFn: () => list('/seller/payouts', params), ...live });
 
 // ---- Reports ---------------------------------------------------------------------------------------------------------

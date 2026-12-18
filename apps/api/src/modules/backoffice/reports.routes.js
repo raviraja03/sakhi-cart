@@ -11,7 +11,7 @@ export const reportsRouter = Router();
 reportsRouter.get('/admin/reports', async (req, res) => ok(req, res, reportList(req.auth.permissions)));
 
 reportsRouter.get('/admin/reports/:key', validate({
-  params: { key: z.enum(['sales', 'products', 'sellers', 'orders', 'reconciliation']) },
+  params: { key: z.enum(['sales', 'products', 'sellers', 'orders', 'ledger', 'platform_earnings', 'settlements', 'payouts', 'seller_balances', 'reconciliation']) },
   query: z.object({ from: dateParam, to: dateParam, format: z.enum(['json', 'csv', 'xlsx']).default('json') }).strict()
     .refine((v) => v.from <= v.to, { message: 'The start must not be after the end.', path: ['from'] }),
 }), async (req, res) => {

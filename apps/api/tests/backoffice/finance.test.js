@@ -12,6 +12,12 @@ async function staff(role) {
   const { token } = await signIn(app, 'admin', await makeAccount({ roles: [role] }));
   return { get: (p) => request(app).get(`/api/v1${p}`).set(bearer(token)), post: (p, b) => request(app).post(`/api/v1${p}`).set(bearer(token)).send(b) };
 }
+/** Rules apply only once someone other than their author approves them. */
+async function approvedRule(author, approver, body) {
+  const rule = (await author.post('/admin/finance/commission-rules', body).expect(201)).body.data;
+  await approver.post(`/admin/finance/commission-rules/${rule.id}/approve`, {}).expect(200);
+  return rule;
+}
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 async function delivered(options = {}) {
   const o = await placedOrder({ status: 'DELIVERED', ...options });
@@ -37,48 +43,54 @@ describe('admin: finance', () => {
     const b = await delivered(); // another seller, 500.00
     const fin = await staff('FINANCE_MANAGER');
     const none = (await fin.post('/admin/finance/commissions/compute').expect(200)).body.data;
-    assert.deepEqual([none.created, none.unpriced], [0, 2], 'no rates are assumed');
+    assert.deepEqual([none.created.earnings, none.unpriced], [0, 2], 'no rates are assumed');
 
     const from = new Date(Date.now() - 86_400_000).toISOString();
-    await fin.post('/admin/finance/commission-rules', { name: 'Platform 10%', scope: 'GLOBAL', rateBps: 1000, effectiveFrom: from }).expect(201);
-    await fin.post('/admin/finance/commission-rules', { name: 'SHG 5% + Rs 2', scope: 'SELLER', sellerId: a.seller.id, rateBps: 500, fixedFeeMinor: 200, effectiveFrom: from }).expect(201);
+    const approver = await staff('FINANCE_MANAGER');
+    await approvedRule(fin, approver, { name: 'Platform 10%', scope: 'GLOBAL', rateBps: 1000, effectiveFrom: from });
+    await approvedRule(fin, approver, { name: 'SHG 5% + Rs 2', scope: 'SELLER', sellerId: a.seller.id, rateBps: 500, fixedFeeMinor: 200, effectiveFrom: from });
     await fin.post('/admin/finance/commission-rules', { name: 'Bad', scope: 'SELLER', rateBps: 500, effectiveFrom: from }).expect(400);
     const done = (await fin.post('/admin/finance/commissions/compute').expect(200)).body.data;
-    assert.equal(done.created, 2);
+    assert.equal(done.created.earnings, 2);
     const entries = (await fin.get('/admin/finance/commissions').expect(200)).body.data;
     const ea = entries.find((e) => e.orderNumber === a.order.orderNumber);
     assert.equal(ea.commissionMinor, 5000 + 400, 'seller rule beats the global one: 5% of 1,000 + Rs 2 per unit');
     assert.equal(ea.netMinor, 100000 - 5400);
     assert.equal(ea.status, 'ELIGIBLE');
     assert.equal(entries.find((e) => e.orderNumber === b.order.orderNumber).commissionMinor, 5000);
-    assert.equal((await fin.post('/admin/finance/commissions/compute').expect(200)).body.data.created, 0, 'idempotent');
+    assert.equal((await fin.post('/admin/finance/commissions/compute').expect(200)).body.data.created.earnings, 0, 'idempotent');
   });
 
-  it('holds earnings for the returns window and voids returned items', async () => {
+  it('holds earnings for the returns window and deducts refunded items with a refund line', async () => {
     await models.SystemSetting.update({ value: 7 }, { where: { key: 'finance.settlement_hold_days' } });
     const a = await delivered();
     const fin = await staff('FINANCE_MANAGER');
-    await fin.post('/admin/finance/commission-rules', { name: 'Platform', scope: 'GLOBAL', rateBps: 1000, effectiveFrom: new Date(Date.now() - 86_400_000).toISOString() }).expect(201);
+    await approvedRule(fin, await staff('FINANCE_MANAGER'), { name: 'Platform', scope: 'GLOBAL', rateBps: 1000, effectiveFrom: new Date(Date.now() - 86_400_000).toISOString() });
     await fin.post('/admin/finance/commissions/compute').expect(200);
     assert.equal((await fin.get('/admin/finance/commissions').expect(200)).body.data[0].status, 'PENDING');
+    await models.Refund.create({ paymentId: a.payment.id, orderId: a.order.id, orderItemId: a.items[0].id, amountMinor: 50000, status: 'COMPLETED', completedAt: new Date() });
     await a.items[0].update({ status: 'RETURNED' });
-    assert.equal((await fin.post('/admin/finance/commissions/compute').expect(200)).body.data.voided, 1);
+    assert.equal((await fin.post('/admin/finance/commissions/compute').expect(200)).body.data.created.refunds, 1);
+    const lines = (await fin.get('/admin/finance/ledger').expect(200)).body.data;
+    const refund = lines.find((l) => l.type === 'REFUND');
+    assert.deepEqual([refund.grossMinor, refund.commissionMinor, refund.netMinor, refund.status], [-50000, -5000, -45000, 'PENDING'], 'waits with the earning it reverses');
+    assert.equal(lines.reduce((n, l) => n + l.netMinor, 0), 0, 'nothing owed for a refunded item');
   });
 
   it('settles: generate, approve by someone else, refuse unverified bank, pay with UTR', async () => {
     const a = await delivered({ quantity: 2 });
     const generator = await staff('FINANCE_MANAGER');
-    await generator.post('/admin/finance/commission-rules', { name: 'Platform', scope: 'GLOBAL', rateBps: 1000, effectiveFrom: new Date(Date.now() - 86_400_000).toISOString() }).expect(201);
+    const approver = await staff('FINANCE_MANAGER');
+    await approvedRule(generator, approver, { name: 'Platform', scope: 'GLOBAL', rateBps: 1000, effectiveFrom: new Date(Date.now() - 86_400_000).toISOString() });
     await generator.post('/admin/finance/commissions/compute').expect(200);
     const gen = (await generator.post('/admin/finance/settlements/generate', { periodStart: today(), periodEnd: today() }).expect(201)).body.data;
     assert.equal(gen.created, 1);
     const id = gen.ids[0];
     const detail = (await generator.get(`/admin/finance/settlements/${id}`).expect(200)).body.data;
-    assert.deepEqual([detail.grossMinor, detail.commissionMinor, detail.netMinor, detail.items.length], [100000, 10000, 90000, 1]);
+    assert.deepEqual([detail.grossMinor, detail.commissionMinor, detail.netMinor, detail.lines.length, detail.status], [100000, 10000, 90000, 1, 'PENDING_APPROVAL']);
     assert.equal((await generator.post('/admin/finance/settlements/generate', { periodStart: today(), periodEnd: today() }).expect(201)).body.data.created, 0);
 
     assert.equal((await generator.post(`/admin/finance/settlements/${id}/approve`, {}).expect(403)).body.error.code, 'SEPARATION_OF_DUTIES');
-    const approver = await staff('FINANCE_MANAGER');
     await approver.post(`/admin/finance/settlements/${id}/pay`, { utr: 'UTR12345678' }).expect(409);
     await approver.post(`/admin/finance/settlements/${id}/approve`, {}).expect(200);
     assert.equal((await approver.post(`/admin/finance/settlements/${id}/pay`, { utr: 'UTR12345678' }).expect(409)).body.error.code, 'NO_BANK_ACCOUNT');

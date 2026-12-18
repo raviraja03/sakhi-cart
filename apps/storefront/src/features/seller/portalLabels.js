@@ -84,10 +84,16 @@ export const SETTLEMENT_STATUS = {
   DRAFT: { label: 'Being prepared', tone: 'gold', icon: Hourglass },
   PENDING_APPROVAL: { label: 'Being checked', tone: 'gold', icon: Hourglass },
   APPROVED: { label: 'Approved, payment soon', tone: 'gold', icon: Clock },
+  PROCESSING: { label: 'Being paid', tone: 'gold', icon: Clock },
   PAID: { label: 'Paid', tone: 'green', icon: CircleCheck },
-  FAILED: { label: 'Payment failed', tone: 'pink', icon: TriangleAlert },
+  FAILED: { label: 'Payment failed, we will retry', tone: 'pink', icon: TriangleAlert },
+  REJECTED: { label: 'Withdrawn', tone: 'neutral', icon: CircleX },
   CANCELLED: { label: 'Cancelled', tone: 'neutral', icon: CircleX },
 };
+
+export const ENTRY_TYPE = { EARNING: 'Sale', SHIPPING: 'Delivery charge', REFUND: 'Refund', ADJUSTMENT: 'Adjustment', REVERSAL: 'Adjustment reversed' };
+export const ADJUSTMENT_KIND = { CORRECTION: 'Correction', REFUND_RECOVERY: 'Refund recovery', SHIPPING: 'Shipping', PENALTY: 'Penalty', GOODWILL: 'Goodwill', OTHER: 'Other' };
+export const COMMISSION_BASIS = { ITEM_PRICE_AFTER_DISCOUNT: 'price the customer paid', ITEM_PRICE: 'list price', ITEM_PRICE_EXCL_GST: 'price paid without GST' };
 
 export const PAYOUT_STATUS = {
   INITIATED: { label: 'Started', tone: 'gold', icon: Clock },

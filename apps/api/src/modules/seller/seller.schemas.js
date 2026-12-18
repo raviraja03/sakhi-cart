@@ -73,8 +73,10 @@ export const returnActionBody = z
   .default({});
 
 // ---- Earnings ---------------------------------------------------------------------------------------------------------
-export const entriesQuery = z.object({ ...paginationQuery(20), status: z.enum(['PENDING', 'ELIGIBLE', 'SETTLED', 'VOID']).optional() }).strict();
-export const settlementsQuery = z.object({ ...paginationQuery(20), status: z.enum(['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'PAID', 'FAILED']).optional() }).strict();
+export const entriesQuery = z.object({
+  ...paginationQuery(20), status: z.enum(['PENDING', 'ELIGIBLE', 'SETTLED', 'VOID']).optional(), type: z.enum(['EARNING', 'SHIPPING', 'REFUND', 'ADJUSTMENT']).optional(),
+}).strict();
+export const settlementsQuery = z.object({ ...paginationQuery(20), status: z.enum(['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'PROCESSING', 'PAID', 'FAILED']).optional() }).strict();
 export const payoutsQuery = z.object({ ...paginationQuery(20), status: z.enum(['INITIATED', 'PROCESSING', 'COMPLETED', 'FAILED', 'REVERSED']).optional() }).strict();
 
 // ---- Reports ----------------------------------------------------------------------------------------------------------

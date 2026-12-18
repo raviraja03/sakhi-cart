@@ -80,7 +80,16 @@ const finance = requireSeller({ permission: 'seller_finance.view' });
 sellerRouter.get('/seller/earnings', finance, async (req, res) => ok(req, res, await earnings.earningsSummary(sid(req))));
 sellerRouter.get('/seller/earnings/entries', finance, validate({ query: s.entriesQuery }), async (req, res) => paged(req, res, await earnings.listEntries(sid(req), req.valid.query)));
 sellerRouter.get('/seller/settlements', finance, validate({ query: s.settlementsQuery }), async (req, res) => paged(req, res, await earnings.listSettlements(sid(req), req.valid.query)));
+sellerRouter.get('/seller/earnings/commissions', finance, async (req, res) => ok(req, res, await earnings.commissionSummary(sid(req))));
 sellerRouter.get('/seller/settlements/:id', finance, validate({ params: s.idParams }), async (req, res) => ok(req, res, await earnings.getSettlement(sid(req), req.valid.params.id)));
+sellerRouter.get('/seller/settlements/:id/statement', finance, validate({ params: s.idParams }), async (req, res) => {
+  const { settlementNumber, csv } = await earnings.settlementCsv(sid(req), req.valid.params.id);
+  await recordAudit(req, { action: 'seller.statement_export', entityType: 'seller_settlement', entityId: req.valid.params.id });
+  res.setHeader('Content-Disposition', `attachment; filename="sakhi-cart-statement-${settlementNumber}.csv"`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  return res.send(csv);
+});
 sellerRouter.get('/seller/payouts', finance, validate({ query: s.payoutsQuery }), async (req, res) => paged(req, res, await earnings.listPayouts(sid(req), req.valid.query)));
 
 // ---- Reports ---------------------------------------------------------------------------------------------------------

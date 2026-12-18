@@ -70,7 +70,9 @@ All figures come from the finance ledger staff use (`commission_entries`, `selle
 | Completed payouts | Transfers to the seller's bank account, with the bank reference (UTR) |
 
 Commission rates, the return window (hold period) and the payout schedule are the client's decisions and are set by
-finance in the admin panel. Nothing is assumed: an item without a commission rule is not counted until finance adds one.
+finance in the admin panel. Nothing is assumed: an item without an approved commission rule is not counted until one is approved.
+Since Phase 8 the page also shows settlement statements (every line, CSV download), payout history, commission by rate and the full ledger
+(sales, delivery charges, refunds, adjustments with their reason). See [FINANCE.md](FINANCE.md).
 Only the last four digits of the bank account are ever shown.
 
 ## Data isolation
@@ -100,6 +102,6 @@ every change is in the audit log.
 
 - Customers cannot request a return online yet (support opens it for them); no e-mail / SMS notifications for new orders.
 - No courier integration: no pickup booking, labels, live tracking or automatic delivery status.
-- Payouts are recorded by finance (manual bank transfer); no payout gateway.
+- Payouts are made by finance as manual bank transfers confirmed with the UTR (FINANCE.md); no payout provider is approved yet.
 - One seller per login in the screens (the API supports choosing with `X-Seller-Id`).
 - No invoices or GST reports for sellers.

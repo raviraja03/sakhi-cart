@@ -30,7 +30,7 @@ async function parse(response, withMeta) {
   throw new ApiError(e?.code ?? 'REQUEST_FAILED', e?.message ?? 'Something went wrong. Please try again.', response.status, e?.fields ?? e?.details ?? null);
 }
 
-async function raw(path, { method = 'GET', body, token, query } = {}) {
+async function raw(path, { method = 'GET', body, token, query, headers } = {}) {
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const qs = query ? toQuery(query) : '';
   try {
@@ -41,6 +41,7 @@ async function raw(path, { method = 'GET', body, token, query } = {}) {
         Accept: 'application/json',
         ...(body !== undefined && !isForm && { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: `Bearer ${token}` }),
+        ...headers,
       },
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });

@@ -37,7 +37,7 @@ export default function ReportsPage() {
   const r = query.data;
   return (
     <>
-      <PageHeader title="Reports" description="Sales, products, sellers, orders and reconciliation for any period (India time). Exports are recorded in the audit log."
+      <PageHeader title="Reports" description="Sales, products, sellers, orders, the seller ledger, settlements, payouts and reconciliation for any period (India time). Exports are recorded in the audit log."
         actions={can('reports.export') && r && <>
           <Button variant="neutral" leftIcon={Download} loading={busy === 'csv'} onClick={() => exportAs('csv')}>CSV</Button>
           <Button variant="neutral" leftIcon={Download} loading={busy === 'xlsx'} onClick={() => exportAs('xlsx')}>Excel</Button>

@@ -58,7 +58,11 @@ export async function clearTransactionalData() {
   for (const t of USER_LINKED_REFERENCE) {
     keep[t] = (await sequelize.query(`SELECT * FROM "${t}"`))[0].map((r) => ({ ...r, updated_by: null }));
   }
-  await sequelize.query(`TRUNCATE ${tables.map((t) => `"${t}"`).join(', ')} CASCADE`);
+  // Emptying ~70 tables can take longer than the 15 s statement timeout on a busy machine: lift it for this one statement.
+  await sequelize.transaction(async (transaction) => {
+    await sequelize.query('SET LOCAL statement_timeout = 0', { transaction });
+    await sequelize.query(`TRUNCATE ${tables.map((t) => `"${t}"`).join(', ')} CASCADE`, { transaction });
+  });
   for (const [t, list] of Object.entries(keep)) {
     const json = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, ['value', 'config'].includes(k) ? JSON.stringify(v) : v])); // jsonb columns
     if (list.length) await sequelize.getQueryInterface().bulkInsert(t, list.map(json));

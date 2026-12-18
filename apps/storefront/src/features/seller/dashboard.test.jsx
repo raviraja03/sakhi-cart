@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { sellerLinksFor } from '../catalogue/PortalShell.jsx';
-import { ENTRY_STATUS, ORDER_STATUS, RETURN_STATUS, SETTLEMENT_STATUS, SHIPMENT_STATUS, TODO_TEXT } from './portalLabels.js';
+import { ENTRY_STATUS, ORDER_STATUS, PAYOUT_STATUS, RETURN_STATUS, SETTLEMENT_STATUS, SHIPMENT_STATUS, TODO_TEXT } from './portalLabels.js';
 import SalesChart from './SalesChart.jsx';
 
 const OWNER = { role: 'OWNER', status: 'ACTIVE', permissions: ['seller_products.manage', 'seller_inventory.manage', 'seller_orders.manage', 'seller_finance.view', 'seller_profile.manage'] };
@@ -29,7 +29,8 @@ describe('status labels', () => {
       [SHIPMENT_STATUS, ['PENDING', 'LABEL_CREATED', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED', 'DELIVERY_FAILED', 'RTO_INITIATED', 'RTO_DELIVERED', 'CANCELLED']],
       [RETURN_STATUS, ['REQUESTED', 'APPROVED', 'REJECTED', 'RECEIVED', 'REFUNDED', 'CLOSED']],
       [ENTRY_STATUS, ['PENDING', 'ELIGIBLE', 'SETTLED', 'VOID']],
-      [SETTLEMENT_STATUS, ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'PAID', 'FAILED']],
+      [SETTLEMENT_STATUS, ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'PROCESSING', 'PAID', 'FAILED']],
+      [PAYOUT_STATUS, ['INITIATED', 'PROCESSING', 'COMPLETED', 'FAILED', 'REVERSED']],
     ];
     for (const [labels, codes] of all) {
       for (const code of codes) {

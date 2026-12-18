@@ -13,6 +13,11 @@ export const SETTINGS = {
   'marketplace.support_phone': { label: 'Support phone', schema: z.string().regex(/^\+91[6-9]\d{9}$/, 'Use +91 followed by a 10-digit mobile number.'), public: true, group: 'Contact', description: 'Shown on the contact page.' },
   'marketplace.support_hours': { label: 'Support hours', schema: z.string().trim().min(3).max(120), public: true, group: 'Contact', description: 'For example: Monday to Saturday, 10 am to 6 pm.' },
   'finance.settlement_hold_days': { label: 'Days before earnings can be settled', schema: z.number().int().min(0).max(60), group: 'Finance', description: 'Returns window after delivery. Business decision: confirm with the client.' },
+  'finance.settlement_cycle': { label: 'Settlement cycle', schema: z.enum(['WEEKLY', 'FORTNIGHTLY', 'MONTHLY']), group: 'Finance', options: [['WEEKLY', 'Weekly (Monday to Sunday)'], ['FORTNIGHTLY', 'Fortnightly (1st-15th, 16th-month end)'], ['MONTHLY', 'Monthly']], description: 'How often sellers are paid. Business decision: confirm with the client.' },
+  'finance.minimum_payout_minor': { label: 'Minimum payout (paise)', schema: z.number().int().min(0).max(10_000_000), group: 'Finance', description: 'A seller owed less than this is carried to the next settlement. 0 = no minimum. Business decision.' },
+  'finance.platform_coupon_funded_by': { label: 'Who pays for platform coupons', schema: z.enum(['PLATFORM', 'SELLER']), group: 'Finance', options: [['PLATFORM', 'The platform (seller paid on the full price)'], ['SELLER', 'The seller (discount lowers the seller\'s share)']], description: 'A seller\'s own coupons are always paid by that seller. Business decision.' },
+  'finance.refund_commission': { label: 'Commission on refunded items', schema: z.enum(['REVERSE', 'RETAIN']), group: 'Finance', options: [['REVERSE', 'Given back to the seller'], ['RETAIN', 'Kept by the platform']], description: 'Whether the platform returns its commission when an item is refunded. Business decision.' },
+  'finance.shipping_to_seller': { label: 'Pass delivery charges to sellers', schema: z.boolean(), group: 'Finance', description: 'Sellers ship their own parcels: when on, the delivery charge the customer paid is credited to the seller. Business decision.' },
   'checkout.stock_reservation_minutes': { label: 'Stock hold during checkout (minutes)', schema: z.number().int().min(5).max(120), group: 'Checkout', description: 'How long an unpaid order holds its stock while the customer pays. After that the order is cancelled (the gateway is asked first).' },
   'checkout.cod_enabled': { label: 'Cash on delivery', schema: z.boolean(), public: true, group: 'Checkout', description: 'Whether customers may choose cash on delivery. Business decision. Not offered yet: checkout takes online payments only.' },
   'checkout.free_shipping_threshold_minor': { label: 'Free shipping from (paise)', schema: z.number().int().min(0).max(10_000_000).nullable(), public: true, group: 'Checkout', description: 'Order value (after discounts) from which shipping is free; empty for never. Business decision.' },
@@ -31,7 +36,7 @@ const kindOf = (schema) => {
 export async function listSettings() {
   const stored = new Map((await models.SystemSetting.findAll()).map((s) => [s.key, s]));
   return Object.entries(SETTINGS).map(([key, d]) => ({
-    key, label: d.label, group: d.group, description: d.description, type: kindOf(d.schema), readOnly: Boolean(d.readOnly), public: Boolean(d.public),
+    key, label: d.label, group: d.group, description: d.description, type: d.options ? 'choice' : kindOf(d.schema), options: d.options ?? null, readOnly: Boolean(d.readOnly), public: Boolean(d.public),
     value: stored.get(key)?.value ?? null, updatedAt: stored.get(key)?.updatedAt ?? null,
   }));
 }

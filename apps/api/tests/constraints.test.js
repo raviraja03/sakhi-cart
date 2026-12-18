@@ -81,7 +81,7 @@ describe('database integrity rules', () => {
   it('only allows a settlement to be PAID with an approval and payout reference,', async () => {
     const seller = await makeSeller();
     const base = { settlementNumber: 'ST-1', sellerId: seller.id, periodStart: '2026-01-01', periodEnd: '2026-01-31' };
-    await rejects(models.SellerSettlement.create({ ...base, status: 'PAID', paidAt: new Date() }), /seller_settlements_paid_is_approved/);
+    await rejects(models.SellerSettlement.create({ ...base, status: 'PAID', paidAt: new Date() }), /seller_settlements_(paid_is_approved|decisions)/);
     await rejects(models.SellerSettlement.create({ ...base, settlementNumber: 'ST-2', grossMinor: 1000, commissionMinor: 100, netMinor: 5 }), /seller_settlements_net_consistent/);
   });
 

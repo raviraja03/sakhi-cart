@@ -11,8 +11,10 @@ const PERMISSIONS = {
   shipments: ['manage'],
   payments: ['view', 'reconcile'],
   refunds: ['approve'],
-  commissions: ['view', 'manage'],
-  settlements: ['view', 'approve', 'mark_paid'],
+  // commissions.approve: approve or reject a proposed commission rule (never one you proposed yourself).
+  commissions: ['view', 'manage', 'approve'],
+  // settlements.adjust: record manual credits and debits on a seller's ledger, with a reason.
+  settlements: ['view', 'approve', 'mark_paid', 'adjust'],
   coupons: ['manage'],
   reviews: ['moderate'],
   enquiries: ['manage'],

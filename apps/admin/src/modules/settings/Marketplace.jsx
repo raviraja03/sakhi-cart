@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Checkbox, Field, Input } from '../../components/ui/controls.jsx';
+import { Button, Checkbox, Field, Input, Select } from '../../components/ui/controls.jsx';
 import { Section } from '../../components/ui/data.jsx';
 import { ErrorState, TableSkeleton } from '../../components/ui/feedback.jsx';
 import { useAction, useAdminGet } from '../../hooks/useList.js';
@@ -15,6 +15,18 @@ function Setting({ s }) {
     return <Checkbox label={s.label} description={s.description} checked={Boolean(s.value)} disabled={s.readOnly || save.isPending} onChange={(e) => save.mutate(e.target.checked)} />;
   }
   const changed = String(parse() ?? '') !== String(s.value ?? '');
+  if (s.type === 'choice') {
+    return (
+      <Field label={s.label} hint={`${s.description}${s.updatedAt ? ` Last changed ${formatDateTime(s.updatedAt)}.` : ''}`} error={error}>
+        {(f) => (
+          <Select value={s.value ?? ''} disabled={s.readOnly || save.isPending} onChange={(e) => save.mutate(e.target.value)} {...f}>
+            {s.value === null && <option value="">Not set</option>}
+            {s.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </Select>
+        )}
+      </Field>
+    );
+  }
   return (
     <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
       <Field label={s.label} hint={`${s.description}${s.updatedAt ? ` Last changed ${formatDateTime(s.updatedAt)}.` : ''}`} error={error}>
