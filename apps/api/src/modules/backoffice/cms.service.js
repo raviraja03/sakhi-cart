@@ -85,14 +85,26 @@ export async function setImage(req, kind, id, buffer) {
 
 // ---- Homepage sections ------------------------------------------------------------------------------------------------
 
-const toSection = (s) => ({ id: s.id, key: s.sectionKey, title: s.title, subtitle: s.subtitle, isVisible: s.isVisible, sortOrder: s.sortOrder, config: s.config });
+const toSection = (s) => ({
+  id: s.id, key: s.sectionKey, title: s.title, subtitle: s.subtitle, isVisible: s.isVisible, sortOrder: s.sortOrder,
+  config: PRODUCT_SECTIONS[s.sectionKey] ? { ...PRODUCT_SECTIONS[s.sectionKey], ...s.config } : s.config, configurable: Boolean(PRODUCT_SECTIONS[s.sectionKey]),
+});
 export async function listSections() {
   return (await models.HomepageSection.findAll({ order: [['sortOrder', 'ASC'], ['sectionKey', 'ASC']] })).map(toSection);
 }
+/** Sections that list products from a collection; the CMS chooses the collection and how many products show. */
+export const PRODUCT_SECTIONS = { best_sellers: { collection: 'best-sellers', limit: 12 }, new_arrivals: { collection: 'new-arrivals', limit: 8 }, festive: { collection: 'festive-gifting', limit: 4 } };
+
 export async function updateSection(req, id, input) {
   return sequelize.transaction(async (transaction) => {
     const s = await models.HomepageSection.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
     if (!s) throw ApiError.notFound('Section not found.');
+    if (input.config) {
+      if (!PRODUCT_SECTIONS[s.sectionKey]) throw ApiError.validation({ config: 'This section has no settings to change.' });
+      const collection = await models.Collection.findOne({ where: { slug: input.config.collection, isActive: true }, attributes: ['id'], transaction });
+      if (!collection) throw ApiError.validation({ 'config.collection': 'Choose an active collection.' });
+      input = { ...input, config: { ...PRODUCT_SECTIONS[s.sectionKey], ...s.config, ...input.config } };
+    }
     const before = toSection(s);
     await s.update({ ...input, updatedBy: req.auth.userId }, { transaction });
     await audited(req, 'homepage_section.update', 'homepage_section', id, before, input, transaction);
@@ -278,7 +290,7 @@ export async function publicHomepage() {
     models.HomepageSection.findAll({ where: { isVisible: true }, order: [['sortOrder', 'ASC']] }),
     listBanners(),
   ]);
-  return { sections: sections.map((s) => ({ key: s.sectionKey, title: s.title, subtitle: s.subtitle, config: s.config })), banners: banners.filter((b) => b.live) };
+  return { sections: sections.map((s) => { const { key, title, subtitle, config } = toSection(s); return { key, title, subtitle, config }; }), banners: banners.filter((b) => b.live) };
 }
 
 /** Public view of a page: no workflow fields, and the seller an artisan story is about (only while that seller is active). */

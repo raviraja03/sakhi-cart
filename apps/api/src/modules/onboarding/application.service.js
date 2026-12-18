@@ -7,6 +7,7 @@ import { recordAudit } from '../audit/audit.service.js';
 import { buildApplicationView } from './application.view.js';
 import { inspectUpload } from './fileCheck.js';
 import { MAX_LIVE_DOCUMENTS, MAX_OTHER_DOCUMENTS, completion, isEditableByApplicant } from './rules.js';
+import { notify } from '../notifications/notify.service.js';
 
 const lockedSeller = async (sellerId, transaction) => {
   const seller = await models.Seller.findByPk(sellerId, { transaction, lock: transaction.LOCK.UPDATE });
@@ -177,6 +178,7 @@ export async function submitApplication(req, sellerId) {
       { transaction },
     );
     await recordAudit(req, { action: 'seller_application.submit', entityType: 'seller', entityId: sellerId, before: { verificationStatus: from }, after: { verificationStatus: 'SUBMITTED' } }, { transaction });
+    await notify('seller.application_received', { sellerId }, transaction);
     return null;
   });
   if (missing) {

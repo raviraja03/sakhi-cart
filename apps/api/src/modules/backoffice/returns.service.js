@@ -5,6 +5,7 @@ import { paymentProvider } from '../../integrations/payments/index.js';
 import { sendRefund } from '../checkout/payments.service.js';
 import { addOrderHistory, toRefund, toReturn } from './orders.service.js';
 import { like, page, rows } from './shared.js';
+import { notify } from '../notifications/notify.service.js';
 
 /**
  * Returns and refunds.
@@ -59,6 +60,8 @@ export async function createReturn(req, orderId, { orderItemId, quantity, reason
     );
     await addOrderHistory(orderId, { from: null, to: order.status, note: `Return ${ret.returnNumber} requested: ${quantity} x ${item.titleSnapshot}`, userId: req.auth.userId }, transaction);
     await recordAudit(req, { action: 'return.create', entityType: 'return_request', entityId: ret.id, after: { orderId, orderItemId, quantity, reasonCode } }, { transaction });
+    await notify('return.updated', { returnId: ret.id, status: 'REQUESTED', note: 'We will let you know as soon as it has been reviewed.' }, transaction);
+    await notify('return.requested_for_seller', { returnId: ret.id }, transaction);
     return toReturn(ret);
   });
 }
@@ -106,6 +109,7 @@ export async function returnAction(req, id, action, { note, restock = false } = 
     }
     await addOrderHistory(ret.orderId, { from: null, to: (await models.Order.findByPk(ret.orderId, { transaction })).status, note: `Return ${ret.returnNumber}: ${from.toLowerCase()} → ${step.to.toLowerCase()}${note ? ` (${note})` : ''}`, userId }, transaction);
     await recordAudit(req, { action: `return.${action}`, entityType: 'return_request', entityId: id, before: { status: from }, after: { status: step.to, note, restock } }, { transaction });
+    await notify('return.updated', { returnId: id, status: step.to, note: note ?? '' }, transaction);
     return toReturn(ret);
   });
 }
@@ -175,9 +179,11 @@ export async function settleCompletedRefund(refund, order, transaction, now = ne
     transaction,
   );
   await order.update({ paymentStatus: refunded >= captured ? 'REFUNDED' : 'PARTIALLY_REFUNDED' }, { transaction });
+  await notify('refund.updated', { refundId: refund.id, status: 'COMPLETED' }, transaction);
   const ret = await models.ReturnRequest.findOne({ where: { refundId: refund.id }, transaction });
   if (ret && OPEN_RETURN.includes(ret.status)) {
     await ret.update({ status: 'REFUNDED', closedAt: now }, { transaction });
+    await notify('return.updated', { returnId: ret.id, status: 'REFUNDED', note: 'Your refund is complete.' }, transaction);
     const item = await models.OrderItem.findByPk(ret.orderItemId, { transaction });
     const [{ returned }] = await rows(`SELECT coalesce(sum(quantity), 0)::int AS returned FROM return_requests WHERE order_item_id = :id AND status = 'REFUNDED'`, { id: item.id }, transaction);
     if (returned >= item.quantity) await item.update({ status: 'RETURNED' }, { transaction });
@@ -227,6 +233,7 @@ export async function refundAction(req, id, action, { note, reference } = {}) {
     if (['reject', 'fail'].includes(action)) await models.ReturnRequest.update({ refundId: null }, { where: { refundId: id, status: OPEN_RETURN }, transaction });
     await addOrderHistory(order.id, { from: null, to: order.status, note: `Refund ${step.to.toLowerCase()}${reference ? ` (reference ${reference})` : ''}${note ? `: ${note}` : ''}`, userId }, transaction);
     await recordAudit(req, { action: `refund.${action}`, entityType: 'refund', entityId: id, before: { status: from }, after: { status: step.to, note, reference } }, { transaction });
+    if (['approve', 'reject', 'fail'].includes(action)) await notify('refund.updated', { refundId: id, status: step.to }, transaction);
     return toRefund(refund);
   });
   // Approved (or retried) gateway refunds go to the gateway now; a failed attempt is retried by the payment sweeper.

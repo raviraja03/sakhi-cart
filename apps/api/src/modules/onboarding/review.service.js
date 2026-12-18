@@ -7,6 +7,7 @@ import { revokeAllSessions } from '../auth/sessions.service.js';
 import { buildApplicationView } from './application.view.js';
 import { openDocument } from './application.service.js';
 import { REVIEW_TRANSITIONS, applicationStatus, completion, requiredDocuments } from './rules.js';
+import { notify } from '../notifications/notify.service.js';
 
 const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
@@ -85,6 +86,7 @@ export async function requestInformation(req, id, note) {
     await seller.update({ verificationStatus: rule.to, statusReason: note, reviewedBy: req.auth.userId, reviewedAt: new Date() }, { transaction });
     await recordStatusEvent(req, seller, from, rule.to, note, transaction);
     await recordAudit(req, { action: 'seller_application.request_info', entityType: 'seller', entityId: id, before: { verificationStatus: from }, after: { verificationStatus: rule.to, note } }, { transaction });
+    await notify('seller.information_requested', { sellerId: id, note, key: seller.reviewedAt.toISOString() }, transaction);
   });
   return getApplicationForAdmin(id);
 }
@@ -98,6 +100,7 @@ export async function rejectApplication(req, id, note) {
     await seller.update({ verificationStatus: rule.to, statusReason: note, reviewedBy: req.auth.userId, reviewedAt: new Date() }, { transaction });
     await recordStatusEvent(req, seller, from, rule.to, note, transaction);
     await recordAudit(req, { action: 'seller_application.reject', entityType: 'seller', entityId: id, before: { verificationStatus: from }, after: { verificationStatus: rule.to, reason: note } }, { transaction });
+    await notify('seller.rejected', { sellerId: id, reason: note, key: seller.reviewedAt.toISOString() }, transaction);
   });
   return getApplicationForAdmin(id);
 }
@@ -156,6 +159,7 @@ export async function approveApplication(req, id, note) {
       { action: 'seller_application.approve', entityType: 'seller', entityId: id, before: { verificationStatus: from, status: 'PENDING' }, after: { verificationStatus: 'APPROVED', status: 'ACTIVE', ownerUserId: owner.userId, permissionsEnabled } },
       { transaction },
     );
+    await notify('seller.approved', { sellerId: id }, transaction);
   });
   return { ...(await getApplicationForAdmin(id)), permissionsEnabled };
 }

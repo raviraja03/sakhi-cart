@@ -5,6 +5,7 @@ import { ApiError } from '../../utils/ApiError.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { one, page, rows } from '../backoffice/shared.js';
 import { toPayout } from './settlements.service.js';
+import { notify } from '../notifications/notify.service.js';
 
 /**
  * Payouts: paying an APPROVED settlement into the seller's verified bank account, through the payout provider
@@ -97,6 +98,7 @@ async function completeIn(req, payout, { utr, reconciliationRef = null }, transa
     { replacements: { id: s.id }, transaction },
   );
   await recordAudit(req, { action: 'payout.complete', entityType: 'payout_transaction', entityId: payout.id, after: { settlementId: s.id, utr, amountMinor: Number(payout.amountMinor), reconciliationRef } }, { transaction });
+  await notify('settlement.updated', { settlementId: s.id, status: 'PAID', reference: `Bank reference (UTR): ${utr}.` }, transaction);
 }
 
 /** Starts the payout of an approved (or failed) settlement. */
@@ -125,6 +127,7 @@ export async function failPayout(req, payoutId, { reason }) {
     await payout.update({ status: 'FAILED', failureReason: reason, failedAt: new Date() }, { transaction });
     await s.update({ status: 'FAILED' }, { transaction });
     await recordAudit(req, { action: 'payout.fail', entityType: 'payout_transaction', entityId: payoutId, after: { settlementId: s.id, reason } }, { transaction });
+    await notify('settlement.updated', { settlementId: s.id, status: 'FAILED', key: payoutId }, transaction);
     return payoutById(payoutId, transaction);
   });
 }

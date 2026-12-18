@@ -3,6 +3,7 @@ import { models, sequelize } from '../../db/models/index.js';
 import { mediaUrl } from '../../integrations/mediaStore.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { cancelUnpaidOrder, history, sendRefund } from './payments.service.js';
+import { notify } from '../notifications/notify.service.js';
 
 /**
  * A customer's view of their orders, and cancellation by the customer.
@@ -133,6 +134,18 @@ export async function cancelPaidItems(order, wanted, { actor, reason, userId, re
   }
 
   // Refund: the cancelled lines, or everything not yet refunded when nothing is left (shipping included).
+  const refund = await refundCancelled({ order, items, remaining, actor, by, reason, userId, now }, transaction);
+  // The customer hears what was cancelled and about the refund; the sellers concerned are told not to ship (a seller who
+  // cancelled already knows).
+  const key = [...wanted].sort().join(',');
+  const told = { CUSTOMER: 'Cancelled at your request', SELLER: `The seller could not fulfil it: ${reason}` }[actor] ?? reason;
+  await notify('order.cancelled', { orderId, itemIds: wanted, reason: told, refundMinor: refund?.amountMinor ?? 0, key }, transaction);
+  if (actor !== 'SELLER') await notify('order.cancelled_for_seller', { orderId, itemIds: wanted, reason: actor === 'CUSTOMER' ? `Cancelled by the customer: ${reason}` : reason, key }, transaction);
+  return refund?.id ?? null;
+}
+
+async function refundCancelled({ order, items, remaining, actor, by, reason, userId, now }, transaction) {
+  const orderId = order.id;
   const payment = await models.Payment.findOne({ where: { orderId, status: 'CAPTURED' }, order: [['capturedAt', 'ASC']], transaction, lock: transaction.LOCK.UPDATE });
   if (!payment) return null;
   const [{ committed }] = await select("SELECT coalesce(sum(amount_minor), 0)::int AS committed FROM refunds WHERE payment_id = :id AND status NOT IN ('REJECTED','FAILED')", { id: payment.id }, transaction);
@@ -144,7 +157,7 @@ export async function cancelPaidItems(order, wanted, { actor, reason, userId, re
     requestedBy: userId, decidedAt: now, reason: `Cancelled by ${by}: ${reason}`,
   }, { transaction });
   await history(orderId, { from: null, to: remaining ? order.status : 'CANCELLED', note: `Refund of ₹${(amount / 100).toFixed(2)} started.`, userId }, transaction);
-  return refund.id;
+  return refund;
 }
 
 /** Sends a refund created by cancelPaidItems (after commit). A failed attempt is retried by the payment sweeper. */

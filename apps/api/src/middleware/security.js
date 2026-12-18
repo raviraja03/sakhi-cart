@@ -63,6 +63,9 @@ const MULTIPART_ROUTES = [
   new RegExp(`^/seller/products/${UUID}/media$`),
   new RegExp(`^/admin/(categories|banners|cms/pages)/${UUID}/image$`),
   new RegExp(`^/seller/products/${UUID}/claims/(GI|ODOP|SHG|HANDMADE)/evidence$`),
+  // Support messages with attachments (JSON is accepted on the same routes when there are no files).
+  /^\/me\/support\/tickets$/,
+  new RegExp(`^/(me|admin)/support/tickets/${UUID}/messages$`),
 ];
 
 /** State-changing requests with a body must be JSON (TRD 12: content-type validation). */

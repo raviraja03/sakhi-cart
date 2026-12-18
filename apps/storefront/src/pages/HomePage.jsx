@@ -48,7 +48,7 @@ export default function HomePage() {
       <StructuredData data={siteStructuredData()} />
       {order.map((key) => {
         const Section = SECTIONS[key];
-        return key === 'hero' ? <Section key={key} banner={heroBanner} /> : <Section key={key} />;
+        return key === 'hero' ? <Section key={key} banner={heroBanner} /> : <Section key={key} config={cms.data?.config?.[key]} />;
       })}
     </>
   );

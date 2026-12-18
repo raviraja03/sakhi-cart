@@ -14,6 +14,7 @@ import { ordersRouter } from './orders.routes.js';
 import { getDashboard } from './dashboard.service.js';
 import { sellerPerformance } from './sellers.service.js';
 import { idParams, z } from './shared.js';
+import { adminNotificationsRouter } from '../notifications/notifications.routes.js';
 
 /**
  * Admin panel modules (dashboard, customers, orders, finance, content, enquiries, support, reports, settings).
@@ -34,6 +35,7 @@ backofficeRouter.use(serviceRouter);
 backofficeRouter.use(reportsRouter);
 backofficeRouter.use(settingsRouter);
 backofficeRouter.use(couponsRouter);
+backofficeRouter.use(adminNotificationsRouter);
 
 backofficeRouter.get('/admin/sellers/:id/performance', requirePermission('sellers.view'), validate({
   params: idParams, query: z.object({ days: z.coerce.number().int().refine((d) => [30, 90, 365].includes(d), 'Use 30, 90 or 365.').default(90) }).strict(),

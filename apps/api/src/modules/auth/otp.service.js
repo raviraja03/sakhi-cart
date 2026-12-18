@@ -1,9 +1,9 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { Op } from 'sequelize';
 import { env } from '../../config/env.js';
-import { deliverOtp } from '../../integrations/notifier.js';
 import { models, sequelize } from '../../db/models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { sendOtp } from '../notifications/notify.service.js';
 import { OTP_POLICY } from './policy.js';
 
 const hmac = (purpose, destination, code) =>
@@ -52,7 +52,7 @@ export async function issueOtp({ purpose, destination, ip, deliver }) {
   });
   if (deliver) {
     try {
-      await deliverOtp({ channel: row.channel, destination: destination.value, code, purpose });
+      await sendOtp({ channel: row.channel, destination: destination.value, code, purpose, minutes: Math.round(OTP_POLICY.ttlSeconds / 60) });
     } catch (error) {
       await row.destroy(); // an undelivered code must not count against the user's quota
       throw error;

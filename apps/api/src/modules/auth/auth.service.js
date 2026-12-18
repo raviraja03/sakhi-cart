@@ -9,6 +9,7 @@ import { issueOtp, verifyOtp } from './otp.service.js';
 import { assertPassword, hashPassword, verifyPassword } from './passwords.js';
 import { checkAudience, loadPrincipal, toPrincipalSummary } from './principal.js';
 import { createSession } from './sessions.service.js';
+import { notify } from '../notifications/notify.service.js';
 
 const GENERIC_CREDENTIALS = () => new ApiError(401, 'INVALID_CREDENTIALS', 'The details you entered are not correct.');
 
@@ -92,7 +93,8 @@ export async function verifyOtpAndSignIn({ purpose, destination, code, audience 
   const user = await findUserByIdentifier(destination);
   if (!user) throw ApiError.unprocessable('That code is invalid or has expired.');
 
-  if (purpose === 'REGISTER') {
+  const activated = purpose === 'REGISTER';
+  if (activated) {
     if (user.status !== 'PENDING') throw ApiError.unprocessable('That code is invalid or has expired.');
     await user.update({ status: 'ACTIVE' });
   }
@@ -100,6 +102,8 @@ export async function verifyOtpAndSignIn({ purpose, destination, code, audience 
   if (!user[verifiedAtField]) await user.update({ [verifiedAtField]: new Date() });
 
   const principal = await loadPrincipal(user.id);
+  // A customer's welcome message. Sellers hear about their application instead.
+  if (activated && principal.roles.includes('CUSTOMER')) await notify('account.registered', { userId: user.id });
   const eligibility = checkAudience(principal, audience);
   if (!eligibility.ok) {
     throw eligibilityError(eligibility.reason);

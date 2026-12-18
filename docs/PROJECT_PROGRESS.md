@@ -29,9 +29,32 @@ Later phases are proposals and will be confirmed one at a time.
 | 5 | Customer commerce: server-priced checkout (GST-inclusive), coupons, idempotent order placement with stock holds, Razorpay (test mode) with signature-verified payments and signed webhooks, retries, expiry, reconciliation, gateway refunds, customer order details and cancellation. [CHECKOUT_PAYMENTS.md](CHECKOUT_PAYMENTS.md). (Requested as "Milestone 2, Phase 6".) | Complete, pending review. Not run against real Razorpay test keys; no COD, invoices or courier integration |
 | 6 | Seller dashboard: home figures and 30-day sales chart, orders (confirm, ready to ship, dispatch with courier and tracking, delivery updates, cancel with automatic refund), returns, earnings and payouts from the finance ledger, reports with CSV, store pictures; seller isolation tested. [SELLER_DASHBOARD.md](SELLER_DASHBOARD.md). (Requested as "Milestone 2, Phase 7".) | Complete, pending review. No courier integration or notifications; storefront tests not run (machine) |
 | 7 | Marketplace finance: commission rules (global, category, seller) with effective dates, versions and second-person approval; an append-only seller ledger (sales, delivery charges, proportional and partial refunds, adjustments with reason and actor, reversals); settlements by period with approval, rejection and cancellation; payouts through a controlled manual workflow with idempotency and duplicate prevention; bank-statement reconciliation and payout exceptions; finance reports; seller statements, payout history and commissions. Database triggers keep financial history immutable. [FINANCE.md](FINANCE.md). (Requested as "Milestone 2, Phase 8".) | Complete, pending review. Rates, cycle, returns window, minimum payout, coupon funding, refund commission and delivery charges are configurable proposals awaiting business approval; no payout provider approved |
-| 8 | Notifications; payout provider | Gateway refunds done in 5; payouts are a manual workflow (7); notifications not started |
+| 8 | Content and customer communication: notifications for account, sign-in codes, seller application and decisions, product decisions, orders, payments, shipping, cancellations, returns, refunds and settlements through configurable e-mail (SMTP), SMS (MSG91) and WhatsApp (Meta) adapters plus an in-app inbox; a transactional outbox with a retrying background sender and a delivery log; consent rules and history; versioned message wording with second-person approval; customer support tickets with order links and attachments; enquiry quotations and follow-up reminders; brand stories, configurable homepage product sections, and CMS-driven About, FAQ and policies on the storefront. [COMMUNICATIONS.md](COMMUNICATIONS.md). (Requested as "Milestone 2, Phase 9".) | Complete, pending review. No provider account connected (production sends nothing until one is configured); DLT and WhatsApp templates not registered; English wording only |
+| 9 | Payout provider | Not started: payouts are a manual workflow (7) |
 
 See [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) and [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+
+## Milestone 2, content and communication summary
+
+**Built**:
+- Migration 0017 and seeder 010 (23 events, built-in wording for every channel).
+- The notification module: outbox, resolvers, consent, worker, admin and inbox APIs.
+- Messaging adapters for SMTP, MSG91 and the WhatsApp Cloud API, plus a development outbox.
+- Notification calls in onboarding, moderation, checkout and payments, seller fulfilment, admin orders and returns, settlements and payouts, support and enquiries.
+- Customer support API with private attachments; quotations and the reminder job; brand stories and section settings.
+- OpenAPI entries and `.env.example` settings.
+- Admin: Notifications area (overview, events and channels, wording with approval, delivery log), quotation panel and filter, ticket attachments, brand stories tab, section settings, customer communication choices.
+- Storefront: Help and support pages, notifications page, message choices on the profile, help link on orders, seller dashboard messages, live About / FAQ / policies / brand stories, configurable product sections.
+- The test helper now resets data with DELETE instead of TRUNCATE: about 55 ms instead of 7 seconds per test on Windows.
+
+**Verified (18 December 2026)**:
+- Full API suite: 327 of 327 against PostgreSQL. New tests cover the outbox, consent, retries, approval, one-time codes, provider request formats, support attachments, quotations and CMS additions.
+- Admin: 46 of 46. Storefront: 490 of 490.
+- Lint is clean in all three apps (one older warning in the storefront), and the admin and storefront builds succeed.
+
+**Not verified**:
+- No real SMTP, MSG91 or Meta account was used: the adapters are tested against simulated providers only.
+- The screens were not clicked through in a browser against a running API.
 
 ## Milestone 2, admin panel summary
 
@@ -308,7 +331,7 @@ browser (last 5) and "Clear demo data" removes it, including the typed address.
 | 13 | Contact details (email, phone, hours, address) are sample values. Real details are needed before launch. | Client |
 | 14 | Policies, FAQ answers, seller agreement topics and grievance contact need the client's decisions and legal review. Each draft lists what is undecided. | Client / legal |
 | 15 | Seller profile and cover images: sellers can now upload their own (seller dashboard, live API). Until they do, profile pictures are labelled initials placeholders and covers are illustrative craft photos; the demo build always shows these. | Sellers / client |
-| 16 | Corporate enquiry and contact forms now post to the API (rate-limited, consent required) when the storefront runs against it, and staff handle them in the admin panel. The seller-interest and newsletter forms still send nothing. No e-mail delivery or CAPTCHA yet. | Milestone 2 |
+| 16 | Corporate enquiry and contact forms now post to the API (rate-limited, consent required) when the storefront runs against it, and staff handle them in the admin panel. The seller-interest and newsletter forms still send nothing. E-mail, SMS and WhatsApp delivery is built but needs a provider account, DLT and WhatsApp template registration, and approved wording (COMMUNICATIONS.md). No CAPTCHA yet. | Client / Milestone 2 |
 | 17 | Not deployed. The Nginx config, scripts and guide were tested locally on real nginx, but never on a VPS with a real domain and certificate. A domain, server and SSH access are needed. | Client |
 | 18 | Addressed for the live storefront: the API renders each public page's title, description, image and structured data for crawlers and link previews (STOREFRONT_INTEGRATION.md). Not yet checked with real WhatsApp / Facebook previews on a deployed domain. | Deployment |
 | 19 | No automated accessibility audit (axe, Lighthouse), no Safari or Firefox pass, no real-device pass. Keyboard and screen-reader semantics were checked in Edge and in tests only. | Next phase |

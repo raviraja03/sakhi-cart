@@ -3,7 +3,7 @@ import { models, sequelize } from '../../db/models/index.js';
 import { mediaUrl } from '../../integrations/mediaStore.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { recordAudit } from '../audit/audit.service.js';
-import { addOrderHistory, FINAL, rollUp, updateShipment as staffUpdateShipment } from '../backoffice/orders.service.js';
+import { addOrderHistory, FINAL, notifyShipment, rollUp, updateShipment as staffUpdateShipment } from '../backoffice/orders.service.js';
 import { like, one, page, rows } from '../backoffice/shared.js';
 import { cancelPaidItems, sendRefundLater } from '../checkout/orders.service.js';
 
@@ -217,6 +217,7 @@ export async function dispatchOrder(req, sellerId, id, { carrier, trackingNumber
       if (sellerOrder.status === 'ACCEPTED') await sellerOrder.update({ packedAt: now }, { transaction });
       await rollUp(order, userId, transaction);
       await recordAudit(req, { action: 'seller_order.dispatch', entityType: 'shipment', entityId: shipment.id, after: { sellerOrderId: id, carrier, trackingNumber, trackingUrl } }, { transaction });
+      await notifyShipment(shipment.id, 'PENDING', 'PICKED_UP', transaction);
     });
   } catch (error) {
     if (error instanceof UniqueConstraintError) throw ApiError.validation({ trackingNumber: 'This tracking number is already used for another parcel with this courier.' });

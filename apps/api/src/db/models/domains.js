@@ -8,7 +8,7 @@ export const DOMAINS = {
   orders: ['orders', 'order_addresses', 'seller_orders', 'order_items', 'order_status_history', 'return_requests', 'shipments', 'shipment_items', 'shipment_events'],
   payments: ['payments', 'payment_events', 'refunds', 'webhook_events', 'idempotency_keys'],
   finance: ['commission_rules', 'commission_entries', 'seller_settlements', 'settlement_items', 'payout_transactions'],
-  engagement: ['product_reviews', 'enquiries', 'enquiry_notes', 'support_tickets', 'support_messages'],
+  engagement: ['product_reviews', 'enquiries', 'enquiry_notes', 'support_tickets', 'support_messages', 'support_attachments', 'enquiry_quotations'],
   content: ['cms_pages', 'homepage_sections', 'banners', 'faqs', 'policy_versions'],
-  platform: ['notification_templates', 'notifications', 'audit_logs', 'system_settings'],
+  platform: ['notification_events', 'notification_templates', 'notifications', 'notification_attempts', 'communication_consents', 'consent_events', 'audit_logs', 'system_settings'],
 };

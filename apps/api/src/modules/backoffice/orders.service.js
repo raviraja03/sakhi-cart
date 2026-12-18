@@ -4,6 +4,7 @@ import { ApiError } from '../../utils/ApiError.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { releaseReservation } from '../catalogue/inventory.service.js';
 import { like, one, page, rows } from './shared.js';
+import { notify } from '../notifications/notify.service.js';
 
 /**
  * Order operations for staff. Checkout (the commerce phase) creates orders; this module views and runs them:
@@ -156,6 +157,8 @@ export async function cancelOrder(req, id, { reason }) {
     }
     await addOrderHistory(id, { from, to: 'CANCELLED', note: reason, userId }, transaction);
     await recordAudit(req, { action: 'order.cancel', entityType: 'order', entityId: id, before: { status: from }, after: { status: 'CANCELLED', reason, refundRequestedMinor: refund?.amountMinor ?? 0 } }, { transaction });
+    await notify('order.cancelled', { orderId: id, reason, refundMinor: refund?.amountMinor ?? 0, key: 'staff' }, transaction);
+    await notify('order.cancelled_for_seller', { orderId: id, reason: `Cancelled by Sakhi Cart: ${reason}`, key: 'staff' }, transaction);
     return { id, status: 'CANCELLED', refundRequestedMinor: refund?.amountMinor ?? 0 };
   });
 }
@@ -223,6 +226,14 @@ export async function createShipment(req, orderId, sellerOrderId, input) {
   });
 }
 
+/** Tells the customer when a parcel leaves the seller, and about delivery milestones (each once per shipment). */
+export async function notifyShipment(shipmentId, from, to, transaction) {
+  if (from === to) return;
+  const handedOver = ['PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED'];
+  if (handedOver.includes(to) && !handedOver.includes(from)) await notify('shipment.dispatched', { shipmentId }, transaction);
+  if (['OUT_FOR_DELIVERY', 'DELIVERED', 'DELIVERY_FAILED', 'RTO_INITIATED', 'RTO_DELIVERED'].includes(to)) await notify('shipment.delivery_update', { shipmentId, status: to }, transaction);
+}
+
 /** Records a shipment status change (manual until a courier integration exists). Delivery and dispatch roll up to the order. */
 export async function updateShipment(req, shipmentId, { status, description, location, carrier, trackingNumber, trackingUrl }) {
   const userId = req.auth.userId;
@@ -245,6 +256,7 @@ export async function updateShipment(req, shipmentId, { status, description, loc
     const order = await models.Order.findByPk(shipment.orderId, { transaction, lock: transaction.LOCK.UPDATE });
     await rollUp(order, userId, transaction);
     await recordAudit(req, { action: 'shipment.update', entityType: 'shipment', entityId: shipmentId, before: { status: from }, after: { status, trackingNumber } }, { transaction });
+    await notifyShipment(shipmentId, from, status, transaction);
     return { id: shipmentId, status, orderStatus: order.status };
   });
 }

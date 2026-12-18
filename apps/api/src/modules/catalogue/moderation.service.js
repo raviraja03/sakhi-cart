@@ -5,6 +5,7 @@ import { toLimitOffset } from '../../utils/pagination.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { MODERATOR_TRANSITIONS, PUBLIC_STATUSES } from './rules.js';
 import { PRODUCT_INCLUDES, addHistory, changeStatus, loadCategoryRefs, productView, rows } from './shared.js';
+import { notify } from '../notifications/notify.service.js';
 
 /**
  * Product moderation (platform staff). Approval is always an explicit decision by a person with products.approve;
@@ -88,6 +89,7 @@ export async function approveProduct(req, id, { note, publish }) {
       extra: { approvedAt: now, approvedBy: userId, reviewedAt: now, reviewedBy: userId, moderationNote: null, ...(goLive && !product.publishedAt && { publishedAt: now }) },
     });
     await recordAudit(req, { action: 'product.approve', entityType: 'product', entityId: id, before: { status: 'PENDING_REVIEW' }, after: { status: product.status, note } }, { transaction });
+    await notify('product.approved', { productId: id, key: now.toISOString() }, transaction);
   });
   return getProduct(id);
 }
@@ -105,6 +107,7 @@ export async function rejectProduct(req, id, { reason }) {
       extra: { moderationNote: reason, reviewedAt: now, reviewedBy: userId, isFeatured: false, featuredAt: null },
     });
     await recordAudit(req, { action: before === 'PENDING_REVIEW' ? 'product.reject' : 'product.takedown', entityType: 'product', entityId: id, before: { status: before }, after: { status: 'REJECTED', reason } }, { transaction });
+    await notify('product.rejected', { productId: id, reason, key: now.toISOString() }, transaction);
   });
   return getProduct(id);
 }

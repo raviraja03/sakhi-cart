@@ -34,14 +34,15 @@ The menu shows a module only if the user holds one of its permissions. The API c
 |---|---|---|---|
 | Dashboard | `/` | any admin | Sales, orders, customers, active sellers, pending applications, active products, pending product approvals, returns and cancellations, revenue trend (7/30/90/365 days, Asia/Kolkata days), recent activity. Each section appears only with the matching permission (sales need `reports.view`). |
 | Orders | `/orders` | `orders.view`, `orders.manage`, `orders.cancel`, `shipments.manage`, `refunds.approve` | Search and filter by status, payment status, seller and date. Order detail with items, payments, shipments and timeline. Cancel with a reason. Shipment status updates roll up to the seller order and the order. Returns (request, approve, reject, receive, close). Refund workflow: request, approve or reject, mark completed or failed. |
-| Customers | `/customers` | `customers.view`, `customers.manage` | Search, profile, orders, addresses, tickets. Suspend or reactivate. Opening a profile is written to the audit log. |
+| Customers | `/customers` | `customers.view`, `customers.manage` | Search, profile, orders, addresses, tickets, e-mail / SMS / WhatsApp choices and their history. Suspend or reactivate. Opening a profile is written to the audit log. |
 | Sellers | `/sellers` | `sellers.*` | Applications and verification (Phase 3 of the onboarding work), seller profile, suspend or reactivate, performance (sales, orders, cancellations, returns over 30/90/365 days). |
 | Products | `/products` | `products.*` | Moderation queue, approve or reject with a reason, edit fields, feature, verify or reject GI / ODOP / SHG / Handmade claims (`products.verify_claims`). |
 | Categories | `/categories` | `categories.manage` | Two-level tree, slugs, visibility, sort order, category images (re-encoded to WebP). |
 | Finance | `/finance` | `payments.view`, `payments.reconcile`, `commissions.*`, `settlements.*` | Overview, transactions, commission rules (propose, approve, version, end), the seller ledger and adjustments, settlements (generate, approve, reject, cancel, statement), payouts (start, confirm with UTR, fail, bank-statement reconciliation), reconciliation. See [FINANCE.md](FINANCE.md). |
-| Content | `/cms` | `cms.manage`, `collections.manage` | Banners (with images and schedule), homepage sections (order and visibility), featured collections, About and artisan stories, FAQs, policies. Text is plain text only (no HTML). |
-| Corporate enquiries | `/enquiries` | `enquiries.manage` | List and filter, assign, status, internal notes, follow-up date, last contacted. |
-| Support | `/support` | `support.handle` | Tickets, replies and internal notes, assignment, priority and status, first response time. |
+| Content | `/cms` | `cms.manage`, `collections.manage` | Banners (with images and schedule), homepage sections (order, visibility, and the collection and size of the product sections), featured collections, About and other pages, artisan stories, brand stories, journal, FAQs, policies. Text is plain text only (no HTML). |
+| Corporate enquiries | `/enquiries` | `enquiries.manage` | List and filter (including by quotation status), assign, status, internal notes, follow-up date with a reminder to the owner, last contacted, quotations (draft, sent, accepted, declined, withdrawn, expired). See [COMMUNICATIONS.md](COMMUNICATIONS.md). |
+| Support | `/support` | `support.handle` | Tickets, replies and internal notes with up to three attachments, assignment, priority and status, first response time. Replies are sent to the customer. |
+| Notifications | `/notifications` | `notifications.view`, `notifications.manage`, `notifications.approve` | Overview (sent, failed, skipped, queue, providers), events and channels, message wording with versions and second-person approval, delivery log with attempts, retry and cancel. See [COMMUNICATIONS.md](COMMUNICATIONS.md). |
 | Reports | `/reports` | `reports.view`, `reports.export` | Sales, products, sellers, orders and reconciliation, by period. CSV and XLSX export (`reports.export`). Every export is audited. |
 | Settings | `/settings` | `users.manage`, `roles.manage`, `settings.manage`, `audit.view` | Admin users and their roles, role permissions (super admin only), marketplace settings, audit log. |
 
@@ -91,7 +92,8 @@ See [DEPLOYMENT.md](DEPLOYMENT.md), section 15: `deploy/nginx/sakhicart-admin.co
   orders and on the tests' orders.
 - **No payment gateway.** Refunds and payouts are recorded manually with the bank or gateway reference. Nothing is sent to
   a provider.
-- **No e-mail or SMS provider.** Assignment, reply and status changes do not notify anyone yet.
+- **No e-mail, SMS or WhatsApp provider connected.** Notifications are built ([COMMUNICATIONS.md](COMMUNICATIONS.md)), but production sends nothing
+  until a provider is chosen and configured on the server, and the wording is approved.
 - **Business decisions:** commission rates and the finance terms listed in [FINANCE.md](FINANCE.md), cash on delivery and
   free-shipping threshold.
 - **Uploaded images** are not scanned for malware. Admin MFA enrolment is not built: MFA is enforced only when configured.

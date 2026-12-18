@@ -47,9 +47,9 @@ const schema = z.object({
   OTP_HMAC_SECRET: z.string().min(32, 'must be at least 32 characters').optional(),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
   BCRYPT_COST: z.coerce.number().int().min(4).max(15).default(12),
-  // 'log' hands one-time codes to the log/outbox (development and test ONLY). 'disabled' refuses to send.
-  // Real SMS / e-mail providers are not selected yet (TRD 18), so production defaults to 'disabled'.
-  OTP_DELIVERY: z.enum(['log', 'disabled']).optional(),
+  // One-time codes go through the e-mail and SMS providers below ('channels'; 'log' is the older name for the same thing).
+  // 'disabled' refuses to send any code (sign-in by code and sign-up then answer 503).
+  OTP_DELIVERY: z.enum(['channels', 'log', 'disabled']).optional(),
   // Set to true once MFA enrolment exists. Until then admin routes cannot be gated on it.
   ADMIN_MFA_REQUIRED: bool.default(false),
 
@@ -77,6 +77,35 @@ const schema = z.object({
   RAZORPAY_API_BASE: z.string().url().default('https://api.razorpay.com/v1'),
   PAYMENT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(10_000),
 
+  // Customer communication (src/integrations/messaging). One provider per channel:
+  //   log       development and test ONLY: messages go to an in-memory outbox (tests read it) and the log. Refused in production.
+  //   disabled  nothing is sent; messages for the channel are logged as SKIPPED (CHANNEL_NOT_CONFIGURED).
+  //   smtp | msg91 | meta   the real providers. Their credentials live here, on the server, and are never sent to a browser.
+  // Production defaults to disabled for every channel until the business approves a provider and its credentials are set.
+  NOTIFY_EMAIL_PROVIDER: z.enum(['log', 'smtp', 'disabled']).optional(),
+  NOTIFY_SMS_PROVIDER: z.enum(['log', 'msg91', 'disabled']).optional(),
+  NOTIFY_WHATSAPP_PROVIDER: z.enum(['log', 'meta', 'disabled']).optional(),
+  NOTIFY_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(10_000),
+  // Turn the background sender off (for example on a second API instance used only for reports). Default on.
+  NOTIFY_WORKER: bool.default(true),
+  EMAIL_FROM: z.string().min(3).optional(), // "Sakhi Cart <no-reply@example.com>"
+  EMAIL_REPLY_TO: z.string().email().optional(),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_SECURE: bool.default(false), // true for port 465 (TLS from the start); 587 upgrades with STARTTLS
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  // MSG91 (India, DLT-registered templates). Each SMS template's "provider template id" is its MSG91 template id.
+  MSG91_AUTH_KEY: z.string().min(8).optional(),
+  MSG91_SENDER_ID: z.string().regex(/^[A-Z]{6}$/, 'must be the 6-letter DLT sender id').optional(),
+  MSG91_API_BASE: z.string().url().default('https://control.msg91.com/api/v5'),
+  // WhatsApp Business (Meta Cloud API). Each WhatsApp template's "provider template id" is its approved template name.
+  WHATSAPP_ACCESS_TOKEN: z.string().min(16).optional(),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().regex(/^\d{6,20}$/, 'must be the numeric phone number id').optional(),
+  WHATSAPP_API_BASE: z.string().url().default('https://graph.facebook.com/v21.0'),
+  // Where staff open the admin panel (links in staff e-mails). Optional.
+  ADMIN_SITE_URL: z.string().url().optional(),
+
   // Seeding (development and test only)
   SEED_ADMIN_EMAIL: z.string().email().default('admin@sakhicart.example'),
   SEED_ADMIN_PASSWORD: z.string().min(12).optional(),
@@ -101,6 +130,9 @@ export function parseEnv(source = process.env) {
     if (!env.OTP_HMAC_SECRET) missing.push('OTP_HMAC_SECRET');
     if (!env.DATA_ENCRYPTION_KEY) missing.push('DATA_ENCRYPTION_KEY');
     if (env.OTP_DELIVERY === 'log') throw new Error('OTP_DELIVERY=log is for development only and would expose one-time codes in logs.');
+    for (const key of ['NOTIFY_EMAIL_PROVIDER', 'NOTIFY_SMS_PROVIDER', 'NOTIFY_WHATSAPP_PROVIDER']) {
+      if (env[key] === 'log') throw new Error(`${key}=log is for development only: messages would not be delivered and would appear in logs.`);
+    }
     if (env.CORS_ORIGINS.split(',').some((o) => o.trim() === '*')) {
       throw new Error('CORS_ORIGINS must list explicit origins in production; "*" is not allowed.');
     }
@@ -114,7 +146,17 @@ export function parseEnv(source = process.env) {
   const razorpayParts = [env.RAZORPAY_KEY_ID, env.RAZORPAY_KEY_SECRET, env.RAZORPAY_WEBHOOK_SECRET].filter(Boolean).length;
   if (razorpayParts > 0 && razorpayParts < 3) throw new Error('Set all of RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET, or none of them.');
 
+  // A chosen provider must be fully configured: a half-configured channel is refused rather than half-working.
+  const need = (provider, keys) => {
+    const missing = keys.filter((k) => !env[k]);
+    if (missing.length) throw new Error(`${provider} is selected but ${missing.join(', ')} ${missing.length > 1 ? 'are' : 'is'} not set.`);
+  };
+  if (env.NOTIFY_EMAIL_PROVIDER === 'smtp') need('NOTIFY_EMAIL_PROVIDER=smtp', ['SMTP_HOST', 'EMAIL_FROM']);
+  if (env.NOTIFY_SMS_PROVIDER === 'msg91') need('NOTIFY_SMS_PROVIDER=msg91', ['MSG91_AUTH_KEY', 'MSG91_SENDER_ID']);
+  if (env.NOTIFY_WHATSAPP_PROVIDER === 'meta') need('NOTIFY_WHATSAPP_PROVIDER=meta', ['WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID']);
+
   const isProduction = env.NODE_ENV === 'production';
+  const devDefault = isProduction ? 'disabled' : 'log';
   return {
     nodeEnv: env.NODE_ENV,
     isProduction,
@@ -149,7 +191,7 @@ export function parseEnv(source = process.env) {
       otpSecret: env.OTP_HMAC_SECRET ?? randomBytes(48).toString('base64url'),
       accessTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
       bcryptCost: env.BCRYPT_COST,
-      otpDelivery: env.OTP_DELIVERY ?? (isProduction ? 'disabled' : 'log'),
+      otpDelivery: env.OTP_DELIVERY === 'disabled' ? 'disabled' : 'channels',
       adminMfaRequired: env.ADMIN_MFA_REQUIRED,
     },
     security: { dataKey: env.DATA_ENCRYPTION_KEY ? Buffer.from(env.DATA_ENCRYPTION_KEY, 'base64') : randomBytes(32) },
@@ -159,6 +201,20 @@ export function parseEnv(source = process.env) {
     payments: {
       razorpay: env.RAZORPAY_KEY_ID ? { keyId: env.RAZORPAY_KEY_ID, keySecret: env.RAZORPAY_KEY_SECRET, webhookSecret: env.RAZORPAY_WEBHOOK_SECRET, apiBase: env.RAZORPAY_API_BASE.replace(/\/+$/, ''), live: env.RAZORPAY_KEY_ID.startsWith('rzp_live_') } : null,
       timeoutMs: env.PAYMENT_TIMEOUT_MS,
+    },
+    messaging: {
+      email: env.NOTIFY_EMAIL_PROVIDER ?? devDefault,
+      sms: env.NOTIFY_SMS_PROVIDER ?? devDefault,
+      whatsapp: env.NOTIFY_WHATSAPP_PROVIDER ?? devDefault,
+      timeoutMs: env.NOTIFY_TIMEOUT_MS,
+      worker: env.NOTIFY_WORKER,
+      from: env.EMAIL_FROM ?? 'Sakhi Cart <no-reply@sakhicart.example>',
+      replyTo: env.EMAIL_REPLY_TO ?? null,
+      smtp: env.SMTP_HOST ? { host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_SECURE, user: env.SMTP_USER ?? null, password: env.SMTP_PASSWORD ?? null } : null,
+      msg91: env.MSG91_AUTH_KEY ? { authKey: env.MSG91_AUTH_KEY, senderId: env.MSG91_SENDER_ID, apiBase: env.MSG91_API_BASE.replace(/\/+$/, '') } : null,
+      meta: env.WHATSAPP_ACCESS_TOKEN ? { token: env.WHATSAPP_ACCESS_TOKEN, phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID, apiBase: env.WHATSAPP_API_BASE.replace(/\/+$/, '') } : null,
+      siteUrl: (env.PUBLIC_SITE_URL ?? (isProduction ? '' : 'http://localhost:5173')).replace(/\/+$/, ''),
+      adminUrl: (env.ADMIN_SITE_URL ?? (isProduction ? '' : 'http://localhost:5175')).replace(/\/+$/, ''),
     },
     seed: { adminEmail: env.SEED_ADMIN_EMAIL, adminPassword: env.SEED_ADMIN_PASSWORD },
   };

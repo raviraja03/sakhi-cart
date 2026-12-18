@@ -5,6 +5,7 @@ import { paymentProvider, PaymentProviderError } from '../../integrations/paymen
 import { ApiError } from '../../utils/ApiError.js';
 import { settleCompletedRefund } from '../backoffice/returns.service.js';
 import { commitReservation, releaseReservation, reserveStock } from '../catalogue/inventory.service.js';
+import { notify } from '../notifications/notify.service.js';
 
 /**
  * Payments, refunds and webhooks.
@@ -85,6 +86,7 @@ async function confirmPaidOrder(order, payment, transaction) {
     const r = await automaticRefund({ payment, orderId: order.id, amountMinor: payment.amountMinor, reason: 'Sold out while the payment was completing: full refund' }, transaction);
     refunds.push(r.id);
     await history(order.id, { from, to: 'CANCELLED', note: 'Paid, but the items sold out while the payment was completing. A full refund was started.' }, transaction);
+    await notify('order.cancelled', { orderId: order.id, reason: 'Sold out while your payment was completing', refundMinor: payment.amountMinor, key: 'sold-out' }, transaction);
     return refunds;
   }
   for (const item of lost) {
@@ -100,6 +102,13 @@ async function confirmPaidOrder(order, payment, transaction) {
   }
   await order.update({ status: 'CONFIRMED', paymentStatus: 'PAID', placedAt: now, paymentDueAt: null }, { transaction });
   await history(order.id, { from, to: 'CONFIRMED', note: `Payment of ${rupees(payment.amountMinor)} received.` }, transaction);
+  // The customer's confirmation and receipt, each seller's new-order alert, and the items that sold out meanwhile.
+  await notify('payment.confirmed', { paymentId: payment.id }, transaction);
+  await notify('order.confirmed', { orderId: order.id }, transaction);
+  await notify('order.new_for_seller', { orderId: order.id }, transaction);
+  if (lost.length) {
+    await notify('order.cancelled', { orderId: order.id, itemIds: lost.map((i) => i.id), reason: 'Sold out while your payment was completing', refundMinor: lost.reduce((n, i) => n + i.lineTotalMinor, 0), key: 'sold-out' }, transaction);
+  }
   return refunds;
 }
 
@@ -216,6 +225,7 @@ export async function finishRefund(refundId, { status, providerRefundId = null, 
     } else if (status === 'FAILED') {
       await refund.update({ status: 'FAILED', failureReason: error ?? 'The gateway could not process the refund.', providerRefundId: providerRefundId ?? refund.providerRefundId }, { transaction });
       await history(order.id, { from: null, to: order.status, note: `Refund of ${rupees(refund.amountMinor)} failed at the gateway. The finance team will follow up.` }, transaction);
+      await notify('refund.updated', { refundId, status: 'FAILED' }, transaction);
     } else if (refund.status !== 'PROCESSING' || providerRefundId) {
       await refund.update({ status: 'PROCESSING', providerRefundId: providerRefundId ?? refund.providerRefundId }, { transaction });
     }

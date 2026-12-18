@@ -2,6 +2,7 @@ import pg from 'pg';
 import { buildConnectionUrl, sequelize } from '../../src/db/sequelize.js';
 import { createMigrator, createSeeder, withMigrationLock } from '../../database/migrator.js';
 import { env } from '../../src/config/env.js';
+import { seedNotificationCatalog } from '../../database/seeders/010_communication.js';
 
 const REFERENCE_TABLES = ['roles', 'permissions', 'role_permissions', 'categories', 'regions', 'crafts', 'system_settings'];
 
@@ -51,7 +52,46 @@ export async function clearTransactionalData() {
   const [rows] = await sequelize.query(
     `SELECT c.relname AS name FROM pg_class c WHERE c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace`,
   );
-  const tables = rows.map((r) => r.name).filter((n) => !REFERENCE_TABLES.includes(n) && !n.startsWith('schema_'));
+  const kept = [...REFERENCE_TABLES, ...USER_LINKED_REFERENCE];
+  const tables = rows.map((r) => r.name).filter((n) => !kept.includes(n) && !n.startsWith('schema_'));
+  if (await isSuperuser()) await deleteRows(tables);
+  else await truncateTables(tables.concat(USER_LINKED_REFERENCE));
+  // Notification events and templates point at the users just removed: load the built-in catalogue again, so wording a
+  // test changed never leaks into the next one.
+  await sequelize.transaction((transaction) => seedNotificationCatalog({ transaction }));
+}
+const USER_LINKED_REFERENCE = ['system_settings', 'homepage_sections'];
+
+let superuser;
+const isSuperuser = async () =>
+  (superuser ??= (await sequelize.query('SELECT rolsuper FROM pg_roles WHERE rolname = current_user', { plain: true }))?.rolsuper === true);
+
+/**
+ * DELETE with foreign-key checks and triggers switched off for this transaction only (session_replication_role needs a
+ * superuser, which the local and CI test databases have). On Windows a TRUNCATE of ~70 tables takes seconds, because it
+ * creates new files for every table and index; deleting the few rows a test made takes milliseconds. Links from the
+ * reference rows that stay to the rows that go are cleared, so nothing is left dangling.
+ */
+async function deleteRows(tables) {
+  const [links] = await sequelize.query(
+    `SELECT src.relname AS "from", a.attname AS "column"
+       FROM pg_constraint k
+       JOIN pg_class src ON src.oid = k.conrelid
+       JOIN pg_class dst ON dst.oid = k.confrelid
+       JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = ANY (k.conkey)
+      WHERE k.contype = 'f' AND src.relnamespace = 'public'::regnamespace
+        AND src.relname IN (:kept) AND dst.relname IN (:tables)`,
+    { replacements: { kept: [...REFERENCE_TABLES, ...USER_LINKED_REFERENCE], tables } },
+  );
+  await sequelize.transaction(async (transaction) => {
+    await sequelize.query("SET LOCAL session_replication_role = 'replica'", { transaction });
+    for (const { from, column } of links) await sequelize.query(`UPDATE "${from}" SET "${column}" = NULL WHERE "${column}" IS NOT NULL`, { transaction });
+    await sequelize.query(tables.map((t) => `DELETE FROM "${t}";`).join('\n'), { transaction });
+  });
+}
+
+/** The slower fallback for a role that is not a superuser. */
+async function truncateTables(tables) {
   // TRUNCATE users ... CASCADE also empties reference tables that point at users (updated_by), so keep their rows and put
   // them back, without the user link.
   const keep = {};
@@ -68,6 +108,5 @@ export async function clearTransactionalData() {
     if (list.length) await sequelize.getQueryInterface().bulkInsert(t, list.map(json));
   }
 }
-const USER_LINKED_REFERENCE = ['system_settings', 'homepage_sections'];
 
 export { sequelize };

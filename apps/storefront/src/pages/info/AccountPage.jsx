@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Heart, MapPin, PackageSearch, ShoppingBag } from 'lucide-react';
+import { Bell, Heart, LifeBuoy, MapPin, PackageSearch, ShoppingBag } from 'lucide-react';
 import { liveData } from '../../data/api/source.js';
 import { authEnabled } from '../../data/auth/authClient.js';
 import { authedRequest, useAuthStore } from '../../features/auth/authStore.js';
@@ -12,6 +12,7 @@ import QueryBoundary from '../../components/ui/QueryBoundary.jsx';
 import { TextSkeleton } from '../../components/ui/Skeleton.jsx';
 import { selectCartCount, useCartStore } from '../../features/cart/cartStore.js';
 import { useOrderStore } from '../../features/orders/orderStore.js';
+import { useInbox } from '../../features/account/accountApi.js';
 import { useWishlistStore } from '../../features/wishlist/wishlistStore.js';
 import { formatDateTime, formatINR } from '../../lib/format.js';
 
@@ -157,11 +158,16 @@ function LiveOverview() {
   const cartCount = useCartStore(selectCartCount);
   const wishlistCount = useWishlistStore((s) => s.items.length);
   const signedIn = status === 'authenticated';
+  const unread = useInbox({ unread: true }).data?.unread ?? 0;
   const saved = wishlistCount === 1 ? '1 saved product' : `${wishlistCount} saved products`;
   const cards = [
     { to: '/cart', icon: ShoppingBag, label: 'Cart', text: cartCount === 1 ? '1 item' : `${cartCount} items` },
     { to: '/wishlist', icon: Heart, label: 'Wishlist', text: signedIn ? saved : `${saved} in this browser` },
-    { to: '/account/profile', icon: MapPin, label: 'Profile and addresses', text: signedIn ? 'Your details and saved addresses' : 'Sign in to manage them' },
+    { to: '/account/profile', icon: MapPin, label: 'Profile and addresses', text: signedIn ? 'Your details, addresses and messages' : 'Sign in to manage them' },
+    ...(signedIn ? [
+      { to: '/account/notifications', icon: Bell, label: 'Notifications', text: unread === 0 ? 'Nothing new' : unread === 1 ? '1 unread' : `${unread} unread` },
+      { to: '/account/support', icon: LifeBuoy, label: 'Help and support', text: 'Your requests and our replies' },
+    ] : []),
   ];
   return (
     <div className="container-page py-10">

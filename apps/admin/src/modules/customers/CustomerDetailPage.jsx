@@ -9,12 +9,35 @@ import { useAction, useAdminGet, useAdminList } from '../../hooks/useList.js';
 import { errorText, request } from '../../lib/api.js';
 import { count, formatDate, formatDateTime, label, money } from '../../lib/format.js';
 
+const CHOICE = (on) => (on ? 'Yes' : 'No');
+const CHANNEL_NAME = { EMAIL: 'E-mail', SMS: 'SMS', WHATSAPP: 'WhatsApp' };
+
+/** The customer's e-mail, SMS and WhatsApp choices and their history (from consent records). */
+function Communication({ id }) {
+  const query = useAdminGet(['customer-communication', id], `/admin/customers/${id}/communication`);
+  if (query.isPending) return <Skeleton className="h-24 rounded" />;
+  if (query.isError) return <p className="text-small text-brown-muted">{errorText(query.error)}</p>;
+  const { current, history } = query.data;
+  return (
+    <>
+      <DetailList items={[['Updates by e-mail', CHOICE(current.email)], ['Updates by SMS', CHOICE(current.sms)], ['WhatsApp (opt-in)', CHOICE(current.whatsapp)]]} />
+      {history.length > 0 && (
+        <ol className="mt-3 space-y-1 border-t border-line pt-3 text-caption text-brown-muted">
+          {history.slice(0, 10).map((h) => <li key={`${h.channel}${h.at}`}>{formatDateTime(h.at)} · {CHANNEL_NAME[h.channel]} {h.status === 'GRANTED' ? 'turned on' : 'turned off'} ({label(h.source)})</li>)}
+        </ol>
+      )}
+      <p className="mt-2 text-caption text-brown-muted">Essential messages about orders, payments and requests are sent whatever these say.</p>
+    </>
+  );
+}
+
 export default function CustomerDetailPage() {
   const { id } = useParams();
   const query = useAdminGet(['customer', id], `/admin/customers/${id}`);
   const [page, setPage] = useState(1);
   const orders = useAdminList(['customer-orders', id], `/admin/customers/${id}/orders`, { page, pageSize: 10 });
   const canManage = useAuth((s) => s.user?.permissions?.includes('customers.manage'));
+  const canSeeMessages = useAuth((s) => s.user?.permissions?.includes('customers.view'));
   const [confirm, setConfirm] = useState(false);
   const c = query.data;
   const next = c?.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
@@ -80,6 +103,7 @@ export default function CustomerDetailPage() {
               ['WhatsApp updates', c.whatsappConsent ? 'Agreed' : 'No'],
             ]} />
           </Section>
+          {canSeeMessages && <Section title="Messages from us"><Communication id={id} /></Section>}
           <Section title="Summary">
             <DetailList items={[
               ['Orders', count(c.orderCount)],

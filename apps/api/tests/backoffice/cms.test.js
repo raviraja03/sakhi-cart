@@ -49,6 +49,38 @@ describe('admin: content (CMS)', () => {
     assert.ok(!home.sections.some((s) => s.key === sections[1].key));
   });
 
+  it('chooses the collection and size of the homepage product sections', async () => {
+    const e = await editor();
+    const sections = (await e.get('/admin/cms/homepage-sections').expect(200)).body.data;
+    const best = sections.find((s) => s.key === 'best_sellers');
+    const hero = sections.find((s) => s.key === 'hero');
+    assert.equal(best.configurable, true);
+    assert.equal(best.config.collection, 'best-sellers');
+    try {
+      await e.patch(`/admin/cms/homepage-sections/${best.id}`, { config: { collection: 'diwali-gifts' } }).expect(400);
+      await models.Collection.create({ slug: 'diwali-gifts', title: 'Diwali gifts' });
+      await e.patch(`/admin/cms/homepage-sections/${best.id}`, { config: { collection: 'diwali-gifts', limit: 30 } }).expect(400);
+      const saved = (await e.patch(`/admin/cms/homepage-sections/${best.id}`, { config: { collection: 'diwali-gifts', limit: 6 } }).expect(200)).body.data;
+      assert.deepEqual(saved.config, { collection: 'diwali-gifts', limit: 6 });
+      await e.patch(`/admin/cms/homepage-sections/${hero.id}`, { config: { collection: 'diwali-gifts' } }).expect(400);
+      await e.patch(`/admin/cms/homepage-sections/${best.id}`, { isVisible: true }).expect(200);
+      const home = (await pub('/cms/homepage').expect(200)).body.data;
+      assert.deepEqual(home.sections.find((s) => s.key === 'best_sellers').config, { collection: 'diwali-gifts', limit: 6 });
+    } finally {
+      await models.HomepageSection.update({ config: {} }, { where: { id: best.id } }); // sections outlive the test
+    }
+  });
+
+  it('publishes brand stories on their own list', async () => {
+    const e = await editor();
+    const brand = (await e.post('/admin/cms/pages', { pageType: 'BRAND_STORY', title: 'Why we started Sakhi Cart', body: 'It began in a village market.' }).expect(201)).body.data;
+    assert.equal(brand.type, 'BRAND_STORY');
+    await e.post(`/admin/cms/pages/${brand.id}/status`, { status: 'PUBLISHED' }).expect(200);
+    assert.deepEqual((await pub('/cms/brand-stories').expect(200)).body.data.map((p) => p.slug), ['why-we-started-sakhi-cart']);
+    assert.deepEqual((await pub('/cms/stories').expect(200)).body.data, [], 'not mixed with artisan stories');
+    assert.equal((await e.get('/admin/cms/pages?type=BRAND_STORY').expect(200)).body.meta.pagination.total, 1);
+  });
+
   it('drafts, publishes and archives pages and artisan stories; drafts are never public', async () => {
     const e = await editor();
     const about = (await e.post('/admin/cms/pages', { pageType: 'PAGE', title: 'About Sakhi Cart', slug: 'about', body: 'We help women artisans sell.\n\nमहिला कारीगर ₹ सशक्त।' }).expect(201)).body.data;

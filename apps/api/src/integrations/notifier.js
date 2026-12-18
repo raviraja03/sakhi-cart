@@ -1,26 +1,13 @@
-import { env } from '../config/env.js';
-import { logger } from '../config/logger.js';
-import { ApiError } from '../utils/ApiError.js';
+import { clearSent, sentMessages } from './messaging/log.js';
 
 /**
- * One-time-code delivery. No SMS or e-mail provider is selected yet (TRD 18), so there are two modes:
- *   log       development and test ONLY: the code goes to a bounded in-memory outbox (tests read it) and, in development,
- *             to the log. Configuration refuses this mode in production.
- *   disabled  nothing is sent; callers get 503 OTP_DELIVERY_UNAVAILABLE. Safe default for production until a provider exists.
- * To add a provider, implement `send` for it below and select it with OTP_DELIVERY.
+ * Test helpers for one-time codes. Codes are sent by the notification service (modules/notifications, sendOtp) through
+ * the e-mail or SMS provider; with the development `log` provider they land in its outbox, which these read.
  */
-const outbox = [];
-const OUTBOX_LIMIT = 200;
 
-export async function deliverOtp({ channel, destination, code, purpose }) {
-  if (env.auth.otpDelivery === 'disabled') {
-    throw new ApiError(503, 'OTP_DELIVERY_UNAVAILABLE', 'One-time codes cannot be sent right now. Please use your password or try later.');
-  }
-  outbox.push({ channel, destination, code, purpose, at: new Date() });
-  if (outbox.length > OUTBOX_LIMIT) outbox.shift();
-  if (env.nodeEnv === 'development') logger.info({ channel, destination, purpose, code }, 'DEV ONLY: one-time code (not sent anywhere)');
+/** The most recent code sent to a destination, as { channel, destination, code, purpose }. */
+export function lastOtpFor(destination) {
+  const m = sentMessages().filter((x) => x.to === destination && x.meta?.code).at(-1);
+  return m && { channel: m.channel, destination: m.to, code: m.meta.code, purpose: m.meta.purpose, at: m.at };
 }
-
-/** Test helper: the most recent code sent to a destination. */
-export const lastOtpFor = (destination) => [...outbox].reverse().find((m) => m.destination === destination);
-export const clearOutbox = () => { outbox.length = 0; };
+export const clearOutbox = clearSent;

@@ -40,7 +40,7 @@ describe('enquiries and support', () => {
     renderWithApp(<Routes><Route path="/support/:id" element={<TicketPage />} /></Routes>, { permissions: ['support.handle'], route: '/support/t1' });
     await userEvent.type(await screen.findByLabelText('Reply to the customer'), 'Replacement on its way');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Mark resolved' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Record reply' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send reply' }));
     await waitFor(() => expect(calls.filter((c) => c.key === 'POST /admin/support/tickets/t1/messages').at(-1)?.body).toEqual({ body: 'Replacement on its way', internal: false, resolve: true }));
   });
 });

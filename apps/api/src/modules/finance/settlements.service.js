@@ -7,6 +7,7 @@ import { toCsv } from '../backoffice/reports.service.js';
 import { duePeriod, indiaToday, periodContaining, recentPeriods, settlementTotals } from './calculations.js';
 import { ENTRY_COLUMNS, toEntry } from './ledger.service.js';
 import { financePolicy } from './policy.js';
+import { notify } from '../notifications/notify.service.js';
 
 /**
  * Seller settlements. One per seller and period (the `finance.settlement_cycle`), holding every ELIGIBLE ledger entry
@@ -234,6 +235,8 @@ export async function settlementAction(req, id, action, { note } = {}) {
       throw ApiError.notFound();
     }
     await recordAudit(req, { action: `settlement.${action}`, entityType: 'seller_settlement', entityId: id, before: { status: before }, after: { status: s.status, note } }, { transaction });
+    // The seller hears about approval and payment; rejection and cancellation are internal corrections before any money moves.
+    if (action === 'approve') await notify('settlement.updated', { settlementId: id, status: 'APPROVED' }, transaction);
     return toSettlement(await one(`SELECT ${SETTLEMENT_SELECT} ${SETTLEMENT_FROM} WHERE s.id = :id`, { id }, transaction));
   });
 }

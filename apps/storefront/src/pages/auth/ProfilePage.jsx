@@ -10,6 +10,7 @@ import { authedRequest } from '../../data/auth/authClient.js';
 import { useAuthStore } from '../../features/auth/authStore.js';
 import { errorText } from '../../features/auth/helpers.js';
 import RequireAuth from '../../features/auth/RequireAuth.jsx';
+import { CommunicationPreferences } from '../account/NotificationsPage.jsx';
 import { formatDateTime, formatINR } from '../../lib/format.js';
 
 const key = (name) => ['me', name];
@@ -142,6 +143,7 @@ function Account() {
       </div>
       <Section id="profile-title" title="Your details"><ProfileForm /></Section>
       <Section id="addresses-title" title="Saved addresses"><Addresses /></Section>
+      <Section id="messages-title" title="How we contact you"><CommunicationPreferences /></Section>
       <Section id="orders-title" title="Your orders"><Orders /></Section>
       <Section id="sessions-title" title="Where you are signed in"><Sessions /></Section>
     </div>

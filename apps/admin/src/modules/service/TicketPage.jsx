@@ -1,14 +1,44 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { Paperclip } from 'lucide-react';
 import { Button, Checkbox, Field, Select, Textarea } from '../../components/ui/controls.jsx';
 import { DetailList, PageHeader, Section } from '../../components/ui/data.jsx';
 import { ErrorState, Skeleton } from '../../components/ui/feedback.jsx';
 import StatusBadge from '../../components/ui/StatusBadge.jsx';
 import { useAction, useAdminGet } from '../../hooks/useList.js';
-import { errorText, request } from '../../lib/api.js';
+import { download, errorText, request, saveFile } from '../../lib/api.js';
+import { useToast } from '../../components/ui/toastContext.js';
 import { cn, formatDateTime, label } from '../../lib/format.js';
 import Assignee from './Assignee.jsx';
 import { CATEGORIES } from './labels.js';
+
+const MAX_FILES = 3;
+
+function Attachments({ list }) {
+  const toast = useToast();
+  if (!list?.length) return null;
+  return (
+    <ul className="mt-2 flex flex-wrap gap-2">
+      {list.map((a) => (
+        <li key={a.id}>
+          <button type="button" onClick={() => download(`/admin/support/attachments/${a.id}`).then(saveFile).catch((e) => toast.error(errorText(e)))}
+            className="inline-flex items-center gap-1 rounded border border-line bg-white px-2 py-1 text-caption text-brown hover:border-pink hover:text-pink">
+            <Paperclip className="size-3.5" aria-hidden="true" /> {a.fileName}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A reply or note, as JSON or (with files) as a multipart form. */
+function messageBody(fields, files) {
+  if (!files.length) return fields;
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.append(k, String(v));
+  for (const f of files) form.append('files', f);
+  return form;
+}
 
 export default function TicketPage() {
   const { id } = useParams();
@@ -16,10 +46,12 @@ export default function TicketPage() {
   const [body, setBody] = useState('');
   const [internal, setInternal] = useState(false);
   const [resolve, setResolve] = useState(false);
+  const [files, setFiles] = useState([]);
+  const [fileKey, setFileKey] = useState(0);
   const invalidate = [['ticket', id], 'tickets', 'dashboard'];
   const update = useAction((b) => request(`/admin/support/tickets/${id}`, { method: 'PATCH', body: b }), { success: 'Saved.', invalidate });
-  const send = useAction(() => request(`/admin/support/tickets/${id}/messages`, { method: 'POST', body: { body: body.trim(), internal, resolve: !internal && resolve } }), {
-    success: internal ? 'Internal note added.' : 'Reply recorded. Send it to the customer by e-mail or phone (no e-mail service is connected yet).', invalidate, onSuccess: () => { setBody(''); setResolve(false); },
+  const send = useAction(() => request(`/admin/support/tickets/${id}/messages`, { method: 'POST', body: messageBody({ body: body.trim(), internal, resolve: !internal && resolve }, files) }), {
+    success: internal ? 'Internal note added.' : 'Reply sent to the customer.', invalidate, onSuccess: () => { setBody(''); setResolve(false); setFiles([]); setFileKey((k) => k + 1); },
   });
   if (query.isPending) return <Skeleton className="h-64 rounded-lg" />;
   if (query.isError) return <ErrorState title="We could not load this ticket" description={errorText(query.error)} onRetry={() => query.refetch()} />;
@@ -35,18 +67,22 @@ export default function TicketPage() {
               <li key={m.id} className={cn('rounded-lg p-3 text-small', m.authorType === 'CUSTOMER' ? 'bg-brown-50' : m.internal ? 'border border-dashed border-gold bg-gold-50' : 'bg-pink-50', m.authorType === 'SYSTEM' && 'bg-white text-caption text-brown-muted')}>
                 <p className="mb-1 text-caption font-medium text-brown">{m.author}{m.internal && m.authorType !== 'SYSTEM' ? ' · internal note' : ''} · {formatDateTime(m.at)}</p>
                 <p className="whitespace-pre-line">{m.body}</p>
+                <Attachments list={m.attachments} />
               </li>
             ))}
           </ol>
           {t.status !== 'CLOSED' ? (
             <div className="mt-4 space-y-2">
               <Field label={internal ? 'Internal note (the customer never sees it)' : 'Reply to the customer'}>{(f) => <Textarea rows={4} value={body} onChange={(e) => setBody(e.target.value)} {...f} />}</Field>
+              <Field label="Attachments" hint={`Up to ${MAX_FILES} files: PDF, JPEG, PNG or WebP.`} error={files.length > MAX_FILES ? `Attach at most ${MAX_FILES} files.` : undefined}>
+                {(f) => <input key={fileKey} type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => setFiles([...e.target.files])} className="block text-small" {...f} />}
+              </Field>
               <div className="flex flex-wrap items-center gap-4">
                 <Checkbox label="Internal note" checked={internal} onChange={(e) => setInternal(e.target.checked)} />
                 {!internal && <Checkbox label="Mark resolved" checked={resolve} onChange={(e) => setResolve(e.target.checked)} />}
-                <Button disabled={body.trim().length < 2} loading={send.isPending} onClick={() => send.mutate()}>{internal ? 'Add note' : 'Record reply'}</Button>
+                <Button disabled={body.trim().length < 2 || files.length > MAX_FILES} loading={send.isPending} onClick={() => send.mutate()}>{internal ? 'Add note' : 'Send reply'}</Button>
               </div>
-              {!internal && <p className="text-caption text-brown-muted">No e-mail service is connected yet: replies are kept here; send them to {t.requester.email} yourself.</p>}
+              {!internal && <p className="text-caption text-brown-muted">The customer sees the reply in their account and gets it by e-mail ({t.requester.email}), if e-mail delivery is switched on. Check Notifications for its delivery.</p>}
             </div>
           ) : <p className="mt-4 text-small text-brown-muted">This ticket is closed. Change its status to reopen it.</p>}
         </Section>

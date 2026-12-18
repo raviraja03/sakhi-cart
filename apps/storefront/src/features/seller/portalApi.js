@@ -16,6 +16,7 @@ const list = (path, params) => sreq(withQuery(path, params), { withMeta: true })
 
 export const portalKeys = {
   dashboard: ['seller', 'dashboard'],
+  inbox: ['seller', 'notifications'],
   orders: (params) => ['seller', 'orders', params ?? {}],
   order: (id) => ['seller', 'order', id],
   returns: (params) => ['seller', 'returns', params ?? {}],
@@ -109,4 +110,11 @@ export function useStoreImage() {
       qc.invalidateQueries({ queryKey: portalKeys.dashboard });
     },
   });
+}
+
+/** The latest in-app messages for the signed-in seller user (new orders, product decisions, settlements). */
+export const useSellerInbox = () => useQuery({ queryKey: portalKeys.inbox, queryFn: () => sreq('/me/notifications?limit=6') });
+export function useSellerMarkAllRead() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: () => sreq('/me/notifications/read-all', { method: 'POST' }), onSuccess: () => qc.invalidateQueries({ queryKey: portalKeys.inbox }) });
 }

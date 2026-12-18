@@ -30,15 +30,20 @@ cmsRouter.post('/admin/cms/pages/:id/image', manage, imageUpload, validate({ par
 
 cmsRouter.get('/admin/cms/homepage-sections', manage, async (req, res) => ok(req, res, await svc.listSections()));
 cmsRouter.patch('/admin/cms/homepage-sections/:id', manage, validate({
-  params: idParams, body: z.object({ title: plain(120).min(2).optional(), subtitle: optionalPlain(240), isVisible: z.boolean().optional() }).strict().refine(nonEmpty, 'Provide at least one field.'),
+  params: idParams,
+  body: z.object({
+    title: plain(120).min(2).optional(), subtitle: optionalPlain(240), isVisible: z.boolean().optional(),
+    // Product sections (best sellers, new arrivals, festive): which collection they show and how many products.
+    config: z.object({ collection: slug, limit: z.number().int().min(1).max(24).optional() }).strict().optional(),
+  }).strict().refine(nonEmpty, 'Provide at least one field.'),
 }), async (req, res) => ok(req, res, await svc.updateSection(req, req.valid.params.id, req.valid.body)));
 cmsRouter.put('/admin/cms/homepage-sections/order', manage, validate({ body: z.object({ ids: z.array(uuid).min(1).max(50) }).strict() }), async (req, res) => ok(req, res, await svc.reorderSections(req, req.valid.body.ids)));
 
 const pageBody = z.object({
-  pageType: z.enum(['PAGE', 'STORY', 'JOURNAL']), title: plain(160).min(2), slug: slug.optional(), summary: optionalPlain(400), body: plain(50_000).default(''),
+  pageType: z.enum(['PAGE', 'STORY', 'BRAND_STORY', 'JOURNAL']), title: plain(160).min(2), slug: slug.optional(), summary: optionalPlain(400), body: plain(50_000).default(''),
   seoTitle: optionalPlain(70), seoDescription: optionalPlain(160), sellerId: uuid.nullable().optional(),
 }).strict();
-cmsRouter.get('/admin/cms/pages', manage, validate({ query: z.object({ ...paginationQuery(25), q, type: z.enum(['PAGE', 'STORY', 'JOURNAL', 'LANDING']).optional(), status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']).optional() }).strict() }), async (req, res) => {
+cmsRouter.get('/admin/cms/pages', manage, validate({ query: z.object({ ...paginationQuery(25), q, type: z.enum(['PAGE', 'STORY', 'BRAND_STORY', 'JOURNAL', 'LANDING']).optional(), status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']).optional() }).strict() }), async (req, res) => {
   const { items, total } = await svc.listPages(req.valid.query);
   okPaginated(req, res, items, { page: req.valid.query.page, pageSize: req.valid.query.pageSize, total });
 });
@@ -72,6 +77,7 @@ const cache = (_req, res, next) => { res.setHeader('Cache-Control', 'public, max
 publicCmsRouter.get('/cms/homepage', cache, async (req, res) => ok(req, res, await svc.publicHomepage()));
 publicCmsRouter.get('/cms/pages/:slug', cache, validate({ params: { slug } }), async (req, res) => ok(req, res, await svc.publicPage(req.valid.params.slug)));
 publicCmsRouter.get('/cms/stories', cache, async (req, res) => ok(req, res, await svc.publicPages('STORY')));
+publicCmsRouter.get('/cms/brand-stories', cache, async (req, res) => ok(req, res, await svc.publicPages('BRAND_STORY')));
 publicCmsRouter.get('/cms/journal', cache, async (req, res) => ok(req, res, await svc.publicPages('JOURNAL')));
 publicCmsRouter.get('/cms/faqs', cache, async (req, res) => ok(req, res, await svc.publicFaqs()));
 publicCmsRouter.get('/cms/policies/:key', cache, validate({ params: { key: policyKey } }), async (req, res) => ok(req, res, await svc.publicPolicy(req.valid.params.key)));

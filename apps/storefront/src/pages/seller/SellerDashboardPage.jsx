@@ -5,7 +5,7 @@ import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { errorText } from '../../features/auth/helpers.js';
 import { SellerPage, StatusTag } from '../../features/catalogue/PortalShell.jsx';
 import { ORDER_STATUS, TODO_TEXT } from '../../features/seller/portalLabels.js';
-import { useDashboard } from '../../features/seller/portalApi.js';
+import { useDashboard, useSellerInbox, useSellerMarkAllRead } from '../../features/seller/portalApi.js';
 import SalesChart from '../../features/seller/SalesChart.jsx';
 import { formatDateTime, formatINR } from '../../lib/format.js';
 
@@ -31,6 +31,27 @@ function Section({ title, link, children }) {
       </div>
       {children}
     </section>
+  );
+}
+
+/** Recent in-app messages: new orders, product decisions, settlements and payouts. */
+function Messages() {
+  const inbox = useSellerInbox();
+  const markAll = useSellerMarkAllRead();
+  if (inbox.isPending || inbox.isError || !inbox.data.items.length) return null;
+  const { items, unread } = inbox.data;
+  return (
+    <Section title={unread ? `Messages (${unread} new)` : 'Messages'}>
+      <ul className="divide-y divide-line rounded-lg border border-line bg-white shadow-card">
+        {items.map((n) => (
+          <li key={n.id} className={`p-4 ${n.read ? '' : 'bg-pink-50/60'}`}>
+            <p className="flex items-start justify-between gap-3 text-small"><span className="font-medium text-brown">{n.title}</span><span className="shrink-0 text-caption text-brown-muted">{formatDateTime(n.createdAt)}</span></p>
+            <p className="mt-0.5 text-small text-brown-muted">{n.body}</p>
+          </li>
+        ))}
+      </ul>
+      {unread > 0 && <button type="button" onClick={() => markAll.mutate()} disabled={markAll.isPending} className="text-small text-pink underline underline-offset-4">Mark all as read</button>}
+    </Section>
   );
 }
 
@@ -68,6 +89,8 @@ function Dashboard() {
           </p>
         )}
       </Section>
+
+      <Messages />
 
       {orders && (
         <Section title="Orders" link={{ to: '/seller/orders', text: 'All orders' }}>

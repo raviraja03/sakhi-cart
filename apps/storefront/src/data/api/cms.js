@@ -26,13 +26,15 @@ export function toSections(body) {
   return sections.filter((s) => s.h || s.p);
 }
 
+const CATEGORY = { STORY: 'Artisan story', BRAND_STORY: 'Brand story', JOURNAL: 'Journal' };
+
 function toPost(page) {
-  const story = page.type === 'STORY';
+  const story = page.type !== 'JOURNAL';
   return {
     slug: page.slug,
     title: page.title,
     excerpt: page.summary ?? '',
-    category: story ? 'Artisan story' : 'Journal',
+    category: CATEGORY[page.type] ?? 'Journal',
     readMinutes: readMinutes(page.body ?? page.summary),
     art: story ? STORY_ART : JOURNAL_ART,
     image: page.imageUrl ? { src: page.imageUrl, srcSet: page.imageSmallUrl ? `${page.imageSmallUrl} 600w, ${page.imageUrl} 1600w` : undefined, alt: '' } : null,
@@ -44,17 +46,17 @@ function toPost(page) {
   };
 }
 
-/** Published artisan stories and journal articles, newest first. */
+/** Published artisan stories, brand stories and journal articles, newest first. */
 export async function listCmsPosts() {
-  const [stories, journal] = await Promise.all([apiGet('/cms/stories'), apiGet('/cms/journal')]);
-  return [...stories, ...journal].map(toPost).sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
+  const [stories, brand, journal] = await Promise.all([apiGet('/cms/stories'), apiGet('/cms/brand-stories'), apiGet('/cms/journal')]);
+  return [...stories, ...brand, ...journal].map(toPost).sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
 }
 
 /** One published page as a journal post, or null when the CMS has no page with that slug. */
 export async function getCmsPost(slug) {
   try {
     const page = await apiGet(`/cms/pages/${encodeURIComponent(slug)}`);
-    if (page.type !== 'STORY' && page.type !== 'JOURNAL') return null;
+    if (!CATEGORY[page.type]) return null;
     return { ...toPost(page), body: toSections(page.body) };
   } catch (error) {
     if (error.status === 404) return null;
@@ -67,6 +69,7 @@ export async function getHomepage() {
   const data = await apiGet('/cms/homepage');
   return {
     sections: data.sections.map((s) => s.key),
+    config: Object.fromEntries(data.sections.map((s) => [s.key, s.config ?? {}])),
     banners: data.banners.map((b) => ({
       id: b.id, placement: b.placement, title: b.title, subtitle: b.subtitle ?? '', altText: b.altText ?? '', linkUrl: b.linkUrl ?? null,
       imageUrl: b.imageUrl ?? null, imageSmallUrl: b.imageSmallUrl ?? null,

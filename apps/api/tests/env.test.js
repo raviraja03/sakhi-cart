@@ -28,10 +28,21 @@ describe('environment configuration', () => {
     assert.throws(() => parseEnv({ ...base, JWT_ACCESS_SECRET: 'a'.repeat(40), OTP_HMAC_SECRET: 'b'.repeat(40) }), /DATA_ENCRYPTION_KEY/);
     assert.throws(() => parseEnv({ ...base, ...secrets, DATA_ENCRYPTION_KEY: 'c2hvcnQ=' }), /32 random bytes/);
     assert.throws(() => parseEnv({ ...base, ...secrets, OTP_DELIVERY: 'log' }), /OTP_DELIVERY/);
+    assert.throws(() => parseEnv({ ...base, ...secrets, NOTIFY_SMS_PROVIDER: 'log' }), /NOTIFY_SMS_PROVIDER/);
     const env = parseEnv({ ...base, ...secrets });
-    assert.equal(env.auth.otpDelivery, 'disabled');
+    // No message (and so no one-time code) leaves the server until a provider is chosen and configured.
+    assert.deepEqual([env.messaging.email, env.messaging.sms, env.messaging.whatsapp], ['disabled', 'disabled', 'disabled']);
     assert.equal(env.swaggerEnabled, false, 'API docs are off in production unless enabled explicitly');
     assert.equal(env.logLevel, 'info');
+  });
+
+  it('refuses a half-configured message provider and keeps credentials server-side', () => {
+    assert.throws(() => parseEnv({ NOTIFY_EMAIL_PROVIDER: 'smtp' }), /SMTP_HOST, EMAIL_FROM/);
+    assert.throws(() => parseEnv({ NOTIFY_SMS_PROVIDER: 'msg91', MSG91_AUTH_KEY: 'k'.repeat(20) }), /MSG91_SENDER_ID/);
+    assert.throws(() => parseEnv({ NOTIFY_WHATSAPP_PROVIDER: 'meta' }), /WHATSAPP_ACCESS_TOKEN/);
+    const env = parseEnv({ NOTIFY_SMS_PROVIDER: 'msg91', MSG91_AUTH_KEY: 'k'.repeat(20), MSG91_SENDER_ID: 'SAKHIC' });
+    assert.equal(env.messaging.sms, 'msg91');
+    assert.equal(env.messaging.email, 'log', 'development defaults to the log outbox');
   });
 
   it('parses the proxy and origin settings', () => {

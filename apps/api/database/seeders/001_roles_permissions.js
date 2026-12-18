@@ -20,6 +20,9 @@ const PERMISSIONS = {
   enquiries: ['manage'],
   support: ['handle'],
   cms: ['manage'],
+  // notifications.manage: switch channels per event and draft template wording; notifications.approve: approve wording
+  // (never your own draft). notifications.view: the delivery log, to answer "did the customer get it?".
+  notifications: ['view', 'manage', 'approve'],
   customers: ['view', 'manage'],
   reports: ['view', 'export'],
   settings: ['manage'],
@@ -46,8 +49,8 @@ const ROLES = [
   { code: 'CATALOGUE_MANAGER', name: 'Catalogue manager', scope: 'PLATFORM', description: 'Category, product moderation and collections.', permissions: pick('categories', 'collections', 'products', 'reports.view') },
   { code: 'ORDER_OPERATIONS', name: 'Order operations', scope: 'PLATFORM', description: 'Orders, shipments and returns.', permissions: pick('orders', 'shipments', 'customers.view', 'reports.view') },
   { code: 'FINANCE_MANAGER', name: 'Finance manager', scope: 'PLATFORM', description: 'Payment reconciliation, commissions, settlements and refunds.', permissions: pick('payments', 'refunds', 'commissions', 'settlements', 'orders.view', 'reports') },
-  { code: 'SUPPORT_AGENT', name: 'Support agent', scope: 'PLATFORM', description: 'Support tickets, enquiries and limited order visibility.', permissions: pick('support', 'enquiries', 'orders.view', 'customers.view') },
-  { code: 'CONTENT_MANAGER', name: 'Content manager', scope: 'PLATFORM', description: 'CMS pages, banners, stories and homepage content.', permissions: pick('cms') },
+  { code: 'SUPPORT_AGENT', name: 'Support agent', scope: 'PLATFORM', description: 'Support tickets, enquiries and limited order visibility.', permissions: pick('support', 'enquiries', 'orders.view', 'customers.view', 'notifications.view') },
+  { code: 'CONTENT_MANAGER', name: 'Content manager', scope: 'PLATFORM', description: 'CMS pages, banners, stories and homepage content.', permissions: pick('cms', 'notifications.view', 'notifications.manage') },
 ];
 
 export async function up({ transaction }) {

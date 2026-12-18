@@ -11,6 +11,9 @@ import { startPaymentSweeper } from './modules/checkout/payments.service.js';
 import { startLedgerJob } from './modules/finance/ledger.service.js';
 import { purgeExpiredKeys } from './modules/checkout/idempotency.js';
 import { paymentProvider } from './integrations/payments/index.js';
+import { providerStatus } from './integrations/messaging/index.js';
+import { startNotificationWorker } from './modules/notifications/worker.js';
+import { startFollowUpReminders } from './modules/backoffice/quotations.service.js';
 
 const SHUTDOWN_GRACE_MS = 10_000;
 
@@ -36,6 +39,11 @@ async function start() {
   const stopPayments = startPaymentSweeper();
   // Seller ledger: earnings for delivered items, refunds, and the end of hold periods (hourly; one run at a time).
   const stopLedger = startLedgerJob();
+  // E-mail, SMS and WhatsApp: queued messages are sent in the background and retried (every few seconds; SKIP LOCKED).
+  const stopNotifications = startNotificationWorker();
+  // Corporate enquiries whose follow-up date has arrived remind the person they are assigned to (every 15 minutes).
+  const stopReminders = startFollowUpReminders();
+  logger.info({ channels: Object.fromEntries(providerStatus().map((p) => [p.channel, p.provider])) }, 'messaging');
   const gateway = paymentProvider();
   logger.info({ gateway: gateway ? `${gateway.name} (${gateway.live ? 'LIVE' : 'test mode'})` : 'not configured' }, 'payments');
   // Guest carts unused for 30 days become ABANDONED, and expired idempotency keys are deleted (hourly).
@@ -56,6 +64,8 @@ async function start() {
     stopSweeper();
     stopPayments();
     stopLedger();
+    stopNotifications();
+    stopReminders();
     clearInterval(cartTimer);
     const force = setTimeout(() => {
       logger.error('graceful shutdown timed out; exiting');

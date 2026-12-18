@@ -20,8 +20,12 @@ const emptyProducts = (
   <EmptyState icon={PackageSearch} title="Nothing to show yet" description="New pieces are added all the time." action={<Button as={Link} to="/shop">Browse the shop</Button>} />
 );
 
-export function BestSellersSection() {
-  const query = useProducts({ collection: 'best-sellers', pageSize: 12 });
+/** `config` comes from the admin panel (Content > Homepage sections): which collection the section shows, and how many. */
+const pick = (config, collection, limit) => ({ collection: config?.collection ?? collection, pageSize: config?.limit ?? limit });
+
+export function BestSellersSection({ config }) {
+  const { collection, pageSize } = pick(config, 'best-sellers', 12);
+  const query = useProducts({ collection, pageSize });
   return (
     <section aria-labelledby="best-title" className="container-page pt-section">
       <SectionHeading
@@ -29,7 +33,7 @@ export function BestSellersSection() {
         eyebrow="Most loved"
         title="Best sellers"
         description="The pieces our sample customers keep coming back to."
-        action={{ to: '/collections/best-sellers', label: 'View all best sellers' }}
+        action={{ to: `/collections/${collection}`, label: 'View all best sellers' }}
       />
       <QueryBoundary
         query={query}
@@ -44,8 +48,9 @@ export function BestSellersSection() {
   );
 }
 
-export function NewArrivalsSection() {
-  const query = useProducts({ collection: 'new-arrivals', pageSize: 8 });
+export function NewArrivalsSection({ config }) {
+  const { collection, pageSize } = pick(config, 'new-arrivals', 8);
+  const query = useProducts({ collection, pageSize });
   return (
     <section aria-labelledby="new-title" className="container-page pt-section">
       <SectionHeading
@@ -53,7 +58,7 @@ export function NewArrivalsSection() {
         eyebrow="Just in"
         title="New arrivals"
         description="Fresh from the makers this season."
-        action={{ to: '/collections/new-arrivals', label: 'View all new arrivals' }}
+        action={{ to: `/collections/${collection}`, label: 'View all new arrivals' }}
       />
       <QueryBoundary
         query={query}
@@ -75,8 +80,9 @@ const giftingLinks = [
   { to: '/corporate-enquiry', label: 'Corporate gifting' },
 ];
 
-export function FestiveSection() {
-  const query = useProducts({ collection: 'festive-gifting', pageSize: 4 });
+export function FestiveSection({ config }) {
+  const { collection, pageSize } = pick(config, 'festive-gifting', 4);
+  const query = useProducts({ collection, pageSize });
   return (
     <section aria-labelledby="festive-title" className="pt-section">
       <div className="container-page">
@@ -98,7 +104,7 @@ export function FestiveSection() {
                   </li>
                 ))}
               </ul>
-              <Link to="/collections/festive-gifting" className="group mt-6 inline-flex items-center gap-1.5 text-small font-semibold text-gold underline-offset-4 hover:underline">
+              <Link to={`/collections/${collection}`} className="group mt-6 inline-flex items-center gap-1.5 text-small font-semibold text-gold underline-offset-4 hover:underline">
                 Explore the festive edit <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
               </Link>
             </div>

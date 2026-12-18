@@ -200,6 +200,7 @@ function OrderView({ id }) {
           </section>
         )}
         {order.canCancel && <Button variant="neutral" fullWidth onClick={() => setCancel({ itemIds: null })}>Cancel order</Button>}
+        <Button as={Link} to={`/account/support/new?order=${order.id}`} variant="secondary" fullWidth>Get help with this order</Button>
       </aside>
 
       {cancel && <CancelDialog order={order} itemIds={cancel.itemIds} onClose={() => setCancel(null)} onDone={() => { setCancel(null); refresh(); }} />}

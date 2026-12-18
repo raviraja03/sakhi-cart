@@ -25,9 +25,10 @@ import { seoRouter } from './modules/seo/seo.routes.js';
 import { sellerRouter } from './modules/seller/seller.routes.js';
 import { publicCatalogueRouter } from './modules/catalogue/catalogue.routes.js';
 import { publicCmsRouter } from './modules/backoffice/cms.routes.js';
-import { publicServiceRouter } from './modules/backoffice/service.routes.js';
+import { meSupportRouter, publicServiceRouter } from './modules/backoffice/service.routes.js';
 import { publicSettingsRouter } from './modules/backoffice/settings.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { meNotificationsRouter } from './modules/notifications/notifications.routes.js';
 import { mediaStatic } from './middleware/media.js';
 
 export const API_PREFIX = '/api/v1';
@@ -67,6 +68,8 @@ export function createApp() {
   v1.use(authRouter);
   v1.use(shopRouter); // before meRouter: it authenticates /me/wishlist itself
   v1.use(checkoutRouter); // before meRouter: it authenticates /me/orders/:id/details and /cancel itself
+  v1.use(meNotificationsRouter);
+  v1.use(meSupportRouter);
   v1.use(meRouter);
   v1.use(onboardingPublicRouter);
   v1.use(applicationRouter);

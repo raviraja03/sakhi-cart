@@ -1,12 +1,15 @@
 import { models, sequelize } from '../../db/models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { notify } from '../notifications/notify.service.js';
+import { quotationsFor } from './quotations.service.js';
+import { addMessageWithFiles, attachmentsFor } from './tickets.service.js';
 import { like, page, rows } from './shared.js';
 
 /**
  * Corporate enquiries and customer support: public submission from the storefront forms, and the staff queues
- * (assignment, status, internal notes, follow-ups, replies). No e-mail provider is connected yet, so replies are recorded
- * here and must be sent to the customer by e-mail or phone until one is (docs/ADMIN_PANEL.md).
+ * (assignment, status, internal notes, follow-ups, quotations, replies). The person who wrote in is told by e-mail
+ * (notifications: enquiry.received, support.ticket_created, support.agent_replied); internal notes are never sent.
  */
 
 const toPhone = (p) => (p ? (p.startsWith('+') ? p : `+91${p.replace(/\D/g, '').slice(-10)}`) : null);
@@ -35,22 +38,29 @@ async function assertAssignable(userId, permission, transaction) {
 // ---- Corporate enquiries -------------------------------------------------------------------------------------------
 
 export async function submitEnquiry(input) {
-  const e = await models.Enquiry.create({
-    enquiryType: input.type, name: input.contactPerson, company: input.companyName ?? null, email: input.email.toLowerCase(), phone: toPhone(input.phone),
-    productInterest: input.productInterest ?? null, quantity: input.quantity ?? null, budgetRange: input.budgetRange ?? null, requiredBy: input.deliveryDate ?? null,
-    deliveryLocation: input.deliveryLocation ?? null, customisation: input.customisation ?? null, message: input.message ?? null, consentGiven: true,
+  return sequelize.transaction(async (transaction) => {
+    const e = await models.Enquiry.create({
+      enquiryType: input.type, name: input.contactPerson, company: input.companyName ?? null, email: input.email.toLowerCase(), phone: toPhone(input.phone),
+      productInterest: input.productInterest ?? null, quantity: input.quantity ?? null, budgetRange: input.budgetRange ?? null, requiredBy: input.deliveryDate ?? null,
+      deliveryLocation: input.deliveryLocation ?? null, customisation: input.customisation ?? null, message: input.message ?? null, consentGiven: true,
+    }, { transaction });
+    await notify('enquiry.received', { enquiryId: e.id }, transaction);
+    return { reference: refOf('ENQ', e.id), submittedAt: e.createdAt };
   });
-  return { reference: refOf('ENQ', e.id), submittedAt: e.createdAt };
 }
 
 const toEnquiry = (e) => ({
   id: e.id, reference: refOf('ENQ', e.id), type: e.enquiry_type, name: e.name, company: e.company, email: e.email, phone: e.phone, productInterest: e.product_interest,
   quantity: e.quantity, budgetRange: e.budget_range, requiredBy: e.required_by, deliveryLocation: e.delivery_location, customisation: e.customisation, message: e.message,
   status: e.status, assignedTo: e.assigned_to ? { id: e.assigned_to, name: e.assignee_name } : null, followUpAt: e.follow_up_at, lastContactedAt: e.last_contacted_at,
+  quotation: e.quote_status ? { status: e.quote_status, number: e.quote_number, amountMinor: Number(e.quote_amount_minor), validUntil: e.quote_valid_until } : null,
   createdAt: e.created_at, updatedAt: e.updated_at,
 });
 
-export function listEnquiries(auth, { status, type, assigned, followUp, q, page: p, pageSize }) {
+const LATEST_QUOTE = `LEFT JOIN LATERAL (SELECT q.status AS quote_status, q.quotation_number AS quote_number, q.amount_minor AS quote_amount_minor, q.valid_until AS quote_valid_until
+  FROM enquiry_quotations q WHERE q.enquiry_id = e.id ORDER BY q.version DESC LIMIT 1) lq ON true`;
+
+export function listEnquiries(auth, { status, type, assigned, followUp, quotation, q, page: p, pageSize }) {
   const where = [];
   const r = {};
   if (status === 'OPEN') where.push(`e.status IN ('NEW','IN_PROGRESS','QUOTED')`);
@@ -59,17 +69,19 @@ export function listEnquiries(auth, { status, type, assigned, followUp, q, page:
   if (assigned === 'me') { where.push('e.assigned_to = :me'); r.me = auth.userId; }
   if (assigned === 'unassigned') where.push('e.assigned_to IS NULL');
   if (followUp === 'due') where.push(`e.follow_up_at <= now() AND e.status IN ('NEW','IN_PROGRESS','QUOTED')`);
+  if (quotation === 'NONE') where.push('lq.quote_status IS NULL');
+  else if (quotation) { where.push('lq.quote_status = :quotation'); r.quotation = quotation; }
   if (q) { where.push('(e.name ILIKE :like OR e.company ILIKE :like OR e.email ILIKE :like)'); r.like = like(q); }
-  return page('e.*, u.full_name AS assignee_name', 'FROM enquiries e LEFT JOIN users u ON u.id = e.assigned_to', where, r, {
+  return page('e.*, u.full_name AS assignee_name, lq.*', `FROM enquiries e LEFT JOIN users u ON u.id = e.assigned_to ${LATEST_QUOTE}`, where, r, {
     page: p, pageSize, orderBy: followUp === 'due' ? 'e.follow_up_at ASC, e.id' : 'e.created_at DESC, e.id', map: toEnquiry,
   });
 }
 
 export async function getEnquiry(id) {
-  const [e] = await rows('SELECT e.*, u.full_name AS assignee_name FROM enquiries e LEFT JOIN users u ON u.id = e.assigned_to WHERE e.id = :id', { id });
+  const [e] = await rows(`SELECT e.*, u.full_name AS assignee_name, lq.* FROM enquiries e LEFT JOIN users u ON u.id = e.assigned_to ${LATEST_QUOTE} WHERE e.id = :id`, { id });
   if (!e) throw ApiError.notFound('Enquiry not found.');
   const notes = await rows('SELECT n.*, u.full_name AS author FROM enquiry_notes n LEFT JOIN users u ON u.id = n.author_user_id WHERE n.enquiry_id = :id ORDER BY n.created_at DESC, n.id DESC', { id });
-  return { ...toEnquiry(e), notes: notes.map((n) => ({ id: n.id, kind: n.kind, body: n.body, author: n.author ?? 'System', at: n.created_at })) };
+  return { ...toEnquiry(e), quotations: await quotationsFor(id), notes: notes.map((n) => ({ id: n.id, kind: n.kind, body: n.body, author: n.author ?? 'System', at: n.created_at })) };
 }
 
 /** Status, assignee and follow-up date changes, each written to the enquiry's timeline. */
@@ -88,6 +100,7 @@ export async function updateEnquiry(req, id, { status, assignedTo, followUpAt })
     }
     if (followUpAt !== undefined) {
       changes.followUpAt = followUpAt;
+      changes.followUpRemindedAt = null; // a new date gets its own reminder
       notes.push(['FOLLOW_UP', followUpAt ? `Follow up on ${new Date(followUpAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })}` : 'Follow-up cleared']);
     }
     if (!notes.length) return;
@@ -128,6 +141,7 @@ export async function submitContact(input, { userId = null } = {}) {
       priority: TOPIC_CATEGORY[input.topic] === 'RETURN_REFUND' ? 'HIGH' : 'NORMAL',
     }, { transaction });
     await models.SupportMessage.create({ ticketId: ticket.id, authorType: 'CUSTOMER', authorUserId: userId, body: input.message }, { transaction });
+    await notify('support.ticket_created', { ticketId: ticket.id }, transaction);
     return { reference: ticket.ticketNumber, submittedAt: ticket.createdAt };
   });
 }
@@ -162,9 +176,13 @@ export async function getTicket(id) {
   const [t] = await rows(`SELECT t.*, u.full_name AS assignee_name, o.order_number ${TICKET_FROM} WHERE t.id = :id`, { id });
   if (!t) throw ApiError.notFound('Ticket not found.');
   const messages = await rows('SELECT m.*, u.full_name AS author FROM support_messages m LEFT JOIN users u ON u.id = m.author_user_id WHERE m.ticket_id = :id ORDER BY m.created_at, m.id', { id });
+  const files = await attachmentsFor(id, { includeInternal: true });
   return toTicket({
     ...t,
-    messages: messages.map((m) => ({ id: m.id, authorType: m.author_type, author: m.author ?? (m.author_type === 'CUSTOMER' ? t.requester_name : 'System'), body: m.body, internal: m.is_internal, at: m.created_at })),
+    messages: messages.map((m) => ({
+      id: m.id, authorType: m.author_type, author: m.author ?? (m.author_type === 'CUSTOMER' ? t.requester_name : 'System'), body: m.body, internal: m.is_internal, at: m.created_at,
+      attachments: files.filter((f) => f.messageId === m.id),
+    })),
   });
 }
 
@@ -196,24 +214,26 @@ export async function updateTicket(req, id, { status, priority, category, assign
 }
 
 /**
- * A reply to the customer, or an internal note. A reply moves the ticket to "waiting for customer" (unless it is being
- * resolved) and records the first response time.
+ * A reply to the customer, or an internal note, with up to three attachments. A reply moves the ticket to "waiting for
+ * customer" (unless it is being resolved), records the first response time, and is sent to the customer
+ * (support.agent_replied). An internal note is never shown or sent to the customer.
  */
-export async function addTicketMessage(req, id, { body, internal, resolve }) {
-  await sequelize.transaction(async (transaction) => {
-    const t = await models.SupportTicket.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
-    if (!t) throw ApiError.notFound('Ticket not found.');
-    if (t.status === 'CLOSED') throw ApiError.conflict('This ticket is closed. Reopen it to reply.');
-    await models.SupportMessage.create({ ticketId: id, authorType: 'AGENT', authorUserId: req.auth.userId, body, isInternal: internal }, { transaction });
+export async function addTicketMessage(req, id, { body, internal, resolve }, files = []) {
+  const t = await models.SupportTicket.findByPk(id, { attributes: ['id', 'status'] });
+  if (!t) throw ApiError.notFound('Ticket not found.');
+  if (t.status === 'CLOSED') throw ApiError.conflict('This ticket is closed. Reopen it to reply.');
+  await addMessageWithFiles(id, { authorType: 'AGENT', authorUserId: req.auth.userId, body, isInternal: internal }, files, async (transaction, message) => {
+    const locked = await models.SupportTicket.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
+    if (locked.status === 'CLOSED') throw ApiError.conflict('This ticket is closed. Reopen it to reply.');
     if (!internal) {
-      await t.update({
-        ...(!t.firstResponseAt && { firstResponseAt: new Date() }),
+      await locked.update({
+        ...(!locked.firstResponseAt && { firstResponseAt: new Date() }),
         status: resolve ? 'RESOLVED' : 'PENDING_CUSTOMER', ...(resolve && { resolvedAt: new Date() }),
-        ...(!t.assignedTo && { assignedTo: req.auth.userId }),
+        ...(!locked.assignedTo && { assignedTo: req.auth.userId }),
       }, { transaction });
+      await notify('support.agent_replied', { ticketId: id, messageId: message.id }, transaction);
     }
-    await recordAudit(req, { action: internal ? 'ticket.note' : 'ticket.reply', entityType: 'support_ticket', entityId: id, after: { resolve: Boolean(resolve) } }, { transaction });
+    await recordAudit(req, { action: internal ? 'ticket.note' : 'ticket.reply', entityType: 'support_ticket', entityId: id, after: { resolve: Boolean(resolve), files: files.length } }, { transaction });
   });
   return getTicket(id);
 }
-

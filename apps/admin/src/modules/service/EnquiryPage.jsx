@@ -8,6 +8,7 @@ import { useAction, useAdminGet } from '../../hooks/useList.js';
 import { errorText, request } from '../../lib/api.js';
 import { count, formatDate, formatDateTime, label } from '../../lib/format.js';
 import Assignee from './Assignee.jsx';
+import Quotations from './Quotations.jsx';
 
 const STATUSES = ['NEW', 'IN_PROGRESS', 'QUOTED', 'WON', 'LOST', 'CLOSED', 'SPAM'];
 const local = (iso) => (iso ? new Date(new Date(iso).getTime() + 5.5 * 3_600_000).toISOString().slice(0, 16) : '');
@@ -34,6 +35,7 @@ export default function EnquiryPage() {
             <DetailList items={[['Contact', e.name], ['E-mail', <a key="e" href={`mailto:${e.email}`} className="text-pink underline">{e.email}</a>], ['Mobile', e.phone && <a key="p" href={`tel:${e.phone}`} className="text-pink underline">{e.phone}</a>],
               ['Interested in', e.productInterest], ['Quantity', e.quantity && count(e.quantity)], ['Budget', e.budgetRange], ['Needed by', formatDate(e.requiredBy)], ['Deliver to', e.deliveryLocation], ['Customisation', e.customisation], ['Message', e.message]]} />
           </Section>
+          <Quotations enquiry={e} />
           <Section title="Timeline">
             <Field label="Add to the timeline">{(f) => <Textarea rows={3} value={note} onChange={(ev) => setNote(ev.target.value)} placeholder="What happened or what was agreed" {...f} />}</Field>
             <div className="mt-2 flex gap-2">

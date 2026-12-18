@@ -5,8 +5,9 @@ import Badge from '../../components/ui/Badge.jsx';
 import { usePolicy } from '../../hooks/queries.js';
 
 /**
- * One layout for every policy: a visible DRAFT notice, a table of contents, readable sections, and a plain list
- * of the decisions that are still open. Content lives in data/demo/policies.js.
+ * One layout for every policy: a table of contents and readable sections. The built-in drafts (data/demo/policies.js)
+ * also carry a visible DRAFT notice and the decisions still open; a version published in the admin panel (legally
+ * approved) replaces the draft and shows its version and effective date instead.
  */
 function PolicyPage({ slug, title }) {
   const query = usePolicy(slug);
@@ -21,6 +22,9 @@ function PolicyPage({ slug, title }) {
     >
       {(policy) => (
         <div className="container-page py-10">
+          {policy.published ? (
+            <p className="mb-8 text-small text-brown-muted">{policy.meta.status}{policy.meta.updated && <> · In effect from {policy.meta.updated}</>}</p>
+          ) : (
           <div role="note" className="mb-8 flex gap-3 rounded-lg border border-gold bg-gold-50 p-4 text-small text-brown">
             <FileText className="mt-0.5 size-5 shrink-0 text-marigold-text" aria-hidden="true" />
             <div>
@@ -31,6 +35,7 @@ function PolicyPage({ slug, title }) {
               <p className="mt-1 text-brown-muted">{policy.meta.notice}</p>
             </div>
           </div>
+          )}
 
           <div className="grid gap-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-14">
             <nav aria-label="On this page" className="lg:sticky lg:top-28 lg:self-start">
@@ -39,7 +44,7 @@ function PolicyPage({ slug, title }) {
                 {policy.sections.map((s) => (
                   <li key={s.id}><a href={`#${s.id}`} className="-ml-px block min-h-8 border-l-2 border-transparent py-1 pl-3 text-small text-brown-muted hover:border-pink hover:text-pink">{s.heading}</a></li>
                 ))}
-                <li><a href="#decisions" className="-ml-px block min-h-8 border-l-2 border-transparent py-1 pl-3 text-small text-brown-muted hover:border-pink hover:text-pink">Still to be decided</a></li>
+                {!policy.published && <li><a href="#decisions" className="-ml-px block min-h-8 border-l-2 border-transparent py-1 pl-3 text-small text-brown-muted hover:border-pink hover:text-pink">Still to be decided</a></li>}
               </ul>
             </nav>
 
@@ -56,6 +61,7 @@ function PolicyPage({ slug, title }) {
                 </section>
               ))}
 
+              {!policy.published && (
               <section id="decisions" aria-labelledby="decisions-h" className="scroll-mt-28 py-6">
                 <h2 id="decisions-h" className="text-h3">Still to be decided</h2>
                 <p className="mt-3 text-brown-muted">These points are not settled. This draft deliberately makes no promise about them. They need approval from Sakhi Cart before the live marketplace launches.</p>
@@ -63,6 +69,7 @@ function PolicyPage({ slug, title }) {
                   {policy.decisions.map((d) => <li key={d}>{d}</li>)}
                 </ul>
               </section>
+              )}
 
               <aside aria-labelledby="related-h" className="mt-4 rounded-lg bg-white p-5 shadow-card">
                 <h2 id="related-h" className="text-h4">Other policies</h2>

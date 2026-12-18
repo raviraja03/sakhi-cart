@@ -1,5 +1,5 @@
 import {
-  BarChart3, Briefcase, FileText, FolderTree, Headphones, LayoutDashboard, Landmark, Package, Settings, ShoppingBag, Store, Users,
+  BarChart3, Bell, Briefcase, FileText, FolderTree, Headphones, LayoutDashboard, Landmark, Package, Settings, ShoppingBag, Store, Users,
 } from 'lucide-react';
 
 /**
@@ -17,6 +17,7 @@ export const NAV = [
   { to: '/cms', label: 'Content', icon: FileText, any: ['cms.manage', 'collections.manage'] },
   { to: '/enquiries', label: 'Corporate enquiries', icon: Briefcase, any: ['enquiries.manage'] },
   { to: '/support', label: 'Support', icon: Headphones, any: ['support.handle'] },
+  { to: '/notifications', label: 'Notifications', icon: Bell, any: ['notifications.view'] },
   { to: '/reports', label: 'Reports', icon: BarChart3, any: ['reports.view'] },
   { to: '/settings', label: 'Settings', icon: Settings, any: ['users.manage', 'roles.manage', 'settings.manage', 'audit.view'] },
 ];

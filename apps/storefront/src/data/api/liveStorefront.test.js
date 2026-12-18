@@ -200,3 +200,61 @@ describe('live storefront: cart, wishlist and checkout', () => {
     expect(m.catalog.mapProduct({ ...base, variantCount: 1, defaultVariantId: 'd' }).hasVariants).toBe(false);
   });
 });
+
+describe('live content from the CMS', () => {
+  async function content() {
+    vi.stubEnv('VITE_API_BASE_URL', '/api/v1');
+    vi.stubEnv('VITE_CATALOGUE_SOURCE', 'api');
+    vi.resetModules();
+    return { content: await import('./content.js'), cms: await import('./cms.js') };
+  }
+
+  it('uses published FAQs grouped by category, or the built-in ones when none are published', async () => {
+    fakeApi({ 'GET /cms/faqs': () => [200, [
+      { id: 'aaaaaaaa-1', category: 'Orders', question: 'Can I cancel?', answer: 'Yes, before dispatch.\n\nOpen the order to cancel.' },
+      { id: 'bbbbbbbb-2', category: 'Delivery', question: 'How long?', answer: 'Five to seven days.' },
+    ]] });
+    const { content: c } = await content();
+    const faq = await c.getFaq();
+    expect(faq.groups.map((g) => g.title)).toEqual(['Orders', 'Delivery']);
+    expect(faq.groups[0].items[0]).toEqual({ id: 'q-aaaaaaaa', q: 'Can I cancel?', a: ['Yes, before dispatch.', 'Open the order to cancel.'] });
+    fakeApi({ 'GET /cms/faqs': () => [200, []] });
+    expect((await (await content()).content.getFaq()).fromCms).toBeUndefined();
+  });
+
+  it('shows a published policy instead of the draft, without the draft notice', async () => {
+    fakeApi({ 'GET /cms/policies/shipping-policy': () => [200, { key: 'shipping-policy', version: 3, title: 'Shipping Policy', body: 'We ship across India.\n\nCharges\nShown at checkout.\nNo charge is added later.', effectiveFrom: '2027-01-01T00:00:00Z' }] });
+    const { content: c } = await content();
+    const policy = await c.getPolicy('shipping-policy');
+    expect(policy).toMatchObject({ title: 'Shipping Policy', published: true, decisions: [] });
+    expect(policy.sections).toEqual([
+      { id: 'overview-1', heading: 'Overview', paragraphs: ['We ship across India.'] },
+      { id: 'charges-2', heading: 'Charges', paragraphs: ['Shown at checkout. No charge is added later.'] },
+    ]);
+    const draft = await c.getPolicy('refund-policy'); // nothing published: 404, so the built-in draft
+    expect(draft.published).toBeUndefined();
+    expect(draft.decisions.length).toBeGreaterThan(0);
+  });
+
+  it('uses the published About page, and brand stories in the journal', async () => {
+    fakeApi({
+      'GET /cms/pages/about': () => [200, { slug: 'about', type: 'PAGE', title: 'About', summary: 'Made by women, sold under their names.', body: 'First paragraph.\n\nSecond paragraph.' }],
+      'GET /cms/stories': () => [200, []],
+      'GET /cms/journal': () => [200, []],
+      'GET /cms/brand-stories': () => [200, [{ slug: 'why-we-started', type: 'BRAND_STORY', title: 'Why we started', summary: 'A market day.', publishedAt: '2026-12-01' }]],
+    });
+    const { content: c } = await content();
+    const about = await c.getAboutContent();
+    expect(about).toMatchObject({ intro: 'Made by women, sold under their names.', story: ['First paragraph.', 'Second paragraph.'], fromCms: true });
+    const journal = await c.listJournal();
+    expect(journal[0]).toMatchObject({ slug: 'why-we-started', category: 'Brand story', fromCms: true });
+  });
+
+  it('passes each homepage section its collection and size', async () => {
+    fakeApi({ 'GET /cms/homepage': () => [200, { sections: [{ key: 'hero', config: {} }, { key: 'best_sellers', config: { collection: 'diwali-gifts', limit: 6 } }], banners: [] }] });
+    const { cms } = await content();
+    const home = await cms.getHomepage();
+    expect(home.sections).toEqual(['hero', 'best_sellers']);
+    expect(home.config.best_sellers).toEqual({ collection: 'diwali-gifts', limit: 6 });
+  });
+});
