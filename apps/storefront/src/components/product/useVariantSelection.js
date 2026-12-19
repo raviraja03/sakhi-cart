@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 /**
  * Selection state for a product's variant groups (e.g. Size, Pack). Selection is required: `validate()`
  * returns true when every group has a choice, otherwise it sets an error message naming what is missing.
+ * A group with a single value has nothing to choose, so it starts chosen.
  *
  * With the live catalogue a product also lists its sellable variants (`product.skus`: id, options, price, stock).
  * `sku` is the variant the complete selection points to (or the only variant when there are no groups), so the page can
@@ -10,9 +11,13 @@ import { useCallback, useMemo, useState } from 'react';
  * is chosen but no variant has that combination.
  */
 export function useVariantSelection(product) {
-  const [selection, setSelection] = useState({});
+  const [picked, setSelection] = useState({});
   const [error, setError] = useState('');
   const variants = useMemo(() => product?.variants ?? [], [product]);
+  const selection = useMemo(() => {
+    const only = Object.fromEntries(variants.filter((v) => v.values?.length === 1).map((v) => [v.name, v.values[0]]));
+    return { ...only, ...picked };
+  }, [variants, picked]);
 
   const choose = useCallback((name, value) => {
     setSelection((s) => ({ ...s, [name]: value }));
@@ -31,7 +36,8 @@ export function useVariantSelection(product) {
   const validate = useCallback(() => {
     const missing = variants.filter((v) => !selection[v.name]).map((v) => v.name.toLowerCase());
     if (missing.length === 0) return true;
-    setError(`Please choose a ${missing.join(' and ')}.`);
+    const what = missing.join(' and ');
+    setError(`Please choose ${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what}.`);
     return false;
   }, [variants, selection]);
 

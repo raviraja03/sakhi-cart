@@ -23,9 +23,14 @@
     "db:check": "npm run db:check -w apps/api",
     "admin:dev": "npm run dev -w apps/admin",
     "admin:build": "npm run build -w apps/admin",
-    "admin:test": "npm run test -w apps/admin"
+    "admin:test": "npm run test -w apps/admin",
+    "test:e2e": "node e2e/run.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1"
   }
 }

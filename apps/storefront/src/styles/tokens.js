@@ -7,7 +7,7 @@
  *  - leaf  #176B3A on white       6.6:1  -> AA text + buttons with white text
  *  - brown #542817 on ivory      ~11:1   -> headings / body-strong
  *  - marigold #F58220 on white     2.6:1 -> FAILS as text. Use as a fill with brown text
- *                                           (4.8:1) or use `marigold-text` for text.
+ *                                           (4.8:1) or use `marigold-text` for text (5.0:1 even on marigold-50).
  *  - gold  #F5B51B on white        2.0:1 -> decorative fill only, brown text on top (6.8:1)
  */
 export const colors = {
@@ -32,8 +32,8 @@ export const colors = {
     100: '#FFE3C7',
     DEFAULT: '#F58220',
     600: '#D96A0B',
-    // Darkened for use as TEXT on white / ivory (4.8:1).
-    text: '#B25A0A',
+    // Darkened for use as TEXT: 5.4:1 on white, 5.0:1 on the marigold-50 badge fill.
+    text: '#A65308',
   },
   gold: {
     50: '#FEF6DD',

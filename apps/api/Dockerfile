@@ -1,6 +1,6 @@
 # Build from the repository root (npm workspaces share one lockfile):
 #   docker build -f apps/api/Dockerfile -t sakhi-cart-api .
-FROM node:20-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
@@ -8,7 +8,7 @@ COPY apps/api/package.json apps/api/
 COPY apps/storefront/package.json apps/storefront/
 RUN npm ci --omit=dev --workspace @sakhi-cart/api --ignore-scripts && npm cache clean --force
 
-FROM node:20-alpine AS runtime
+FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules

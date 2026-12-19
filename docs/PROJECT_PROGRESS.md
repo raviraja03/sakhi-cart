@@ -1,6 +1,6 @@
 # Project progress
 
-Last updated: 16 December 2026 (Milestone 2, storefront on the backend)
+Last updated: 19 December 2026 (Milestone 2, Phase 10: production readiness review)
 
 ## Milestone 1: Premium client-demo customer website
 
@@ -30,9 +30,34 @@ Later phases are proposals and will be confirmed one at a time.
 | 6 | Seller dashboard: home figures and 30-day sales chart, orders (confirm, ready to ship, dispatch with courier and tracking, delivery updates, cancel with automatic refund), returns, earnings and payouts from the finance ledger, reports with CSV, store pictures; seller isolation tested. [SELLER_DASHBOARD.md](SELLER_DASHBOARD.md). (Requested as "Milestone 2, Phase 7".) | Complete, pending review. No courier integration or notifications; storefront tests not run (machine) |
 | 7 | Marketplace finance: commission rules (global, category, seller) with effective dates, versions and second-person approval; an append-only seller ledger (sales, delivery charges, proportional and partial refunds, adjustments with reason and actor, reversals); settlements by period with approval, rejection and cancellation; payouts through a controlled manual workflow with idempotency and duplicate prevention; bank-statement reconciliation and payout exceptions; finance reports; seller statements, payout history and commissions. Database triggers keep financial history immutable. [FINANCE.md](FINANCE.md). (Requested as "Milestone 2, Phase 8".) | Complete, pending review. Rates, cycle, returns window, minimum payout, coupon funding, refund commission and delivery charges are configurable proposals awaiting business approval; no payout provider approved |
 | 8 | Content and customer communication: notifications for account, sign-in codes, seller application and decisions, product decisions, orders, payments, shipping, cancellations, returns, refunds and settlements through configurable e-mail (SMTP), SMS (MSG91) and WhatsApp (Meta) adapters plus an in-app inbox; a transactional outbox with a retrying background sender and a delivery log; consent rules and history; versioned message wording with second-person approval; customer support tickets with order links and attachments; enquiry quotations and follow-up reminders; brand stories, configurable homepage product sections, and CMS-driven About, FAQ and policies on the storefront. [COMMUNICATIONS.md](COMMUNICATIONS.md). (Requested as "Milestone 2, Phase 9".) | Complete, pending review. No provider account connected (production sends nothing until one is configured); DLT and WhatsApp templates not registered; English wording only |
-| 9 | Payout provider | Not started: payouts are a manual workflow (7) |
+| 9 | Production readiness review: security review with route-by-route permission tests, injection, CSRF and header checks; new search and checkout rate limits; background jobs moved to a monitored worker process with heartbeats and `/health/jobs`; retention of expired codes, sign-in attempts and sessions; live-payment approval guard; browser end-to-end tests (buyer, payment failure and retry, seller fulfilment, admin, staff permissions) and automated accessibility checks; performance check on 60,000 orders with two query fixes and new indexes; Nginx edge rate limits tested in real nginx; PM2 and Docker process management, release and rollback scripts, backup and restore-test scripts; production deployment guide, testing report, operations checklist. [TESTING_REPORT.md](TESTING_REPORT.md), [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md), [OPERATIONS_CHECKLIST.md](OPERATIONS_CHECKLIST.md). (Requested as "Milestone 2, Phase 10".) | Complete. Backup and restore not yet run against PostgreSQL 16; not deployed |
+| 10 | Payout provider | Not started: payouts are a manual workflow (7) |
+
+**Milestone 2 status: built and verified in development, not yet launched.** Every critical workflow passes against the real
+API, database and production builds: 342 API tests, 493 storefront and 46 admin tests, and 9 browser end-to-end tests (browse,
+checkout with a declined then a paid attempt confirmed by the server, order privacy, seller fulfilment to delivery, admin and
+restricted staff), with no serious accessibility violations. Launch still needs what only the client and the server can
+provide: a server and domain, approved policies, approved commercial values, Razorpay activation with written approval, and a
+backup and restore test on the server (OPERATIONS_CHECKLIST B1 to B5 and I3).
 
 See [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) and [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+
+## Milestone 2, production readiness summary (Phase 10)
+
+- **Problems found and fixed.**
+  - Single-variant products could not be added to the cart without clicking their only option.
+  - After a declined payment, the pay-again button on the checkout page stayed disabled.
+  - Three accessibility faults: invalid ARIA on every page, badge text contrast, an empty reviews link.
+  - A timing-dependent API test.
+  - Slow admin order search and dashboard: two query rewrites, trigram indexes in migration 0019.
+  - An unindexed self-reference that would have slowed session clean-up (migration 0020).
+- **New safeguards.**
+  - Search and checkout rate limits, configurable.
+  - The API refuses live Razorpay keys in production unless `PAYMENTS_LIVE_APPROVED=true`.
+  - The worker refuses to start with migrations pending.
+  - Release script: a backup before every migration, then automatic rollback if the new release is not ready within 60 seconds.
+- **Dependencies.** `npm audit` reports 2 high and 12 moderate advisories, all through exceljs, Sequelize and umzug and assessed as not reachable (TESTING_REPORT section 6). CI fails on critical advisories.
+- **Not verified.** Anything that needs the real server, real provider accounts, or a PostgreSQL 16 backup and restore run (TESTING_REPORT section 9).
 
 ## Milestone 2, content and communication summary
 
@@ -332,7 +357,7 @@ browser (last 5) and "Clear demo data" removes it, including the typed address.
 | 14 | Policies, FAQ answers, seller agreement topics and grievance contact need the client's decisions and legal review. Each draft lists what is undecided. | Client / legal |
 | 15 | Seller profile and cover images: sellers can now upload their own (seller dashboard, live API). Until they do, profile pictures are labelled initials placeholders and covers are illustrative craft photos; the demo build always shows these. | Sellers / client |
 | 16 | Corporate enquiry and contact forms now post to the API (rate-limited, consent required) when the storefront runs against it, and staff handle them in the admin panel. The seller-interest and newsletter forms still send nothing. E-mail, SMS and WhatsApp delivery is built but needs a provider account, DLT and WhatsApp template registration, and approved wording (COMMUNICATIONS.md). No CAPTCHA yet. | Client / Milestone 2 |
-| 17 | Not deployed. The Nginx config, scripts and guide were tested locally on real nginx, but never on a VPS with a real domain and certificate. A domain, server and SSH access are needed. | Client |
+| 17 | Not deployed. The Nginx configs (live, admin, shared upstream) were tested together in real nginx 1.24, and the API release, rollback and backup scripts are ready, but nothing has run on a VPS with a real domain and certificate. A domain, server and SSH access are needed (PRODUCTION_DEPLOYMENT.md). | Client |
 | 18 | Addressed for the live storefront: the API renders each public page's title, description, image and structured data for crawlers and link previews (STOREFRONT_INTEGRATION.md). Not yet checked with real WhatsApp / Facebook previews on a deployed domain. | Deployment |
-| 19 | No automated accessibility audit (axe, Lighthouse), no Safari or Firefox pass, no real-device pass. Keyboard and screen-reader semantics were checked in Edge and in tests only. | Next phase |
+| 19 | An automated axe-core audit now runs on 21 key pages in the end-to-end suite, with no serious or critical violations. Still no Safari or Firefox pass, no real-device pass, and no testing with screen-reader users. | Before launch |
 

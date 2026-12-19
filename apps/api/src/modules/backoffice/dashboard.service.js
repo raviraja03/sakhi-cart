@@ -41,7 +41,7 @@ async function sales(p) {
               count(o.id)::int AS orders
          FROM generate_series(date_trunc('day', now() AT TIME ZONE :tz) - make_interval(days => :days - 1),
                               date_trunc('day', now() AT TIME ZONE :tz), interval '1 day') AS d(day)
-         LEFT JOIN orders o ON o.placed_at IS NOT NULL AND date_trunc('day', o.placed_at AT TIME ZONE :tz) = d.day
+         LEFT JOIN orders o ON o.placed_at >= ${PERIOD} AND date_trunc('day', o.placed_at AT TIME ZONE :tz) = d.day
         GROUP BY d.day ORDER BY d.day`,
       p,
     ),

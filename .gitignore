@@ -15,3 +15,11 @@ coverage/
 apps/api/storage/
 # Local product photographs uploaded in development
 apps/api/media/
+
+# Database backups made by `docker compose run --rm backup` (personal data: never commit)
+/backups/
+
+# End-to-end test output (npm run test:e2e)
+/e2e-report/
+/e2e-results/
+/e2e-servers.env

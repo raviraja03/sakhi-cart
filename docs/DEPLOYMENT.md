@@ -3,6 +3,11 @@
 This guide deploys the Sakhi Cart **Milestone 1 storefront** (a static single-page app with demo data) to a Linux VPS
 behind Nginx with HTTPS. It covers first-time setup, every later deployment, rollback and the launch checklist.
 
+> **For the production marketplace (Milestone 2) follow [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md).** It covers the
+> API, the background worker, PostgreSQL, backups and restore tests, the live storefront and the admin panel, and refers back to
+> sections 3 to 9 here for the static-site steps (DNS, certificates, the storefront release script). Operational duties and known
+> issues are in [OPERATIONS_CHECKLIST.md](OPERATIONS_CHECKLIST.md).
+
 > **Status: prepared and tested locally, not yet deployed.** No server, domain or certificate was available while this was
 > written, so nothing here has been run against a real VPS. Section 12 lists exactly what was and was not verified. Do not
 > describe the site as "live" until you have followed section 9 on the real server.
@@ -33,7 +38,7 @@ and rollback is the same one-link switch.
 | A Linux VPS | Ubuntu 22.04 or 24.04 LTS (Debian 12 also works). 1 vCPU and 1 GB RAM is plenty for static files. |
 | A domain name | For example `demo.sakhicart.in`. You must be able to create DNS records for it. |
 | SSH access | A user that can run `sudo`, using an SSH key (not a password). |
-| A build machine | Your laptop or a CI runner with Node.js 20+, npm, `rsync` and `ssh`. Nothing is built on the server. |
+| A build machine | Your laptop or a CI runner with Node.js 24, npm, `rsync` and `ssh`. Nothing is built on the server. |
 
 Replace `demo.example.com` everywhere below with your real domain.
 
@@ -282,9 +287,9 @@ shows "A new version is available" with a Reload button instead of a broken page
 
 ## 15. Admin panel (apps/admin)
 
-The admin panel is a second static single-page app. Unlike the storefront it needs the **API** (`apps/api`, Node 20+ with
+The admin panel is a second static single-page app. Unlike the storefront it needs the **API** (`apps/api`, Node 24 with
 PostgreSQL), which must already be running on the server, by default on `127.0.0.1:4000`. Deploying the API itself (process
-manager, `.env`, migrations) is not covered by this guide yet. See [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) and
+manager, environment file, migrations, worker) is in [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md). See also
 [ADMIN_PANEL.md](ADMIN_PANEL.md).
 
 Serve the admin panel from its **own host name** (for example `admin.your-domain`). Nginx proxies `/api/` and `/media/`
@@ -294,6 +299,7 @@ preflights are needed.
 ```bash
 # Once: DNS A record for admin.your-domain, certificate as in section 5 (bootstrap config with the admin host), then:
 sudo mkdir -p /var/www/sakhicart-admin/releases && sudo chown -R deploy:deploy /var/www/sakhicart-admin
+sudo cp deploy/nginx/conf.d/sakhicart-upstream.conf /etc/nginx/conf.d/   # shared API upstream and rate-limit zones
 sudo cp deploy/nginx/sakhicart-admin.conf /etc/nginx/sites-available/
 sudo sed -i 's/admin.example.com/admin.your-domain/g' /etc/nginx/sites-available/sakhicart-admin.conf
 sudo ln -s /etc/nginx/sites-available/sakhicart-admin.conf /etc/nginx/sites-enabled/
@@ -321,8 +327,9 @@ anonymous admin request all answer as expected. To roll back:
 Optional hardening: restrict the admin host to office or VPN addresses with the commented `allow` / `deny` lines in the
 config, and set `ADMIN_MFA_REQUIRED=true` once MFA enrolment exists.
 
-**Verified:** the admin build, and the config file read by hand against the storefront config it is based on. **Not
-verified:** `nginx -t` on this file, and the script end to end. Both need a server with the API running.
+**Verified:** the admin build, and this config loaded into real nginx 1.24 together with the live storefront config and
+`conf.d/sakhicart-upstream.conf` (`deploy/test-nginx-live.sh`: 24 checks, including the API proxy, rate limits and headers).
+**Not verified:** the script end to end on a server.
 
 ## 16. Storefront on the API (Milestone 2)
 
@@ -346,7 +353,9 @@ TRUST_PROXY=1
 ```
 
 Build the storefront with `VITE_API_BASE_URL=/api/v1` (in `apps/storefront/.env.production`). `deploy.sh` is otherwise
-unchanged. If the admin site is also installed, keep the `upstream sakhicart_api` block in only one of the two files.
+unchanged. Both site files use the `upstream sakhicart_api` block and the rate-limit zones from
+`deploy/nginx/conf.d/sakhicart-upstream.conf`; copy that file to `/etc/nginx/conf.d/` first.
 
 **Verified:** the page renderer and sitemap through the API (automated tests), and a production build of the storefront
-driven in headless Edge against the API. **Not verified:** `nginx -t` on this file. No server with nginx was available.
+driven in headless Edge against the API, and this config in real nginx 1.24 (`deploy/test-nginx-live.sh`, 24 checks).
+**Not verified:** on a server with a real domain and certificate.

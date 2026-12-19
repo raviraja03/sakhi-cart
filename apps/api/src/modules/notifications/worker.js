@@ -1,9 +1,7 @@
 import { QueryTypes } from 'sequelize';
-import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
 import { models, sequelize } from '../../db/models/index.js';
 import { channelProvider, MessagingError } from '../../integrations/messaging/index.js';
-import { onQueued } from './notify.service.js';
 import { emailHtml } from './render.js';
 
 /**
@@ -91,34 +89,4 @@ export async function dispatchDue({ limit = 25, now = new Date() } = {}) {
 export async function queueDepth() {
   const [r] = await select("SELECT count(*) FILTER (WHERE status = 'QUEUED')::int AS queued, count(*) FILTER (WHERE status = 'SENDING')::int AS sending, min(scheduled_at) FILTER (WHERE status = 'QUEUED') AS oldest FROM notifications");
   return r;
-}
-
-/** Starts the sender (server.js). Returns a stop function. One run at a time per instance. */
-export function startNotificationWorker({ intervalMs = 5_000 } = {}) {
-  if (!env.messaging.worker) return () => {};
-  let running = false;
-  let again = false;
-  const tick = async () => {
-    if (running) { again = true; return; }
-    running = true;
-    try {
-      await recoverStale();
-      let r;
-      do {
-        again = false;
-        r = await dispatchDue();
-      } while (again || r.sent + r.retry + r.failed + r.skipped === 25);
-    } catch (error) {
-      logger.error({ err: error }, 'notification sender failed');
-    } finally {
-      running = false;
-    }
-  };
-  onQueued(() => setImmediate(tick));
-  const timer = setInterval(tick, intervalMs);
-  timer.unref();
-  return () => {
-    clearInterval(timer);
-    onQueued(() => {});
-  };
 }

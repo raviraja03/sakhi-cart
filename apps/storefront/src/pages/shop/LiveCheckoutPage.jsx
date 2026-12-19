@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -83,7 +83,9 @@ function Checkout() {
   const selected = choice ?? (saved.find((a) => a.isDefault)?.id ?? saved[0]?.id ?? (addresses.isSuccess ? 'new' : null));
   const pincode = selected === 'new' ? (/^[1-9]\d{5}$/.test(newPincode ?? '') ? newPincode : undefined) : saved.find((a) => a.id === selected)?.pincode;
 
-  const quote = useQuery({ queryKey: ['checkout', 'quote', pincode ?? null, lines.map((l) => `${l.lineId}:${l.quantity}`).join(',')], queryFn: () => checkoutApi.quote(pincode), enabled: !placed });
+  const quote = useQuery({ queryKey: ['checkout', 'quote', pincode ?? null, lines.map((l) => `${l.lineId}:${l.quantity}`).join(',')], queryFn: () => checkoutApi.quote(pincode), enabled: !placed,
+    // Once the order is placed the cart is emptied, which changes the key: keep showing what was ordered.
+    placeholderData: keepPreviousData });
   useEffect(() => { loadCart?.().catch(() => {}); }, [loadCart]);
 
   async function addressForOrder() {
@@ -221,7 +223,7 @@ function Checkout() {
             Pay by UPI, debit or credit card, net banking or wallet in Razorpay&apos;s secure window. We never see your card or bank details.
           </p>
           {q?.shipping && !q.shipping.serviceable && <p role="alert" className="mt-3 text-small text-pink-600">{q.shipping.message}</p>}
-          <Button size="lg" className="mt-5 w-full sm:w-auto" loading={busy} disabled={!q || (!placed && !q.canPlaceOrder) || quote.isFetching} onClick={handlePay}>
+          <Button size="lg" className="mt-5 w-full sm:w-auto" loading={busy} disabled={placed ? false : !q || !q.canPlaceOrder || quote.isFetching} onClick={handlePay}>
             {placed ? `Pay ${formatINR(placed.totalMinor)} now` : q ? `Pay ${formatINR(q.pricing.totalMinor)}` : 'Pay'}
           </Button>
           {placed && <p className="mt-3 text-caption text-brown-muted">Your order {placed.orderNumber} is saved and its items are held for you while you pay.</p>}

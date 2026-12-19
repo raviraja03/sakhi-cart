@@ -1,4 +1,3 @@
-import { logger } from '../../config/logger.js';
 import { models, sequelize } from '../../db/models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { recordAudit } from '../audit/audit.service.js';
@@ -127,23 +126,4 @@ export async function runEnquiryReminders(now = new Date()) {
   );
   for (const q of expired) await models.EnquiryNote.create({ enquiryId: q.enquiry_id, kind: 'QUOTATION', body: `Quotation ${q.quotation_number} expired without a decision.` });
   return { reminded, expired: expired.length };
-}
-
-export function startFollowUpReminders({ intervalMs = 15 * 60_000 } = {}) {
-  let running = false;
-  const tick = async () => {
-    if (running) return;
-    running = true;
-    try {
-      const r = await runEnquiryReminders();
-      if (r.reminded || r.expired) logger.info({ enquiries: r }, 'enquiry reminders');
-    } catch (error) {
-      logger.error({ err: error }, 'enquiry reminders failed');
-    } finally {
-      running = false;
-    }
-  };
-  const timer = setInterval(tick, intervalMs);
-  timer.unref();
-  return () => clearInterval(timer);
 }

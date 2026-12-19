@@ -66,6 +66,7 @@ export default function ToastProvider({ children }) {
     <ToastContext.Provider value={api}>
       {children}
       <div
+        role="region"
         aria-label="Notifications"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-[100] mx-auto flex w-full max-w-sm flex-col gap-2 p-4 sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-4 sm:mx-0"
       >

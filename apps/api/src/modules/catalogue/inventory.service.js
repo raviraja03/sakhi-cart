@@ -1,6 +1,5 @@
 import { QueryTypes } from 'sequelize';
 import { env } from '../../config/env.js';
-import { logger } from '../../config/logger.js';
 import { models, sequelize } from '../../db/models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { toLimitOffset } from '../../utils/pagination.js';
@@ -198,17 +197,6 @@ export async function expireReservations({ now = new Date(), batch = 200 } = {})
     released += count;
     if (count < batch) return released;
   }
-}
-
-/** Runs expireReservations every minute in this process. Returns a stop function. */
-export function startReservationSweeper({ intervalMs = 60_000 } = {}) {
-  const timer = setInterval(() => {
-    expireReservations()
-      .then((n) => n && logger.info({ released: n }, 'expired stock holds released'))
-      .catch((err) => logger.error({ err }, 'reservation sweep failed'));
-  }, intervalMs);
-  timer.unref();
-  return () => clearInterval(timer);
 }
 
 // ---- Reading ----------------------------------------------------------------------------------------------------------

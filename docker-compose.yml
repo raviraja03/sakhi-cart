@@ -2,7 +2,8 @@
 #   docker compose up -d postgres
 #   docker compose run migrate                                   # apply migrations (explicit release step)
 #   docker compose run migrate node database/cli.js seed         # reference data (sample data only when API_NODE_ENV=development)
-#   docker compose up -d api
+#   docker compose up -d api worker
+#   docker compose run --rm backup                               # database backup into ./backups (see deploy/db)
 # PostgreSQL is published on 127.0.0.1 only. In production use a managed database and do not publish the port (TRD 14).
 services:
   postgres:
@@ -50,8 +51,10 @@ services:
     environment:
       <<: *api-env
       PORT: "4000"
+      RUN_JOBS: "false"            # the worker service runs the background jobs
     ports:
       - "127.0.0.1:${API_PORT:-4000}:4000"
+    stop_grace_period: 15s
     depends_on:
       postgres: { condition: service_healthy }
     volumes:
@@ -60,6 +63,55 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+
+  # Background jobs (stock holds, payment sweep, seller ledger, notifications, reminders). One is enough; jobs are safe
+  # if more run. GET /health/jobs on the API reports a stalled or failing job.
+  worker:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    restart: unless-stopped
+    command: ["node", "src/worker.js"]
+    environment:
+      <<: *api-env
+    depends_on:
+      postgres: { condition: service_healthy }
+    volumes:
+      - documents:/var/lib/sakhi/storage
+      - media:/var/lib/sakhi/media
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 40s       # worker.js waits up to 30 s for a running job
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  # On-demand database backup: docker compose run --rm backup. Writes ./backups/<timestamp>/ with the dump, the latest
+  # migration name and checksums. Back up the documents and media volumes too (docs/PRODUCTION_DEPLOYMENT.md).
+  backup:
+    image: postgres:16-alpine
+    profiles: ["tools"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-sakhi}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-sakhi_cart}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        d=/backups/$$(date -u +%Y%m%d-%H%M%S)
+        mkdir -p "$$d"
+        pg_dump -Fc --no-owner --no-privileges -f "$$d/database.dump"
+        pg_restore --list "$$d/database.dump" > /dev/null
+        psql -tAq -c "SELECT max(name) FROM schema_migrations" > "$$d/last-migration.txt"
+        cd "$$d" && sha256sum database.dump last-migration.txt > SHA256SUMS
+        echo "backup written to $$d"
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      postgres: { condition: service_healthy }
 
 volumes:
   pgdata:

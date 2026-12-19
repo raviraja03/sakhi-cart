@@ -459,24 +459,3 @@ async function restoreToCart(order, transaction) {
     { replacements: { cartId: cart.id, orderId: order.id }, transaction },
   );
 }
-
-/** Runs the payment housekeeping every minute in this process. Safe with several API instances. Returns a stop function. */
-export function startPaymentSweeper({ intervalMs = 60_000 } = {}) {
-  let running = false;
-  const timer = setInterval(async () => {
-    if (running) return;
-    running = true;
-    try {
-      const expired = await expireUnpaidOrders();
-      const reconciled = await reconcileOpenPayments();
-      const refunds = await retryRefunds();
-      if (expired.cancelled || reconciled.checked || refunds.sent) logger.info({ expired, reconciled, refunds }, 'payment sweep');
-    } catch (error) {
-      logger.error({ err: error }, 'payment sweep failed');
-    } finally {
-      running = false;
-    }
-  }, intervalMs);
-  timer.unref();
-  return () => clearInterval(timer);
-}

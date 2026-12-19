@@ -92,6 +92,42 @@ export function buildOpenApiSpec({ serverUrl = '/api/v1' } = {}) {
           },
         },
       },
+      '/health/jobs': {
+        get: {
+          tags: ['Health'],
+          summary: 'Background jobs',
+          description: 'Status of each background job from its last recorded run: ok, stale (no run for three intervals), failing (last run failed), never (has not run) or disabled. Returns 503 unless every job is ok or disabled. Error details are never included; they are in the worker log.',
+          responses: {
+            200: {
+              description: 'All jobs healthy',
+              content: {
+                'application/json': {
+                  schema: envelope({
+                    type: 'object',
+                    properties: {
+                      status: { type: 'string', example: 'ok' },
+                      jobs: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            job: { type: 'string', example: 'payments' },
+                            status: { type: 'string', enum: ['ok', 'stale', 'failing', 'never', 'disabled'] },
+                            everySeconds: { type: 'integer' },
+                            lastFinishedAt: { type: 'string', format: 'date-time', nullable: true },
+                            lastSuccessAt: { type: 'string', format: 'date-time', nullable: true },
+                          },
+                        },
+                      },
+                    },
+                  }),
+                },
+              },
+            },
+            503: { description: 'At least one job is stale, failing or has never run' },
+          },
+        },
+      },
       '/categories': {
         get: {
           tags: ['Catalogue'],

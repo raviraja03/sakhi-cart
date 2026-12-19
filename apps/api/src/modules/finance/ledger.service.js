@@ -1,6 +1,5 @@
 import { models, sequelize } from '../../db/models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
-import { logger } from '../../config/logger.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { like, one, page, rows } from '../backoffice/shared.js';
 import { adjustmentFor, earningFor, pickRule, refundFor, shippingFor } from './calculations.js';
@@ -185,27 +184,6 @@ export async function unallocatedRefunds() {
        FROM (${UNALLOCATED_REFUNDS}) u JOIN orders o ON o.id = u.order_id ORDER BY u.completed_at DESC LIMIT 200`,
   );
   return list.map((r) => ({ refundId: r.id, orderId: r.order_id, orderNumber: r.order_number, orderItemId: r.order_item_id, amountMinor: r.amount_minor, notChargedMinor: Number(r.open_minor), completedAt: r.completed_at, reason: r.reason, sellers: r.sellers }));
-}
-
-/** Runs postLedger every hour in this process (safe with several instances: the run holds a database lock). */
-export function startLedgerJob({ intervalMs = 3_600_000 } = {}) {
-  let running = false;
-  const tick = async () => {
-    if (running) return;
-    running = true;
-    try {
-      const r = await postLedger();
-      if (r.created.earnings || r.created.shipping || r.created.refunds || r.madeEligible) logger.info({ ledger: { ...r, policy: undefined } }, 'ledger posted');
-      if (r.unpriced) logger.warn({ unpriced: r.unpriced }, 'delivered items have no commission rule');
-    } catch (error) {
-      logger.error({ err: error }, 'ledger posting failed');
-    } finally {
-      running = false;
-    }
-  };
-  const timer = setInterval(tick, intervalMs);
-  timer.unref();
-  return () => clearInterval(timer);
 }
 
 // ---- Reading the ledger ------------------------------------------------------------------------------------------------

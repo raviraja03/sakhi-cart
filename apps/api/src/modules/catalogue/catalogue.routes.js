@@ -54,14 +54,17 @@ const cache = (seconds) => (_req, res, next) => {
   next();
 };
 
+// TRD 12: search is rate limited per IP, separately from the global limit (search queries are the costliest public reads).
+const searchLimiter = createRateLimiter({ windowMs: 60_000, limit: env.isTest ? 100_000 : env.http.searchRateLimitMax });
+
 // Plain paginated list (data = items). The storefront's listing pages use /catalogue/search, which adds facets.
-publicCatalogueRouter.get('/products', validate({ query: s.publicProductsQuery }), cache(30), async (req, res) => {
+publicCatalogueRouter.get('/products', searchLimiter, validate({ query: s.publicProductsQuery }), cache(30), async (req, res) => {
   const { handmade, facets: _facets, ...filters } = req.valid.query;
   if (handmade) filters.identity = [...(filters.identity ?? []), 'handmade'];
   const result = await searchProducts({ ...filters, facets: false });
   okPaginated(req, res, result.items, { page: result.page, pageSize: result.pageSize, total: result.total }, { matchedBy: result.matchedBy, didYouMean: result.didYouMean });
 });
-publicCatalogueRouter.get('/catalogue/search', validate({ query: s.publicProductsQuery }), cache(30), async (req, res) => {
+publicCatalogueRouter.get('/catalogue/search', searchLimiter, validate({ query: s.publicProductsQuery }), cache(30), async (req, res) => {
   const { handmade, facets, ...filters } = req.valid.query;
   if (handmade) filters.identity = [...(filters.identity ?? []), 'handmade'];
   ok(req, res, await searchProducts({ ...filters, facets: facets ?? true }));
@@ -69,7 +72,7 @@ publicCatalogueRouter.get('/catalogue/search', validate({ query: s.publicProduct
 publicCatalogueRouter.get('/products/by-ids', validate({ query: s.byIdsQuery }), cache(30), async (req, res) => ok(req, res, await pub.productsByIds(req.valid.query.ids)));
 publicCatalogueRouter.get('/products/:slug', validate({ params: s.slugParams }), cache(30), async (req, res) => ok(req, res, await pub.getProductBySlug(req.valid.params.slug)));
 publicCatalogueRouter.get('/products/:slug/related', validate({ params: s.slugParams }), cache(60), async (req, res) => ok(req, res, await pub.relatedProducts(req.valid.params.slug)));
-publicCatalogueRouter.get('/search/suggestions', validate({ query: s.suggestionsQuery }), cache(60), async (req, res) => ok(req, res, await suggestions(req.valid.query.q)));
+publicCatalogueRouter.get('/search/suggestions', searchLimiter, validate({ query: s.suggestionsQuery }), cache(60), async (req, res) => ok(req, res, await suggestions(req.valid.query.q)));
 publicCatalogueRouter.get('/catalogue/stats', cache(300), async (req, res) => ok(req, res, await pub.storefrontStats()));
 publicCatalogueRouter.get('/catalogue/image-credits', cache(300), async (req, res) => ok(req, res, await pub.imageCredits()));
 publicCatalogueRouter.get('/categories', cache(60), async (req, res) => ok(req, res, await pub.listCategories()));

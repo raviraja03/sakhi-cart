@@ -1,0 +1,23 @@
+name: Web apps
+# Storefront and admin panel: lint, unit/component tests and a production build (TRD 14: build verification).
+on:
+  push: { paths: ['apps/storefront/**', 'apps/admin/**', 'package-lock.json', '.github/workflows/web.yml'] }
+  pull_request: { paths: ['apps/storefront/**', 'apps/admin/**', 'package-lock.json', '.github/workflows/web.yml'] }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [storefront, admin]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm run lint -w apps/${{ matrix.app }}
+      - run: npm test -w apps/${{ matrix.app }}
+      # The storefront is built the way production builds it: against the API, not the Milestone 1 demo data.
+      - run: npm run build -w apps/${{ matrix.app }}
+        env:
+          VITE_API_BASE_URL: /api/v1
+          VITE_SITE_URL: https://shop.example.test

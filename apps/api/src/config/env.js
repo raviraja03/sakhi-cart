@@ -30,6 +30,9 @@ const schema = z.object({
   BODY_LIMIT: z.string().default('100kb'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+  // Tighter limits per client on catalogue search (per minute) and per customer on checkout and payment calls (per 10 minutes).
+  SEARCH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
+  CHECKOUT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30),
   SWAGGER_ENABLED: bool.optional(),
 
   // Product photographs (public). Stored under MEDIA_DIR and served at /media by this API (or by Nginx / a CDN). Media URLs
@@ -75,6 +78,9 @@ const schema = z.object({
   RAZORPAY_KEY_SECRET: z.string().min(8).optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().min(8).optional(),
   RAZORPAY_API_BASE: z.string().url().default('https://api.razorpay.com/v1'),
+  // Going live with real money is a business decision, not a configuration slip: live keys (rzp_live_) are refused in
+  // production too unless this is set to true by the person who approved going live.
+  PAYMENTS_LIVE_APPROVED: bool.default(false),
   PAYMENT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(10_000),
 
   // Customer communication (src/integrations/messaging). One provider per channel:
@@ -88,6 +94,9 @@ const schema = z.object({
   NOTIFY_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(10_000),
   // Turn the background sender off (for example on a second API instance used only for reports). Default on.
   NOTIFY_WORKER: bool.default(true),
+  // Background jobs (stock holds, payment sweep, ledger, notifications, reminders) run inside the API process by default.
+  // Set RUN_JOBS=false on the API when a separate worker process runs them (npm run worker; see docs/PRODUCTION_DEPLOYMENT.md).
+  RUN_JOBS: bool.default(true),
   EMAIL_FROM: z.string().min(3).optional(), // "Sakhi Cart <no-reply@example.com>"
   EMAIL_REPLY_TO: z.string().email().optional(),
   SMTP_HOST: z.string().optional(),
@@ -140,6 +149,9 @@ export function parseEnv(source = process.env) {
   }
 
   // Live payment keys are for production only; a half-configured gateway is refused rather than half-working.
+  if (env.NODE_ENV === 'production' && env.RAZORPAY_KEY_ID?.startsWith('rzp_live_') && !env.PAYMENTS_LIVE_APPROVED) {
+    throw new Error('RAZORPAY_KEY_ID is a LIVE key but PAYMENTS_LIVE_APPROVED is not true. Live payments need explicit approval (docs/PRODUCTION_DEPLOYMENT.md).');
+  }
   if (env.NODE_ENV !== 'production' && env.RAZORPAY_KEY_ID?.startsWith('rzp_live_')) {
     throw new Error('RAZORPAY_KEY_ID is a LIVE key. Outside production use test keys (rzp_test_...).');
   }
@@ -182,6 +194,8 @@ export function parseEnv(source = process.env) {
       bodyLimit: env.BODY_LIMIT,
       rateLimitWindowMs: env.RATE_LIMIT_WINDOW_MS,
       rateLimitMax: env.RATE_LIMIT_MAX,
+      searchRateLimitMax: env.SEARCH_RATE_LIMIT_MAX,
+      checkoutRateLimitMax: env.CHECKOUT_RATE_LIMIT_MAX,
     },
     mediaBaseUrl: (env.MEDIA_BASE_URL ?? (isProduction ? '/media' : `http://localhost:${env.PORT}/media`)).replace(/\/$/, ''),
     media: { dir: env.MEDIA_DIR, maxUploadBytes: env.IMAGE_UPLOAD_MAX_BYTES },
@@ -202,6 +216,7 @@ export function parseEnv(source = process.env) {
       razorpay: env.RAZORPAY_KEY_ID ? { keyId: env.RAZORPAY_KEY_ID, keySecret: env.RAZORPAY_KEY_SECRET, webhookSecret: env.RAZORPAY_WEBHOOK_SECRET, apiBase: env.RAZORPAY_API_BASE.replace(/\/+$/, ''), live: env.RAZORPAY_KEY_ID.startsWith('rzp_live_') } : null,
       timeoutMs: env.PAYMENT_TIMEOUT_MS,
     },
+    jobs: { inline: env.RUN_JOBS },
     messaging: {
       email: env.NOTIFY_EMAIL_PROVIDER ?? devDefault,
       sms: env.NOTIFY_SMS_PROVIDER ?? devDefault,

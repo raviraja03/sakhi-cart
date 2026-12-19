@@ -142,5 +142,23 @@ export function define(sequelize) {
       },
       { tableName: 'system_settings', timestamps: true, createdAt: 'createdAt', updatedAt: 'updatedAt', underscored: true },
     ),
+    JobHeartbeat: sequelize.define(
+      'JobHeartbeat',
+      {
+        id: { type: DataTypes.UUID, field: 'id', primaryKey: true, defaultValue: DataTypes.UUIDV4, allowNull: false },
+        job: { type: DataTypes.TEXT, field: 'job', allowNull: false },
+        intervalSeconds: { type: DataTypes.INTEGER, field: 'interval_seconds', allowNull: false },
+        instance: { type: DataTypes.TEXT, field: 'instance', allowNull: false },
+        runs: { type: DataTypes.BIGINT, field: 'runs', defaultValue: 0, allowNull: false },
+        failures: { type: DataTypes.BIGINT, field: 'failures', defaultValue: 0, allowNull: false },
+        lastStartedAt: { type: DataTypes.DATE, field: 'last_started_at' },
+        lastFinishedAt: { type: DataTypes.DATE, field: 'last_finished_at' },
+        lastSuccessAt: { type: DataTypes.DATE, field: 'last_success_at' },
+        lastErrorAt: { type: DataTypes.DATE, field: 'last_error_at' },
+        lastError: { type: DataTypes.TEXT, field: 'last_error' },
+        lastDurationMs: { type: DataTypes.INTEGER, field: 'last_duration_ms' },
+      },
+      { tableName: 'job_heartbeats', timestamps: true, createdAt: 'createdAt', updatedAt: 'updatedAt', underscored: true },
+    ),
   };
 }

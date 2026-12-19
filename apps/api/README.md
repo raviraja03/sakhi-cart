@@ -15,6 +15,11 @@ npm run db:seed -w apps/api          # prints a one-time development password
 npm run api:dev                      # terminal 2: http://localhost:4000
 ```
 
+Background jobs (stock holds, payment expiry and reconciliation, refunds, ledger posting, notifications, reminders,
+housekeeping) run inside the API process by default (`RUN_JOBS=true`). In production they run in a separate worker
+process: `RUN_JOBS=false` on the API and `npm run worker -w apps/api` (health on 127.0.0.1:4001). Production deployment:
+[docs/PRODUCTION_DEPLOYMENT.md](../../docs/PRODUCTION_DEPLOYMENT.md).
+
 With Docker instead: set `POSTGRES_PASSWORD` in a root `.env`, then `docker compose up -d postgres`,
 `docker compose run migrate`, `docker compose up -d api`.
 
@@ -22,7 +27,7 @@ With Docker instead: set `POSTGRES_PASSWORD` in a root `.env`, then `docker comp
 
 | | |
 |---|---|
-| `GET /health`, `/health/ready` (also under `/api/v1`) | liveness; readiness = database up and no pending migrations |
+| `GET /health`, `/health/ready`, `/health/jobs` (also under `/api/v1`) | liveness; readiness = database up and no pending migrations; background jobs ran recently and without failing |
 | `GET /api/v1/categories` | active category tree |
 | `GET /api/v1/products`, `/api/v1/products/:slug` | public catalogue (search, filters, sorting, pagination) |
 | `/api/v1/auth/*` | register, password and code sign-in, refresh, logout (see [AUTH_SECURITY.md](../../docs/AUTH_SECURITY.md)) |
@@ -54,8 +59,9 @@ ADMIN_PASSWORD="<12+ characters>" npm run admin:create -w apps/api -- --email yo
 refuses to run against any database whose name does not end in `_test`, and applies the migrations itself.
 Override the connection with `DATABASE_URL` (CI does).
 
-## Known accepted advisory
+## Known accepted advisories
 
-`npm audit` reports a moderate advisory in `uuid` through Sequelize 6. It affects `uuid` v3/v5/v6 called with a caller
-supplied buffer; Sequelize only calls v4 without one, so it is not reachable. The only "fix" offered is a downgrade to
-Sequelize 3. Revisit when Sequelize 7 is stable.
+`npm audit --omit=dev` reports advisories in libraries that the API uses in a way that does not reach them; the assessment is
+in [docs/TESTING_REPORT.md](../../docs/TESTING_REPORT.md), section 6. In short: `uuid` (through Sequelize 6 and exceljs) affects
+v3/v5/v6 with a caller-supplied buffer, which neither calls; `unzipper` (through exceljs) affects extracting zip files, and
+the API only writes spreadsheets; `glob` (through exceljs's archiver) is not given user input. CI fails on critical advisories.

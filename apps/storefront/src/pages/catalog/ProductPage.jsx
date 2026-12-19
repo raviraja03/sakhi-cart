@@ -139,7 +139,7 @@ function ProductView({ product }) {
               </p>
               <h1 className="mt-1 text-h1">{product.title}</h1>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                <a href="#reviews" className="rounded hover:text-pink"><DemoRating rating={product.rating} className="text-small" /></a>
+                {product.rating && <a href="#reviews" className="rounded hover:text-pink"><DemoRating rating={product.rating} className="text-small" /></a>}
                 <span className="text-caption text-brown-muted">SKU {buy.skuCode}</span>
               </div>
             </div>

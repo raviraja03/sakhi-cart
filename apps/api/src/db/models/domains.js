@@ -10,5 +10,5 @@ export const DOMAINS = {
   finance: ['commission_rules', 'commission_entries', 'seller_settlements', 'settlement_items', 'payout_transactions'],
   engagement: ['product_reviews', 'enquiries', 'enquiry_notes', 'support_tickets', 'support_messages', 'support_attachments', 'enquiry_quotations'],
   content: ['cms_pages', 'homepage_sections', 'banners', 'faqs', 'policy_versions'],
-  platform: ['notification_events', 'notification_templates', 'notifications', 'notification_attempts', 'communication_consents', 'consent_events', 'audit_logs', 'system_settings'],
+  platform: ['notification_events', 'notification_templates', 'notifications', 'notification_attempts', 'communication_consents', 'consent_events', 'audit_logs', 'system_settings', 'job_heartbeats'],
 };

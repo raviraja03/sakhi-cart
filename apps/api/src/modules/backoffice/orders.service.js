@@ -20,7 +20,8 @@ const ORDER_FROM = `
 export function listOrders({ q, status, paymentStatus, paymentMethod, sellerId, from, to, page: p, pageSize }) {
   const where = ['o.placed_at IS NOT NULL'];
   const r = {};
-  if (q) { where.push('(o.order_number ILIKE :like OR u.full_name ILIKE :like OR u.email ILIKE :like OR u.phone LIKE :like OR o.guest_email ILIKE :like)'); r.like = like(q); }
+  // Customer matches as a sub-select (not an OR across the join), so each side can use its trigram index (migration 0019).
+  if (q) { where.push('(o.order_number ILIKE :like OR o.guest_email ILIKE :like OR o.customer_id IN (SELECT id FROM users WHERE full_name ILIKE :like OR email ILIKE :like OR phone LIKE :like))'); r.like = like(q); }
   if (status?.length) { where.push('o.status IN (:status)'); r.status = status; }
   if (paymentStatus) { where.push('o.payment_status = :paymentStatus'); r.paymentStatus = paymentStatus; }
   if (paymentMethod) { where.push('o.payment_method = :paymentMethod'); r.paymentMethod = paymentMethod; }

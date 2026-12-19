@@ -17,7 +17,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
+        with: { node-version: 24, cache: npm }
       - run: npm ci --workspace @sakhi-cart/api --ignore-scripts
+      # TRD 14: dependency check of what ships (production dependencies). The full report is printed; the build
+      # fails on critical advisories. Known high/moderate ones (exceljs -> unzipper, uuid; glob) are assessed as not
+      # reachable in docs/TESTING_REPORT.md section 6 - re-check that list whenever this output changes.
+      - run: npm audit --omit=dev || true
+      - run: npm audit --omit=dev --audit-level=critical
       - run: npm run lint -w apps/api
       - run: npm test -w apps/api

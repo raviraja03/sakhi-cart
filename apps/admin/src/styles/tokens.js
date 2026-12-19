@@ -32,8 +32,8 @@ export const colors = {
     100: '#FFE3C7',
     DEFAULT: '#F58220',
     600: '#D96A0B',
-    // Darkened for use as TEXT on white / ivory (4.8:1).
-    text: '#B25A0A',
+    // Darkened for use as TEXT: 5.4:1 on white, 5.0:1 on the marigold-50 badge fill.
+    text: '#A65308',
   },
   gold: {
     50: '#FEF6DD',

@@ -2,7 +2,9 @@ import express, { Router } from 'express';
 import { z } from 'zod';
 import { authenticate } from '../../middleware/authenticate.js';
 import { requireAudience, requireRole } from '../../middleware/authorize.js';
+import { createRateLimiter } from '../../middleware/security.js';
 import { validate } from '../../middleware/validate.js';
+import { env } from '../../config/env.js';
 import { ok } from '../../utils/response.js';
 import { addressFields } from '../me/me.schemas.js';
 import * as checkout from './checkout.service.js';
@@ -16,6 +18,9 @@ import { handleWebhook } from './payments.service.js';
  */
 export const checkoutRouter = Router();
 const customer = [authenticate, requireAudience('customer'), requireRole('CUSTOMER')];
+// TRD 12: checkout is rate limited per customer (placing orders, starting and verifying payments). Generous for a real
+// shopper who retries; stops a script from creating hundreds of pending orders and gateway orders.
+const checkoutLimiter = createRateLimiter({ windowMs: 10 * 60_000, limit: env.isTest ? 100_000 : env.http.checkoutRateLimitMax, keyGenerator: (req) => req.auth.userId });
 const orderParams = z.object({ id: z.uuid() }).strict();
 
 const address = z.union([
@@ -26,7 +31,7 @@ const address = z.union([
 checkoutRouter.post('/checkout/quote', ...customer, validate({ body: z.object({ pincode: z.string().max(10).optional() }).strict() }), async (req, res) =>
   ok(req, res, await checkout.quote(req, req.valid.body)));
 
-checkoutRouter.post('/checkout/orders', ...customer, validate({
+checkoutRouter.post('/checkout/orders', ...customer, checkoutLimiter, validate({
   body: z.object({ address, expectedTotalMinor: z.number().int().min(1), customerNote: z.string().trim().max(500).nullable().optional() }).strict(),
 }), async (req, res) => {
   const key = idempotencyKey(req);
@@ -35,14 +40,14 @@ checkoutRouter.post('/checkout/orders', ...customer, validate({
   ok(req, res, result.body, {}, result.status);
 });
 
-checkoutRouter.post('/checkout/orders/:id/pay', ...customer, validate({ params: orderParams }), async (req, res) => {
+checkoutRouter.post('/checkout/orders/:id/pay', ...customer, checkoutLimiter, validate({ params: orderParams }), async (req, res) => {
   const key = idempotencyKey(req);
   const result = await once({ scope: 'checkout.start_payment', key, userId: req.auth.userId, body: { orderId: req.valid.params.id } }, async () => ({ status: 200, body: await checkout.startPayment(req, req.valid.params.id) }));
   res.setHeader('Idempotent-Replayed', String(result.replayed));
   ok(req, res, result.body, {}, result.status);
 });
 
-checkoutRouter.post('/checkout/orders/:id/verify', ...customer, validate({
+checkoutRouter.post('/checkout/orders/:id/verify', ...customer, checkoutLimiter, validate({
   params: orderParams,
   body: z.object({ providerOrderId: z.string().min(1).max(100), providerPaymentId: z.string().min(1).max(100), signature: z.string().min(1).max(200) }).strict(),
 }), async (req, res) => ok(req, res, await checkout.verifyPayment(req, req.valid.params.id, req.valid.body)));

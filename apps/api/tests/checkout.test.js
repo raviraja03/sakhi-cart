@@ -282,7 +282,11 @@ describe('checkout and payments', () => {
       b.place({ address: ADDRESS, expectedTotalMinor: qb.body.data.pricing.totalMinor }),
     ]);
     assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
-    assert.equal(results.find((r) => r.status === 409).body.error.code, 'OUT_OF_STOCK');
+    // Which check refuses the loser depends on timing: the stock hold inside the winner's transaction (OUT_OF_STOCK),
+    // or, once the winner has committed, the cart check that already sees no stock (CART_CHANGED, "is out of stock").
+    const loser = results.find((r) => r.status === 409).body.error;
+    if (loser.code === 'CART_CHANGED') assert.equal(loser.details.issues[0].problem, 'is out of stock');
+    else assert.equal(loser.code, 'OUT_OF_STOCK');
     const inv = await stock(v.id);
     assert.deepEqual([inv.onHand, inv.reserved], [1, 1]);
     assert.equal(await models.Order.count(), 1);
