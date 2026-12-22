@@ -3,7 +3,8 @@ import { cn } from '../../lib/cn.js';
 
 /** Accessible − / + control. Clamps to [min, max]; announces the value via the output element. */
 export default function QuantityStepper({ value, onChange, min = 1, max = 10, label = 'Quantity', size = 'md', className }) {
-  const dim = size === 'sm' ? 'size-8' : 'size-10';
+  // 44px buttons on touch screens, whatever the size.
+  const dim = size === 'sm' ? 'size-8 coarse:size-11' : 'size-10 coarse:size-11';
   const btn = cn('grid place-items-center text-brown transition-colors hover:bg-brown-50 disabled:cursor-not-allowed disabled:opacity-40', dim);
   return (
     <div role="group" aria-label={label} className={cn('inline-flex items-center overflow-hidden rounded-md border border-brown/25 bg-white', className)}>

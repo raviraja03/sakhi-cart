@@ -27,7 +27,8 @@ const variants = {
 
 // Minimum 44px touch target on md (default) and lg sizes.
 const sizes = {
-  sm: 'min-h-9 px-3.5 text-small',
+  // Compact on mouse screens; a full 44px tap area on touch screens.
+  sm: 'min-h-9 px-3.5 text-small coarse:min-h-tap',
   md: 'min-h-11 px-5 text-body',
   lg: 'min-h-12 px-7 text-body',
 };

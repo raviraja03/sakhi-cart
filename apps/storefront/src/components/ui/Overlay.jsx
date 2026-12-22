@@ -8,8 +8,9 @@ const panelStyles = {
     wrap: 'items-center justify-center p-4',
     panel: 'max-h-[90dvh] w-full rounded-lg animate-slide-up',
   },
-  left: { wrap: 'justify-start', panel: 'h-full w-[min(88vw,380px)] animate-slide-in-left' },
-  right: { wrap: 'justify-end', panel: 'h-full w-[min(92vw,440px)] animate-slide-in-right' },
+  // Edge panels stay clear of notches and the home indicator (the page uses viewport-fit=cover).
+  left: { wrap: 'justify-start', panel: 'h-full w-[min(88vw,380px)] animate-slide-in-left pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)]' },
+  right: { wrap: 'justify-end', panel: 'h-full w-[min(92vw,440px)] animate-slide-in-right pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)]' },
   bottom: { wrap: 'items-end justify-center', panel: 'max-h-[88dvh] w-full rounded-t-lg animate-slide-up' },
 };
 
@@ -60,8 +61,8 @@ export default function Overlay({ open, onClose, side = 'center', size = 'md', t
             </h2>
             <IconButton icon={X} label="Close" size="sm" onClick={onClose} />
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <div className="shrink-0 border-t border-line bg-ivory px-5 py-3">{footer}</div>}
+          <div className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4', side !== 'center' && !footer ? 'pb-safe-4' : 'pb-4')}>{children}</div>
+          {footer && <div className={cn('shrink-0 border-t border-line bg-ivory px-5 pt-3', side === 'center' ? 'pb-3' : 'pb-safe-3')}>{footer}</div>}
         </div>
       )}
     </dialog>

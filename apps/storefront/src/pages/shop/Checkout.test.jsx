@@ -243,12 +243,12 @@ describe('Complete journey: listing → cart → coupon → checkout → demo or
     // 1. Add two products from the listing.
     const addButtons = await screen.findAllByRole('button', { name: /^add to cart$/i }, { timeout: 20000 });
     await userEvent.click(addButtons[0]);
-    await waitFor(() => expect(headerCartLabel()).toBe('Cart (1)'));
+    await waitFor(() => expect(headerCartLabel()).toBe('Cart, 1 item'));
     await userEvent.click(screen.getAllByRole('button', { name: /^add to cart$/i })[1]);
-    await waitFor(() => expect(headerCartLabel()).toBe('Cart (2)'));
+    await waitFor(() => expect(headerCartLabel()).toBe('Cart, 2 items'));
 
     // 2. Open the mini cart, go to the cart page.
-    await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /cart \(2\)/i }));
+    await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /cart, 2 items/i }));
     const drawer = await waitFor(() => { const d = document.querySelector('dialog[open]'); expect(d).toBeTruthy(); return d; });
     await userEvent.click(within(drawer).getByRole('link', { name: /view cart/i, hidden: true }));
     await screen.findByRole('heading', { level: 1, name: /your cart/i }, { timeout: 20000 });

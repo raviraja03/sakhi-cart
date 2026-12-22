@@ -1,4 +1,22 @@
+import plugin from 'tailwindcss/plugin';
 import { colors } from './src/styles/tokens.js';
+
+/**
+ * Responsive foundation (docs/IMPLEMENTATION_NOTES.md, "Responsive architecture"):
+ *  - coarse:  touch screens (pointer: coarse). Raises tap areas to 44px without changing the mouse/desktop design.
+ *  - short:   landscape phones (landscape and at most 540px tall), where sticky bars must stay slim.
+ *  - pb-safe-*: bottom padding that is at least the given spacing and never less than the device's safe area
+ *             (iPhone home indicator), e.g. pb-safe-3 = max(0.75rem, env(safe-area-inset-bottom)).
+ * Variants are plugins (not `screens`) so they do not interfere with the min-width breakpoints.
+ */
+const responsiveFoundation = plugin(({ addVariant, matchUtilities, theme }) => {
+  addVariant('coarse', '@media (pointer: coarse)');
+  addVariant('short', '@media (orientation: landscape) and (max-height: 540px)');
+  matchUtilities(
+    { 'pb-safe': (value) => ({ paddingBottom: `max(${value}, env(safe-area-inset-bottom))` }) },
+    { values: theme('spacing') },
+  );
+});
 
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -40,6 +58,9 @@ export default {
         gutter: 'clamp(1rem, 0.5rem + 2vw, 2rem)',
         18: '4.5rem',
       },
+      // Minimum comfortable touch target (WCAG 2.5.5 / platform guidelines): 44 CSS px.
+      minHeight: { tap: '2.75rem' },
+      minWidth: { tap: '2.75rem' },
       maxWidth: {
         container: '80rem',
         prose: '42rem',
@@ -73,5 +94,5 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [responsiveFoundation],
 };

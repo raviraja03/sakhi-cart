@@ -49,12 +49,12 @@ describe('Cart lines', () => {
   it('changes quantity, recalculating the line, summary and header count', async () => {
     seedCart([['p45', 1]]);
     await open();
-    expect(headerCartLabel()).toBe('Cart (1)');
+    expect(headerCartLabel()).toBe('Cart, 1 item');
     await userEvent.click(screen.getByRole('button', { name: /increase quantity of/i }));
-    await waitFor(() => expect(headerCartLabel()).toBe('Cart (2)'));
+    await waitFor(() => expect(headerCartLabel()).toBe('Cart, 2 items'));
     expect(summaryRow('Subtotal')).toBe(formatINR(byId('p45').pricePaise * 2));
     await userEvent.click(screen.getByRole('button', { name: /decrease quantity of/i }));
-    await waitFor(() => expect(headerCartLabel()).toBe('Cart (1)'));
+    await waitFor(() => expect(headerCartLabel()).toBe('Cart, 1 item'));
     expect(summaryRow('Subtotal')).toBe(formatINR(byId('p45').pricePaise));
   });
 

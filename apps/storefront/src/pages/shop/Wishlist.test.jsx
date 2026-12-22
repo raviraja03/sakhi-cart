@@ -55,7 +55,7 @@ describe('Wishlist page', () => {
     await userEvent.click(await screen.findByRole('button', { name: /^move to cart$/i }, { timeout: 20000 }));
     await waitFor(() => expect(useCartStore.getState().lines.map((l) => l.productId)).toEqual(['p02']));
     expect(useWishlistStore.getState().items).toHaveLength(0);
-    expect(headerCartLabel()).toBe('Cart (1)');
+    expect(headerCartLabel()).toBe('Cart, 1 item');
     expect(await screen.findByText(/moved to your cart/i)).toBeInTheDocument();
     expect(await screen.findByText(/your wishlist is empty/i)).toBeInTheDocument();
   });
@@ -114,7 +114,7 @@ describe('Wishlist state elsewhere', () => {
     renderRoute('/shop');
     const heart = await screen.findByRole('button', { name: new RegExp(`remove ${byId('p01').title} from wishlist`, 'i') }, { timeout: 20000 });
     expect(heart).toHaveAttribute('aria-pressed', 'true');
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: /wishlist \(1\)/i })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: /wishlist, 1 item/i })).toBeInTheDocument();
   });
 
   it('toggling a heart on a listing adds to the wishlist page and updates the count', async () => {
@@ -122,7 +122,7 @@ describe('Wishlist state elsewhere', () => {
     const [heart] = await screen.findAllByRole('button', { name: /^add .* to wishlist$/i }, { timeout: 20000 });
     await userEvent.click(heart);
     await waitFor(() => expect(useWishlistStore.getState().items).toHaveLength(1));
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: /wishlist \(1\)/i })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: /wishlist, 1 item/i })).toBeInTheDocument();
     await router.navigate('/wishlist');
     await waitFor(() => expect(within(grid()).getAllByRole('article')).toHaveLength(1), { timeout: 20000 });
   });

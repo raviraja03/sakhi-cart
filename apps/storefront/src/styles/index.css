@@ -51,9 +51,11 @@
 }
 
 @layer components {
-  /* Page container: max width + responsive gutters. */
+  /* Page container: max width + responsive gutters, never narrower than the safe area (landscape notches). */
   .container-page {
-    @apply mx-auto w-full max-w-container px-gutter;
+    @apply mx-auto w-full max-w-container;
+    padding-left: max(theme('spacing.gutter'), env(safe-area-inset-left));
+    padding-right: max(theme('spacing.gutter'), env(safe-area-inset-right));
   }
 
   /* Subtle block-print inspired dot motif — used sparingly as an accent. */

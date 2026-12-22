@@ -117,7 +117,7 @@ describe('Homepage', () => {
 
     const [first] = await screen.findAllByRole('button', { name: /^add to cart$/i });
     await userEvent.click(first);
-    await waitFor(() => expect(within(header).getByRole('button', { name: /cart \(1\)/i })).toBeInTheDocument());
+    await waitFor(() => expect(within(header).getByRole('button', { name: /cart, 1 item/i })).toBeInTheDocument());
     expect(useCartStore.getState().lines).toHaveLength(1);
     expect(await screen.findByText(/added to your cart/i)).toBeInTheDocument();
   });
@@ -128,7 +128,7 @@ describe('Homepage', () => {
     const header = screen.getByRole('banner');
     const [firstHeart] = await screen.findAllByRole('button', { name: /^add .* to wishlist$/i });
     await userEvent.click(firstHeart);
-    await waitFor(() => expect(within(header).getByRole('link', { name: /wishlist \(1\)/i })).toBeInTheDocument());
+    await waitFor(() => expect(within(header).getByRole('link', { name: /wishlist, 1 item/i })).toBeInTheDocument());
     const [saved] = await screen.findAllByRole('button', { name: /^remove .* from wishlist$/i });
     expect(saved).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(saved);
@@ -141,7 +141,7 @@ describe('Homepage', () => {
     const [first] = await screen.findAllByRole('button', { name: /^add to cart$/i });
     await userEvent.click(first);
     const header = screen.getByRole('banner');
-    await userEvent.click(await within(header).findByRole('button', { name: /cart \(1\)/i }));
+    await userEvent.click(await within(header).findByRole('button', { name: /cart, 1 item/i }));
     const dialog = await screen.findByRole('dialog', { name: /your cart/i, hidden: true });
     await userEvent.click(within(dialog).getByRole('button', { name: /increase quantity of/i, hidden: true }));
     await waitFor(() => expect(useCartStore.getState().lines[0].quantity).toBe(2));

@@ -179,3 +179,52 @@ The accent button therefore uses brown text on marigold.
 - **Tooling gotchas.** Git Bash rewrites command-line arguments that start with `/` into Windows paths (use `MSYS_NO_PATHCONV=1`); PowerShell expands `$HOME` inside double-quoted `wsl` commands (use single quotes).
 - **Limits.** Not deployed to a server; no axe or Lighthouse run; Safari and Firefox untested; link previews are site-wide only.
 
+## Responsive and mobile-first optimisation
+
+Goal: the storefront should feel like a shopping app in a mobile browser, have its own tablet layouts and keep the
+desktop design. The seller portal pages share the storefront's UI primitives; they only change where a shared
+primitive changes, and then only on touch screens.
+
+### How it was audited (Stage 1)
+
+The real storefront build ran against the real API and a throwaway local database (`E2E_SERVE_ONLY=1 node e2e/run.mjs`),
+in Microsoft Edge with phone and tablet emulation. Pages: 27 public pages and 9 signed-in pages (account, profile,
+notifications, support, cart with an item, checkout, wishlist). Viewports: 320, 360, 375, 390, 414, 430 (phones);
+600, 768, 820, 912, 1024 (tablets); 1280, 1366, 1440, 1920 (desktop); landscape 667x375, 844x390, 932x430,
+1024x768, 1180x820. Each page was measured for horizontal overflow, tap-target sizes, inputs under 16px, sticky
+coverage, text under 12px, image loading, layout shift (CLS), LCP, console errors and failed requests, and
+screenshotted at 360, 390, 768, 1024-landscape, 1366 and 844-landscape.
+
+Two traps for anyone repeating this:
+- `vite preview` proxies only `/api`, so product photos under `/media` are not served by the E2E stack (the API
+  serves them; Nginx does in production). The audit routed `/media` to the API in the browser.
+- The refresh token rotates. Reusing one saved browser session across parallel contexts trips token-reuse detection
+  and signs everyone out; sign in once per context and visit signed-in pages in turn.
+
+Main findings: no horizontal overflow anywhere; layout shift far above 0.1 on most listing, content, account, cart
+and checkout pages (the footer rendered on a short loading page and was then pushed down); a 22.9-screen homepage
+on phones; no bottom navigation; checkout summary below the pay button on phones; product page single-column up to
+1024px; 32-40px tap targets; a 14px sort select (iOS zooms on focus); 10-11px badge text; no safe-area handling.
+
+### Stage 2: responsive foundation
+
+- **Device variants.** `coarse:` (touch screens) and `short:` (landscape phones) are Tailwind plugin variants, not
+  `screens`, so the width breakpoints and their `max-*` variants keep working.
+- **Touch targets.** `min-h-tap` / `min-w-tap` = 44px. Small buttons (`Button size="sm"`), small icon buttons
+  (dialog close), the quantity stepper and every form field are 44px on touch screens; mouse sizes are unchanged.
+- **No zoom on focus.** Form fields (`controlClasses`) are 16px text on touch screens even where a page asks for a
+  compact control (the sort select used 14px).
+- **Safe areas.** `viewport-fit=cover`; `.container-page` gutters are `max(gutter, safe-area-inset)`; drawers pad
+  for the notch and the home indicator; `pb-safe-{n}` utility for bottom bars.
+- **Readable badges.** Small badges use the 12px caption size (was 11px).
+- **Layout shift.** `<main>` is at least one screen tall (`100svh`), so the footer stays below the fold while a page
+  loads. On short pages (404, empty states) the footer now starts below the first screen; this is intended.
+
+Results (same audit, 700 renders, before -> after): renders with CLS above 0.1: 174 -> 19; above 0.25: 129 -> 9;
+inputs under 16px on touch screens: 154 -> 16; elements with text under 12px: 2,324 -> 160; horizontal overflow:
+0 -> 0. Desktop screenshots at 1366px are unchanged apart from the footer position on short pages and 1px taller
+small badges (the homepage is 32px longer).
+
+Left for later stages (page-specific): remaining layout shift on checkout (form and summary sections move when the
+quote arrives), the account page, and a font-swap shift in the homepage hero; footer links and chips at 32-40px; the
+product-card "View details" link (74x17); the support attachment picker (14px).

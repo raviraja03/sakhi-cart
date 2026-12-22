@@ -19,7 +19,8 @@ export default function Badge({ tone = 'neutral', icon: Icon, size = 'md', class
     <span
       className={cn(
         'inline-flex items-center gap-1 rounded-sm font-medium leading-none',
-        size === 'sm' ? 'px-1.5 py-1 text-[11px]' : 'px-2 py-1.5 text-caption',
+        // 12px is the smallest text size used anywhere (readability on phones).
+        size === 'sm' ? 'px-1.5 py-1 text-caption' : 'px-2 py-1.5 text-caption',
         tones[tone],
         className,
       )}

@@ -125,7 +125,7 @@ describe('Variants and add to cart', () => {
     await userEvent.click(screen.getByRole('radio', { name: '2.6' }));
     await userEvent.click(first);
     await waitFor(() => expect(cartLines()).toHaveLength(2));
-    expect(within(screen.getByRole('banner')).getByRole('button', { name: /cart \(2\)/i })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: /cart, 2 items/i })).toBeInTheDocument();
   });
 
   it('respects the quantity selector', async () => {

@@ -55,6 +55,14 @@ reads it for swatches.
 Breakpoints (mobile-first): xs 480, sm 640, md 768, lg 1024, xl 1280, 2xl 1536. The desktop header and
 navigation row appear at `lg`; below that a drawer is used.
 
+Device variants (plugins in `tailwind.config.js`, so they never interfere with the width breakpoints):
+`coarse:` applies on touch screens (`pointer: coarse`) and is how controls reach the 44px tap target without
+changing the mouse-driven desktop design; `short:` applies to landscape phones (landscape, at most 540px tall).
+The page uses `viewport-fit=cover`: `.container-page` gutters never go below the safe-area insets, and
+`pb-safe-{n}` pads the bottom by at least the spacing `n` and never less than the home-indicator inset. Tokens
+`min-h-tap` / `min-w-tap` are the 44px target. The responsive architecture is described in
+`docs/IMPLEMENTATION_NOTES.md` ("Responsive and mobile-first optimisation").
+
 Typography scale: display, h1 to h4 (fluid with `clamp`), body-lg, body, small, caption, eyebrow.
 
 Spacing: Tailwind's 4px unit plus fluid `section`, `section-sm` and `gutter` tokens. Container max width 80rem.

@@ -29,7 +29,9 @@ export default function MainLayout() {
       {liveData && <ShopSync />}
       <AnnouncementBar />
       <Header />
-      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+      {/* At least one screen tall: while a page loads, the footer stays below the fold instead of showing and then
+          being pushed down by the content (the main source of layout shift found in the responsive audit). */}
+      <main id="main-content" tabIndex={-1} className="min-h-[100svh] flex-1 outline-none">
         <Outlet />
       </main>
       <Footer />
