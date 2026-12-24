@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { keyed } from '../../i18n/keyed.js';
 
 /**
  * Selection state for a product's variant groups (e.g. Size, Pack). Selection is required: `validate()`
@@ -37,7 +38,8 @@ export function useVariantSelection(product) {
     const missing = variants.filter((v) => !selection[v.name]).map((v) => v.name.toLowerCase());
     if (missing.length === 0) return true;
     const what = missing.join(' and ');
-    setError(`Please choose ${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what}.`);
+    // A message key with values (translated where it is shown). Variant names come from the seller's data.
+    setError(keyed('product.chooseVariant', { article: /^[aeiou]/.test(what) ? 'an' : 'a', what }));
     return false;
   }, [variants, selection]);
 

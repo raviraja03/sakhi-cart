@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
 export const SHOP = process.env.E2E_SHOP_URL;
+/** Browser storage that opens the storefront in English (it defaults to Hindi); for contexts made with browser.newContext(). */
+export const ENGLISH_SHOP = SHOP ? { cookies: [], origins: [{ origin: new URL(SHOP).origin, localStorage: [{ name: 'sakhi-cart-lang', value: 'en' }] }] } : undefined;
 export const ADMIN = process.env.E2E_ADMIN_URL;
 export const API = process.env.E2E_API_URL;
 export const GATEWAY = process.env.E2E_GATEWAY_URL;

@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '../../lib/cn.js';
 import ShopProductCard from './ShopProductCard.jsx';
+import { useT } from '../../i18n/useT.js';
 
 /**
  * Horizontally scrolling product rail with scroll-snap. Swipe on touch; arrow buttons from md up.
  * The track is keyboard-focusable so it can be scrolled with the arrow keys.
  */
 export default function ProductRail({ products, label }) {
+  const t = useT();
   const trackRef = useRef(null);
   const [edge, setEdge] = useState({ start: true, end: false });
 
@@ -32,7 +34,7 @@ export default function ProductRail({ products, label }) {
 
   return (
     <div className="relative">
-      <button type="button" aria-label={`Scroll ${label} left`} className={cn(arrow, '-left-4')} disabled={edge.start} onClick={() => scrollBy(-1)}>
+      <button type="button" aria-label={t('product.rail.left', { label })} className={cn(arrow, '-left-4')} disabled={edge.start} onClick={() => scrollBy(-1)}>
         <ChevronLeft className="size-5" aria-hidden="true" />
       </button>
       <ul
@@ -48,7 +50,7 @@ export default function ProductRail({ products, label }) {
           </li>
         ))}
       </ul>
-      <button type="button" aria-label={`Scroll ${label} right`} className={cn(arrow, '-right-4')} disabled={edge.end} onClick={() => scrollBy(1)}>
+      <button type="button" aria-label={t('product.rail.right', { label })} className={cn(arrow, '-right-4')} disabled={edge.end} onClick={() => scrollBy(1)}>
         <ChevronRight className="size-5" aria-hidden="true" />
       </button>
     </div>

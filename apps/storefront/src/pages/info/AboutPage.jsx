@@ -6,14 +6,16 @@ import SectionHeading from '../../components/layout/SectionHeading.jsx';
 import Reveal from '../../components/ui/Reveal.jsx';
 import { iconMap } from '../../components/ui/iconMap.js';
 import { useAboutContent } from '../../hooks/queries.js';
+import { useT } from '../../i18n/useT.js';
 
 export default function AboutPage() {
+  const t = useT();
   const query = useAboutContent();
   return (
     <InfoPage
-      eyebrow="Our story"
-      title="About Sakhi Cart"
-      description="Empowering Indian women through commerce, visibility and opportunity."
+      eyebrow={t('pages.about.eyebrow')}
+      title={t('pages.about.title')}
+      description={t('pages.about.description')}
       query={query}
     >
       {(c) => (
@@ -21,7 +23,7 @@ export default function AboutPage() {
           <section aria-labelledby="story-title" className="container-page pt-section-sm">
             <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-16">
               <Reveal>
-                <h2 id="story-title" className="text-h2">Why Sakhi Cart exists</h2>
+                <h2 id="story-title" className="text-h2">{t('pages.about.why')}</h2>
                 <p className="mt-4 text-body-lg text-brown">{c.intro}</p>
                 {c.story.map((p) => <p key={p} className="mt-4 max-w-prose text-brown-muted">{p}</p>)}
               </Reveal>
@@ -34,7 +36,7 @@ export default function AboutPage() {
           </section>
 
           <section aria-labelledby="focus-title" className="container-page pt-section">
-            <SectionHeading id="focus-title" eyebrow="Who we work with" title="Artisans, groups and entrepreneurs" description="Sakhi Cart is for women who make things, and for the people who want to buy them." />
+            <SectionHeading id="focus-title" eyebrow={t('pages.about.focusEyebrow')} title={t('pages.about.focusTitle')} description={t('pages.about.focusBody')} />
             <ul className="grid gap-5 md:grid-cols-3">
               {c.focus.map((f) => {
                 const Icon = iconMap[f.icon];
@@ -64,7 +66,7 @@ export default function AboutPage() {
           </section>
 
           <section aria-labelledby="why-title" className="container-page pt-section">
-            <SectionHeading id="why-title" eyebrow="Why it matters" title="Why support women entrepreneurs" />
+            <SectionHeading id="why-title" eyebrow={t('pages.about.reasonsEyebrow')} title={t('pages.about.reasonsTitle')} />
             <ul className="grid gap-x-10 gap-y-6 md:grid-cols-2">
               {c.reasons.map((r, i) => (
                 <li key={r.title} className="flex gap-4">
@@ -80,17 +82,17 @@ export default function AboutPage() {
 
           <section aria-labelledby="demo-title" className="container-page pt-section">
             <div className="rounded-lg border border-gold bg-white p-5 text-small text-brown-muted">
-              <h2 id="demo-title" className="text-h4 text-brown">A note on this demo</h2>
-              <p className="mt-2">The sellers, stories, reviews and figures you see on this site are samples written for the demonstration. Product photographs are openly licensed images that illustrate each craft. Real makers, real stories and real photographs will replace them with the makers’ consent.</p>
+              <h2 id="demo-title" className="text-h4 text-brown">{t('pages.about.demoTitle')}</h2>
+              <p className="mt-2">{t('pages.about.demoBody')}</p>
             </div>
           </section>
 
           <NextSteps
-            title="Keep exploring"
+            title={t('pages.about.keepExploring')}
             items={[
-              { to: '/our-mission', label: 'Our mission', text: 'What we are building Sakhi Cart to do.' },
-              { to: '/meet-our-sakhis', label: 'Meet our Sakhis', text: 'Sample profiles of the groups behind the catalogue.' },
-              { to: '/shop', label: 'Shop handmade', text: 'Browse the sample catalogue by category, craft or region.' },
+              { to: '/our-mission', label: t('pages.about.nextMission'), text: t('pages.about.nextMissionText') },
+              { to: '/meet-our-sakhis', label: t('pages.about.nextSakhis'), text: t('pages.about.nextSakhisText') },
+              { to: '/shop', label: t('pages.shopHandmade'), text: t('pages.about.nextShopText') },
             ]}
           />
         </>

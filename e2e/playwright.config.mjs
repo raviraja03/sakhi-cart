@@ -2,6 +2,11 @@
 // running `playwright test` on its own fails because nothing is listening.
 import { defineConfig } from '@playwright/test';
 
+// The storefront opens in Hindi by default. These tests read the English wording, so the shop starts in English (the choice the
+// language menu saves). Hindi itself is covered by the storefront's unit tests.
+const shopOrigin = process.env.E2E_SHOP_URL ? new URL(process.env.E2E_SHOP_URL).origin : null;
+const englishShop = shopOrigin ? { cookies: [], origins: [{ origin: shopOrigin, localStorage: [{ name: 'sakhi-cart-lang', value: 'en' }] }] } : undefined;
+
 export default defineConfig({
   testDir: './tests',
   // The files build on each other (the buyer's order is then fulfilled by the seller and seen by the admin), so they
@@ -19,6 +24,7 @@ export default defineConfig({
     headless: !process.env.E2E_HEADED,
     baseURL: process.env.E2E_SHOP_URL,
     locale: 'en-IN',
+    storageState: englishShop,
     timezoneId: 'Asia/Kolkata',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

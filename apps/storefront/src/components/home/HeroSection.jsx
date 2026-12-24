@@ -5,12 +5,13 @@ import { ArchFrame } from '../art/Ornaments.jsx';
 import vaseImg from '../../assets/products/bluepottery-vase-sm.webp';
 import ikatImg from '../../assets/products/ikat-saree.webp';
 import peacockImg from '../../assets/products/madhubani-peacock-sm.webp';
+import { useT } from '../../i18n/useT.js';
 
 const chips = [
-  { to: '/handmade', label: 'Handmade', icon: Hand, tone: 'text-leaf' },
-  { to: '/odop', label: 'ODOP', icon: MapPinned, tone: 'text-marigold-text' },
-  { to: '/gi-tag', label: 'GI Tag', icon: Tag, tone: 'text-pink' },
-  { to: '/shg-products', label: 'SHG Products', icon: Users, tone: 'text-brown' },
+  { to: '/handmade', labelKey: 'nav.links.handmade', icon: Hand, tone: 'text-leaf' },
+  { to: '/odop', labelKey: 'nav.links.odop', icon: MapPinned, tone: 'text-marigold-text' },
+  { to: '/gi-tag', labelKey: 'nav.links.giTag', icon: Tag, tone: 'text-pink' },
+  { to: '/shg-products', labelKey: 'nav.links.shgProducts', icon: Users, tone: 'text-brown' },
 ];
 
 /**
@@ -22,6 +23,7 @@ function ArchPhoto({ src, srcSet, focus }) {
 }
 
 function HeroComposition({ centre }) {
+  const t = useT();
   return (
     <div className="relative mx-auto aspect-[5/6] w-full max-w-[34rem]" aria-hidden="true">
       {/* soft backdrop shapes */}
@@ -43,7 +45,7 @@ function HeroComposition({ centre }) {
 
       {/* floating cards */}
       <div className="float-slow absolute left-[-2%] top-[10%] max-w-[44%] rounded-lg bg-white p-3 shadow-lift">
-        <p lang="hi" className="text-small font-semibold leading-snug text-brown">भारतीय महिला शक्ति की अपनी ऑनलाइन बाजार</p>
+        <p lang="hi" className="text-small font-semibold leading-snug text-brown">{t('nav.taglineHindi')}</p>
       </div>
       <div className="float-slower absolute bottom-[1%] right-[3%] flex items-center gap-3 rounded-lg bg-white px-3.5 py-2.5 shadow-lift">
         {[Hand, MapPinned, Tag, Users].map((Icon, i) => (
@@ -62,6 +64,7 @@ const isInternal = (url) => typeof url === 'string' && url.startsWith('/') && !u
  * paragraph, its link the main button and its image the centre photograph. The brand headline stays.
  */
 export default function HeroSection({ banner = null }) {
+  const t = useT();
   const link = banner?.linkUrl ?? null;
   const centre = banner?.imageUrl ? { src: banner.imageUrl, srcSet: banner.imageSmallUrl ? `${banner.imageSmallUrl} 600w, ${banner.imageUrl} 1600w` : undefined } : null;
   return (
@@ -71,28 +74,28 @@ export default function HeroSection({ banner = null }) {
         <div>
           <p className="flex items-center gap-2 text-eyebrow uppercase text-pink">
             <span className="h-px w-8 bg-pink" aria-hidden="true" />
-            {banner?.title ?? 'Empowering Indian women'}
+            {banner?.title ?? t('home.hero.eyebrow')}
           </p>
           <h1 id="hero-title" className="mt-4 text-display">
-            Made by <span className="text-pink">women.</span>
+            {t.rich('home.hero.titleLine1', { pink: (s) => <span className="text-pink">{s}</span> })}
             <br />
-            Rooted in <span className="text-leaf">tradition.</span>
+            {t.rich('home.hero.titleLine2', { leaf: (s) => <span className="text-leaf">{s}</span> })}
           </h1>
           <p className="mt-5 max-w-prose text-body-lg text-brown-muted">
-            {banner?.subtitle || 'Sakhi Cart brings handmade, ODOP, GI-tagged and SHG products from women entrepreneurs and artisans across India straight to you, with the story of every maker.'}
+            {banner?.subtitle || t('home.hero.body')}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             {link && !isInternal(link)
-              ? <Button as="a" href={link} size="lg" rightIcon={ArrowRight}>Shop Now</Button>
-              : <Button as={Link} to={link ?? '/shop'} size="lg" rightIcon={ArrowRight}>Shop Now</Button>}
-            <Button as={Link} to="/meet-our-sakhis" size="lg" variant="neutral">Explore Our Sakhis</Button>
+              ? <Button as="a" href={link} size="lg" rightIcon={ArrowRight}>{t('home.hero.shopNow')}</Button>
+              : <Button as={Link} to={link ?? '/shop'} size="lg" rightIcon={ArrowRight}>{t('home.hero.shopNow')}</Button>}
+            <Button as={Link} to="/meet-our-sakhis" size="lg" variant="neutral">{t('home.hero.exploreSakhis')}</Button>
           </div>
-          <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2" aria-label="Browse by identity">
-            {chips.map(({ to, label, icon: Icon, tone }) => (
+          <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2" aria-label={t('home.hero.browseByIdentity')}>
+            {chips.map(({ to, labelKey, icon: Icon, tone }) => (
               <li key={to}>
                 <Link to={to} className="group inline-flex min-h-9 items-center gap-1.5 text-small font-medium text-brown hover:text-pink">
                   <Icon className={`size-4 ${tone}`} aria-hidden="true" />
-                  <span className="underline-offset-4 group-hover:underline">{label}</span>
+                  <span className="underline-offset-4 group-hover:underline">{t(labelKey)}</span>
                 </Link>
               </li>
             ))}

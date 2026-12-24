@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { contactMessageSchema, corporateDefaults, corporateSchema, localToday, sellerInterestSchema, trackOrderSchema } from './schemas.js';
+import { getT } from '../../i18n/useT.js';
 
 const NOW = new Date(2026, 11, 1, 10, 0, 0); // 1 December 2026, local time
 
@@ -9,9 +10,10 @@ const validCorporate = {
   productInterest: 'Home & Living', quantity: '250', budgetRange: '1l-5l', deliveryDate: '2027-01-15',
   deliveryLocation: 'Pune, Maharashtra', customisation: 'Logo on the box', consent: true,
 };
+// Schemas emit message keys; read them as an English visitor would (FormField translates the same way).
 const errorsOf = (schema, value) => {
   const r = schema.safeParse(value);
-  return r.success ? {} : Object.fromEntries(r.error.issues.map((i) => [i.path[0], i.message]));
+  return r.success ? {} : Object.fromEntries(r.error.issues.map((i) => [i.path[0], getT('en').maybe(i.message)]));
 };
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW); });

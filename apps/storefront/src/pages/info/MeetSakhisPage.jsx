@@ -9,11 +9,13 @@ import FormField from '../../components/ui/FormField.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { SELLER_GROUP_TYPES } from '../../features/enquiries/options.js';
 import { useCrafts, useRegions, useSellers } from '../../hooks/queries.js';
+import { useT } from '../../i18n/useT.js';
 
 const FILTERS = ['region', 'craft', 'type'];
 
 /** Seller discovery: every sample group as a profile card, filterable by region, craft and type. Filters live in the URL. */
 export default function MeetSakhisPage() {
+  const t = useT();
   const [params, setParams] = useSearchParams();
   const region = params.get('region') ?? '';
   const craft = params.get('craft') ?? '';
@@ -33,43 +35,43 @@ export default function MeetSakhisPage() {
 
   return (
     <InfoPage
-      eyebrow="The people behind it"
-      title="Meet Our Sakhis"
-      description="Women-led groups, cooperatives and individual artisans. These are sample profiles for the demo: real stories and photographs will replace them."
+      eyebrow={t('enquiry.sakhis.eyebrow')}
+      title={t('enquiry.sakhis.title')}
+      description={t('enquiry.sakhis.description')}
     >
       {() => (
         <>
           <div className="container-page py-8">
-            <form role="search" aria-label="Filter Sakhis" onSubmit={(e) => e.preventDefault()} className="grid gap-4 rounded-lg border border-line bg-white p-4 shadow-card sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end">
-              <FormField label="Region">
+            <form role="search" aria-label={t('enquiry.sakhis.filter')} onSubmit={(e) => e.preventDefault()} className="grid gap-4 rounded-lg border border-line bg-white p-4 shadow-card sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end">
+              <FormField label={t('enquiry.sakhis.region')}>
                 {(f) => (
                   <Select {...f} value={region} onChange={setFilter('region')}>
-                    <option value="">All regions</option>
-                    {(regions.data ?? []).map((r) => <option key={r.slug} value={r.slug}>{r.name}</option>)}
+                    <option value="">{t('enquiry.sakhis.allRegions')}</option>
+                    {(regions.data ?? []).map((r) => <option key={r.slug} value={r.slug}>{t.taxonomy('region', r.slug, r.name)}</option>)}
                   </Select>
                 )}
               </FormField>
-              <FormField label="Craft">
+              <FormField label={t('enquiry.sakhis.craft')}>
                 {(f) => (
                   <Select {...f} value={craft} onChange={setFilter('craft')}>
-                    <option value="">All crafts</option>
-                    {(crafts.data ?? []).map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+                    <option value="">{t('enquiry.sakhis.allCrafts')}</option>
+                    {(crafts.data ?? []).map((c) => <option key={c.slug} value={c.slug}>{t.taxonomy('craft', c.slug, c.name)}</option>)}
                   </Select>
                 )}
               </FormField>
-              <FormField label="Type of group">
+              <FormField label={t('enquiry.sakhis.type')}>
                 {(f) => (
                   <Select {...f} value={type} onChange={setFilter('type')}>
-                    <option value="">All types</option>
-                    {SELLER_GROUP_TYPES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+                    <option value="">{t('enquiry.sakhis.allTypes')}</option>
+                    {SELLER_GROUP_TYPES.map((g) => <option key={g.value} value={g.value}>{t.or(`enquiry.groupTypes.${g.value}`, g.label)}</option>)}
                   </Select>
                 )}
               </FormField>
-              <Button type="button" variant="neutral" onClick={clear} disabled={!active}>Clear filters</Button>
+              <Button type="button" variant="neutral" onClick={clear} disabled={!active}>{t('enquiry.sakhis.clear')}</Button>
             </form>
 
             <p role="status" className="mt-5 text-small text-brown-muted">
-              {query.isSuccess && `${query.data.length} ${query.data.length === 1 ? 'Sakhi group' : 'Sakhi groups'}${active ? ' match your filters' : ''}`}
+              {query.isSuccess && t(active ? 'enquiry.sakhis.countFiltered' : 'enquiry.sakhis.count', { count: query.data.length })}
             </p>
 
             <div className="mt-4">
@@ -79,14 +81,14 @@ export default function MeetSakhisPage() {
                 </div>
               )}
               {query.isError && (
-                <EmptyState icon={Users} title="We could not load the Sakhis" description="Something went wrong. Please try again." action={<Button onClick={() => query.refetch()}>Try again</Button>} />
+                <EmptyState icon={Users} title={t('enquiry.sakhis.loadError')} description={t('enquiry.sakhis.loadErrorBody')} action={<Button onClick={() => query.refetch()}>{t('common.tryAgain')}</Button>} />
               )}
               {query.isSuccess && query.data.length === 0 && (
                 <EmptyState
                   icon={Users}
-                  title="No Sakhis match these filters"
-                  description="Try a different region, craft or type of group."
-                  action={<Button onClick={clear}>Clear filters</Button>}
+                  title={t('enquiry.sakhis.noneTitle')}
+                  description={t('enquiry.sakhis.noneBody')}
+                  action={<Button onClick={clear}>{t('enquiry.sakhis.clear')}</Button>}
                 />
               )}
               {query.isSuccess && query.data.length > 0 && (
@@ -98,11 +100,11 @@ export default function MeetSakhisPage() {
           </div>
 
           <NextSteps
-            title="Keep exploring"
+            title={t('enquiry.sakhis.keepExploring')}
             items={[
-              { to: '/become-a-seller', label: 'Become a seller', text: 'Are you a woman entrepreneur or a group? Tell us about your work.' },
-              { to: '/odop', label: 'ODOP products', text: 'Browse One District One Product items, verified only.' },
-              { to: '/shg-products', label: 'Self Help Group products', text: 'Products from verified SHG sellers.' },
+              { to: '/become-a-seller', label: t('enquiry.sakhis.nextSeller'), text: t('enquiry.sakhis.nextSellerText') },
+              { to: '/odop', label: t('enquiry.sakhis.nextOdop'), text: t('enquiry.sakhis.nextOdopText') },
+              { to: '/shg-products', label: t('enquiry.sakhis.nextShg'), text: t('enquiry.sakhis.nextShgText') },
             ]}
           />
         </>

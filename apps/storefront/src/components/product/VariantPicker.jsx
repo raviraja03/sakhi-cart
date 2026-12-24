@@ -1,7 +1,9 @@
 import { cn } from '../../lib/cn.js';
+import { useT } from '../../i18n/useT.js';
 
 /** One radio group per variant, styled as chips. Native radios keep keyboard and screen-reader behaviour. */
 export default function VariantPicker({ variants, selection, onChange, error, idPrefix = 'variant' }) {
+  const t = useT();
   if (!variants?.length) return null;
   return (
     <div className="space-y-4">
@@ -41,7 +43,7 @@ export default function VariantPicker({ variants, selection, onChange, error, id
           </div>
         </fieldset>
       ))}
-      {error && <p role="alert" className="text-caption font-medium text-pink-600">{error}</p>}
+      {error && <p role="alert" className="text-caption font-medium text-pink-600">{t.maybe(error)}</p>}
     </div>
   );
 }

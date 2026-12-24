@@ -5,9 +5,11 @@ import Header from '../../components/layout/Header.jsx';
 import QuickViewProvider from '../../components/product/QuickViewProvider.jsx';
 import { liveData } from '../../data/api/source.js';
 import ShopSync from '../../features/shop/ShopSync.jsx';
+import { useT } from '../../i18n/useT.js';
 
 /** Public storefront shell: skip link, announcement, header, page outlet, footer. */
 export default function MainLayout() {
+  const t = useT();
   const navigation = useNavigation();
   const loading = navigation.state === 'loading';
 
@@ -18,7 +20,7 @@ export default function MainLayout() {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-md focus:bg-pink focus:px-4 focus:py-2 focus:text-white"
       >
-        Skip to main content
+        {t('nav.skipToContent')}
       </a>
 
       {/* Route-change progress indicator (lazy pages). */}

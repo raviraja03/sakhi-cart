@@ -4,9 +4,11 @@ import { ChevronDown } from 'lucide-react';
 import InfoPage from '../../components/info/InfoPage.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { useFaq } from '../../hooks/queries.js';
+import { useT } from '../../i18n/useT.js';
 
 /** A native <details> accordion: keyboard and screen reader support come for free, and it works without JS. */
 function FaqList({ groups }) {
+  const t = useT();
   const { hash } = useLocation();
   const target = decodeURIComponent(hash.replace(/^#/, ''));
   // Following /faq#some-question (for example from the Contact page) opens that question and scrolls to it.
@@ -17,7 +19,7 @@ function FaqList({ groups }) {
 
   return (
     <div className="container-page py-10">
-      <nav aria-label="FAQ topics" className="mb-8">
+      <nav aria-label={t('pages.faq.topics')} className="mb-8">
         <ul className="flex flex-wrap gap-2">
           {groups.map((g) => (
             <li key={g.id}><a href={`#group-${g.id}`} className="inline-flex min-h-9 items-center rounded-full border border-brown/25 px-3.5 text-small text-brown hover:border-pink hover:text-pink">{g.title}</a></li>
@@ -52,12 +54,12 @@ function FaqList({ groups }) {
       </div>
 
       <section aria-labelledby="faq-help" className="mt-12 max-w-3xl rounded-lg bg-gold-50 p-6">
-        <h2 id="faq-help" className="text-h4">Still have a question?</h2>
-        <p className="mt-1 text-small text-brown-muted">Policies are drafts while the marketplace is a demo. You can read them, or try the contact form.</p>
+        <h2 id="faq-help" className="text-h4">{t('pages.faq.still')}</h2>
+        <p className="mt-1 text-small text-brown-muted">{t('pages.faq.stillBody')}</p>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Button as={Link} to="/contact">Contact us</Button>
-          <Button as={Link} to="/shipping-policy" variant="neutral">Shipping &amp; Delivery</Button>
-          <Button as={Link} to="/refund-policy" variant="neutral">Refund Policy</Button>
+          <Button as={Link} to="/contact">{t('pages.faq.contact')}</Button>
+          <Button as={Link} to="/shipping-policy" variant="neutral">{t('pages.faq.shipping')}</Button>
+          <Button as={Link} to="/refund-policy" variant="neutral">{t('pages.faq.refund')}</Button>
         </div>
       </section>
     </div>
@@ -65,12 +67,13 @@ function FaqList({ groups }) {
 }
 
 export default function FaqPage() {
+  const t = useT();
   const query = useFaq();
   return (
     <InfoPage
-      eyebrow="Help"
-      title="Frequently Asked Questions"
-      description="Straight answers about this demo and how the live marketplace is intended to work."
+      eyebrow={t('pages.faq.eyebrow')}
+      title={t('pages.faq.title')}
+      description={t('pages.faq.description')}
       query={query}
     >
       {(data) => <FaqList groups={data.groups} />}

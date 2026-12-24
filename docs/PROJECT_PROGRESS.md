@@ -1,6 +1,27 @@
 # Project progress
 
-Last updated: 19 December 2026 (Milestone 2, Phase 10: production readiness review)
+Last updated: 24 December 2026 (client feedback, Phase 1: Hindi and English)
+
+## Client feedback implementation
+
+Six approved requirements, one phase at a time; each phase waits for approval before the next starts. Branch:
+`mobile-tablet-responsive`. Nothing is committed, migrated or deployed without approval.
+
+| Phase | Requirement | Status |
+|---|---|---|
+| 1 | Hindi and English: Hindi by default, language menu at the top right, choice kept across pages and visits | Complete, pending review |
+| 2 | Mobile and tablet optimisation (app-like, bottom navigation) | Stage 1 audit and Stage 2 foundation done earlier on this branch; rest not started |
+| 3 | Homepage banner carousel from the existing CMS banners | Not started |
+| 4 | Explore products by district (Rajasthan first) | Not started |
+| 5 | GI tag authenticity: indicators, certificates, admin approval | Not started |
+| 6 | Seller registration: only name, mobile, district and state required | Not started |
+
+Phase 1 covers the customer storefront: every fixed text of the shop, product, cart, checkout, order, account,
+support, sign-in and information pages, the header, footer, menus, forms, validation messages, toasts, empty and
+error states, and the names of the seeded categories, regions and crafts. Content that comes from the database or
+the CMS (product names and descriptions, seller stories, banners, CMS pages, FAQ answers, policy text, API messages)
+stays in the language it was written in; translating it needs database changes and is proposed in
+IMPLEMENTATION_NOTES.md ("Hindi and English"). The seller portal and the admin panel stay in English.
 
 ## Milestone 1: Premium client-demo customer website
 
@@ -12,7 +33,7 @@ Last updated: 19 December 2026 (Milestone 2, Phase 10: production readiness revi
 | 4 | Functional demo shopping: cart, coupons, wishlist, demo checkout, demo order confirmation | Complete, pending review |
 | 5 | Supporting pages: About, Our Mission, Meet Our Sakhis, seller profiles, Corporate / Bulk enquiry, Contact, FAQ, eight draft policies, plus Become a Seller, Track Order, Account (demo), Journal | Complete, pending review |
 | 6 | Final QA, design QA, performance, SEO and deployment preparation (Linux VPS, Nginx, SSL, rollback) | Complete, pending review. **Not yet deployed**: needs a server and domain |
-| 7 | Hindi (if approved), automated accessibility audit (axe / Lighthouse), Safari and Firefox, real devices | Not started |
+| 7 | Hindi (done for the storefront in client feedback Phase 1), automated accessibility audit (axe / Lighthouse), Safari and Firefox, real devices | Not started |
 
 Later phases are proposals and will be confirmed one at a time.
 
@@ -350,7 +371,7 @@ browser (last 5) and "Clear demo data" removes it, including the typed address.
 | 7 | Delivery PIN check is a demo estimate. Shipping charges, SLAs, returns and refunds are not fixed (PRD §11) and are stated as "to be confirmed". | Client / legal |
 | 8 | Header logo is small because the artwork cannot be cropped cleanly. A transparent or horizontal lock-up would help. | Client or designer |
 | 9 | Resolved in Phase 6: the original logo files moved to `apps/storefront/brand-source/` and are no longer deployed. | n/a |
-| 10 | Hindi scope, demo hosting target, and policy text pending legal approval (Phase 5 policies are drafts). | Client |
+| 10 | Hindi translations need a native speaker's review before launch (client feedback Phase 1); demo hosting target, and policy text pending legal approval (Phase 5 policies are drafts). | Client |
 | 11 | The site is `noindex` and robots blocks crawlers because it is a demo. At launch, build with `VITE_ALLOW_INDEXING=true` (DEPLOYMENT.md, section 10). | Launch |
 | 12 | Coupon codes, the free-shipping threshold and flat shipping are sample values. Real rules, tax handling and the payment gateway are Milestone 2 decisions. | Client / Milestone 2 |
 | 13 | Contact details (email, phone, hours, address) are sample values. Real details are needed before launch. | Client |

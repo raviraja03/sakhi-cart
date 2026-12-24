@@ -1,4 +1,5 @@
 import ErrorState from './ErrorState.jsx';
+import { useT } from '../../i18n/useT.js';
 
 /**
  * Standard loading / error / empty / success handling for a TanStack Query result, so no section can
@@ -9,12 +10,13 @@ import ErrorState from './ErrorState.jsx';
  *   </QueryBoundary>
  */
 export default function QueryBoundary({ query, skeleton, isEmpty, empty, errorTitle, children }) {
+  const t = useT();
   if (query.isPending) return skeleton ?? null;
   if (query.isError) {
     return (
       <ErrorState
-        title={errorTitle ?? 'We could not load this section'}
-        description="Something went wrong while loading. Please try again."
+        title={errorTitle ?? t('common.error.section')}
+        description={t('common.error.sectionBody')}
         onRetry={() => query.refetch()}
       />
     );

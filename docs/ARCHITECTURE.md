@@ -187,3 +187,17 @@ Rules:
   Nginx serves with an SPA fallback, immutable caching for `/assets`, no-cache HTML, gzip and a Content-Security-Policy that matches the app (same-origin only). `deploy/` and `docs/DEPLOYMENT.md`.
 - **Dev-only page.** `/style-guide` exists only in dev or with `VITE_ENABLE_STYLE_GUIDE=true`.
 
+## Languages (client feedback, Phase 1)
+
+The storefront is in Hindi (default) and English. `src/i18n/` holds the language store (Zustand, saved in
+`localStorage` as `sakhi-cart-lang`), the message catalogues (`messages/<area>.js`, each `{ en, hi }`), the
+translator (fallback Hindi -> English -> key, `{values}`, plurals, rich-text tags) and `useT()`. Rules:
+
+- Components never contain display text; they call `t("area.key")`. New text needs an English and a Hindi entry,
+  or `i18n.test.jsx` fails.
+- Schemas return message keys (or `keyed(key, values)`); form components translate them.
+- Text from the API or CMS is shown as it comes (`t.maybe`, `t.or`, `t.taxonomy` for seeded names by slug).
+- Formatting goes through `lib/format.js`, which uses the active language's `Intl` locale.
+- `<html lang>` follows the language; Devanagari text uses Noto Sans Devanagari via `:lang(hi)`.
+
+The seller portal and the admin panel are English only. Details and limits: IMPLEMENTATION_NOTES.md, "Hindi and English".

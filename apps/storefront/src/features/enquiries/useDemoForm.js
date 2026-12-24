@@ -18,9 +18,9 @@ export function useDemoForm({ schema, defaults, submit }) {
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'VALIDATION_ERROR') {
         Object.entries(error.details?.fields ?? {}).forEach(([field, message]) => form.setError(field, { message }));
-        setProblem('Some details need correcting. Please check the highlighted fields.');
+        setProblem('enquiry.problemFields');
       } else {
-        setProblem('We could not submit this just now. Nothing was sent. Please try again.');
+        setProblem('enquiry.problemSubmit');
       }
     },
   });

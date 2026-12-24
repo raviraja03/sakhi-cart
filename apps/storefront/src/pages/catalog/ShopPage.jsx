@@ -1,17 +1,19 @@
 import CatalogListing from '../../components/catalog/CatalogListing.jsx';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import PageMeta from '../../components/layout/PageMeta.jsx';
+import { useT } from '../../i18n/useT.js';
 
 /** Shop All: the whole catalogue with filters, sorting and pagination. */
 export default function ShopPage() {
+  const t = useT();
   return (
     <>
-      <PageMeta title="Shop all products" description="Browse handmade, ODOP, GI-tagged and SHG products from women entrepreneurs and artisans across India." />
+      <PageMeta title={t('catalog.shop.metaTitle')} description={t('catalog.shop.metaDescription')} />
       <PageHeader
-        eyebrow="Shop"
-        title="All products"
-        description="Handmade pieces from women-led groups and artisans across India. Filter by craft, region, material or seller."
-        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Shop' }]}
+        eyebrow={t('nav.groups.shop')}
+        title={t('catalog.shop.title')}
+        description={t('catalog.shop.body')}
+        breadcrumbs={[{ label: t('nav.home'), to: '/' }, { label: t('nav.groups.shop') }]}
       />
       <CatalogListing />
     </>

@@ -9,6 +9,7 @@ import Button from '../../ui/Button.jsx';
 import QueryBoundary from '../../ui/QueryBoundary.jsx';
 import { Skeleton } from '../../ui/Skeleton.jsx';
 import { initials } from '../../../lib/text.js';
+import { useT } from '../../../i18n/useT.js';
 
 /** Section wrapper with a consistent heading. */
 export function Section({ id, title, children, className }) {
@@ -22,16 +23,18 @@ export function Section({ id, title, children, className }) {
 
 /** Craft, material, dimensions, care and origin in one scannable table. */
 export function SpecsTable({ product }) {
+  const t = useT();
+  const s = (k) => t(`product.specs.${k}`);
   const rows = [
-    ['Craft', <Link key="c" to={`/crafts/${product.craftSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600">{product.craftName}</Link>],
-    ['Materials', product.materials.join(', ') || null],
-    ['Colour', product.colour],
-    ['Dimensions', product.dimensions],
-    ['Weight', formatWeight(product.weightGrams)],
-    ['Care instructions', product.careInstructions],
-    ['Origin', <Link key="o" to={`/regions/${product.regionSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600">{product.sellerLocation}</Link>],
-    ['Made by', <Link key="s" to={`/sellers/${product.sellerSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600">{product.sellerName}</Link>],
-    ['SKU', product.sku],
+    [s('craft'), <Link key="c" to={`/crafts/${product.craftSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600">{product.craftName}</Link>],
+    [s('materials'), product.materials.join(', ') || null],
+    [s('colour'), product.colour],
+    [s('dimensions'), product.dimensions],
+    [s('weight'), formatWeight(product.weightGrams)],
+    [s('care'), product.careInstructions],
+    [s('origin'), <Link key="o" to={`/regions/${product.regionSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600">{product.sellerLocation}</Link>],
+    [s('madeBy'), <Link key="s" to={`/sellers/${product.sellerSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600">{product.sellerName}</Link>],
+    [s('sku'), product.sku],
   ].filter(([, value]) => value);
 
   return (
@@ -51,21 +54,23 @@ export function SpecsTable({ product }) {
  * handmade says so plainly. In this demo all values are samples, and the section says that too.
  */
 export function ProvenanceSection({ product }) {
+  const t = useT();
+  const c = (k, vars) => t(`product.claims.${k}`, vars);
   const p = product.provenance;
   const items = [];
   if (isVerified(p.handmade)) {
-    items.push({ key: 'handmade', icon: Hand, tone: 'text-leaf', title: 'Handmade', text: 'Made largely by hand in small batches. Slight variations in colour, texture and size are natural and are part of its character.' });
+    items.push({ key: 'handmade', icon: Hand, tone: 'text-leaf', title: c('handmadeTitle'), text: c('handmadeText') });
   } else {
-    items.push({ key: 'not-handmade', icon: Info, tone: 'text-brown-muted', title: 'Not handmade', text: 'This product is not handmade. We label this clearly so you always know what you are buying.' });
+    items.push({ key: 'not-handmade', icon: Info, tone: 'text-brown-muted', title: c('notHandmadeTitle'), text: c('notHandmadeText') });
   }
   if (isVerified(p.odop)) {
-    items.push({ key: 'odop', icon: MapPinned, tone: 'text-marigold-text', title: 'ODOP: One District One Product', text: `Recognised as a signature product of ${product.sellerLocation}.` });
+    items.push({ key: 'odop', icon: MapPinned, tone: 'text-marigold-text', title: c('odopTitle'), text: c('odopText', { place: product.sellerLocation }) });
   }
   if (isVerified(p.gi)) {
-    items.push({ key: 'gi', icon: Tag, tone: 'text-pink', title: 'Geographical Indication (GI)', text: `${product.craftName} is a craft tied to ${product.regionName}, with GI status.` });
+    items.push({ key: 'gi', icon: Tag, tone: 'text-pink', title: c('giTitle'), text: c('giText', { craft: product.craftName, region: product.regionName }) });
   }
   if (isVerified(p.shg)) {
-    items.push({ key: 'shg', icon: Users, tone: 'text-brown', title: 'Made by a Self Help Group', text: `Made by ${product.sellerName}, a women-led Self Help Group. Your purchase supports their enterprise.` });
+    items.push({ key: 'shg', icon: Users, tone: 'text-brown', title: c('shgTitle'), text: c('shgText', { seller: product.sellerName }) });
   }
 
   return (
@@ -75,7 +80,7 @@ export function ProvenanceSection({ product }) {
           <li key={key} className="flex gap-3 rounded-lg border border-line bg-white p-4">
             <span className={cn('grid size-10 shrink-0 place-items-center rounded-full bg-ivory', tone)}><Icon className="size-5" aria-hidden="true" /></span>
             <div>
-              <h3 className="flex items-center gap-1.5 text-h4">{title}{key !== 'not-handmade' && <BadgeCheck className="size-4 text-leaf" aria-label="Verified" />}</h3>
+              <h3 className="flex items-center gap-1.5 text-h4">{title}{key !== 'not-handmade' && <BadgeCheck className="size-4 text-leaf" aria-label={c('verified')} />}</h3>
               <p className="mt-1 text-small text-brown-muted">{text}</p>
             </div>
           </li>
@@ -83,7 +88,7 @@ export function ProvenanceSection({ product }) {
       </ul>
       <p className="mt-3 flex items-start gap-1.5 text-caption text-brown-muted">
         <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-        In this demo, classification labels are sample values. In the live marketplace each is shown only with verified evidence.
+        {c('demoNote')}
       </p>
     </div>
   );
@@ -92,10 +97,11 @@ export function ProvenanceSection({ product }) {
 
 /** The seller's identity and story, linking to their storefront. */
 export function SellerCard({ seller, product }) {
+  const t = useT();
   return (
-    <aside aria-label="About the seller" className="rounded-lg border border-line bg-white p-5 shadow-card">
+    <aside aria-label={t('product.seller.label')} className="rounded-lg border border-line bg-white p-5 shadow-card">
       <div className="flex items-center gap-3">
-        <span role="img" aria-label={`${product.sellerName} (photo placeholder)`} className="grid size-14 shrink-0 place-items-center rounded-full bg-ivory text-h4 font-semibold text-pink">{initials(product.sellerName)}</span>
+        <span role="img" aria-label={t('product.seller.photoPlaceholder', { name: product.sellerName })} className="grid size-14 shrink-0 place-items-center rounded-full bg-ivory text-h4 font-semibold text-pink">{initials(product.sellerName)}</span>
         <div className="min-w-0">
           <h3 className="text-h4">{product.sellerName}</h3>
           <p className="flex items-center gap-1 text-caption text-brown-muted"><MapPin className="size-3.5" aria-hidden="true" /> {product.sellerLocation}</p>
@@ -103,12 +109,12 @@ export function SellerCard({ seller, product }) {
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {seller?.groupTypeLabel && <Badge tone="gold" size="sm">{seller.groupTypeLabel}</Badge>}
-        <Badge tone="solid-brown" size="sm">Sample seller (demo)</Badge>
+        <Badge tone="solid-brown" size="sm">{t('product.seller.sample')}</Badge>
       </div>
       {seller?.tagline && <p className="mt-3 text-small font-medium text-brown">{seller.tagline}</p>}
       {seller?.story && <p className="mt-2 text-small text-brown-muted">{seller.story}</p>}
       <Button as={Link} to={`/sellers/${product.sellerSlug}`} variant="secondary" size="sm" className="mt-4" fullWidth>
-        Visit {product.sellerName}
+        {t('product.seller.visit', { name: product.sellerName })}
       </Button>
     </aside>
   );
@@ -131,22 +137,24 @@ function Disclosure({ icon: Icon, title, children }) {
  * (PRD §11), so this states what is known and says plainly what will be confirmed before launch.
  */
 export function ShippingReturns({ product }) {
+  const t = useT();
+  const s = (k, vars) => t(`product.shippingReturns.${k}`, vars);
   return (
     <div className="rounded-lg border border-line bg-white">
-      <Disclosure icon={Truck} title="Shipping and delivery">
-        <p>Shipping charges and delivery times are calculated at checkout from your PIN code. Final rates and timelines will be confirmed before launch.</p>
+      <Disclosure icon={Truck} title={s('shippingTitle')}>
+        <p>{s('shippingBody')}</p>
         {product.stockStatus === 'made_to_order' && (
-          <p className="mt-2 font-medium text-brown">This item is made to order{product.leadTimeDays ? `, taking about ${product.leadTimeDays} days before dispatch` : ''}. Made-to-order terms will be shown at checkout.</p>
+          <p className="mt-2 font-medium text-brown">{product.leadTimeDays ? s('madeToOrderDays', { count: product.leadTimeDays }) : s('madeToOrder')}</p>
         )}
-        <p className="mt-2"><Link to="/shipping-policy" className="text-pink underline underline-offset-4">Read the shipping policy</Link></p>
+        <p className="mt-2"><Link to="/shipping-policy" className="text-pink underline underline-offset-4">{s('shippingPolicy')}</Link></p>
       </Disclosure>
-      <Disclosure icon={Undo2} title="Returns, exchanges and refunds">
-        <p>Return eligibility depends on the product and will be shown here before you buy. Because handmade items vary naturally, minor variation is not a defect. Defective or misdescribed items are always covered.</p>
-        <p className="mt-2">The return window, refund timelines and cancellation rules are pending business and legal approval.</p>
+      <Disclosure icon={Undo2} title={s('returnsTitle')}>
+        <p>{s('returnsBody')}</p>
+        <p className="mt-2">{s('returnsPending')}</p>
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-          <Link to="/returns-and-exchange" className="text-pink underline underline-offset-4">Returns and exchange</Link>
-          <Link to="/refund-policy" className="text-pink underline underline-offset-4">Refunds</Link>
-          <Link to="/cancellation-policy" className="text-pink underline underline-offset-4">Cancellation</Link>
+          <Link to="/returns-and-exchange" className="text-pink underline underline-offset-4">{s('returnsLink')}</Link>
+          <Link to="/refund-policy" className="text-pink underline underline-offset-4">{s('refundsLink')}</Link>
+          <Link to="/cancellation-policy" className="text-pink underline underline-offset-4">{s('cancellationLink')}</Link>
         </p>
       </Disclosure>
     </div>
@@ -163,40 +171,41 @@ function Stars({ value }) {
 
 /** Sample ratings and reviews. Everything here is demo content and labelled as such. */
 export function ReviewsSection({ slug }) {
+  const t = useT();
   const query = useProductReviews(slug);
   return (
     <QueryBoundary
       query={query}
-      errorTitle="We could not load reviews"
+      errorTitle={t('common.loadError.reviews')}
       skeleton={<div className="space-y-3"><Skeleton className="h-16 w-full max-w-sm" /><Skeleton className="h-24 w-full" /></div>}
     >
       {({ rating, reviews, isDemo }) => (!isDemo || !rating) ? (
-        <p className="rounded-lg bg-ivory p-4 text-small text-brown-muted">No reviews yet. Reviews from customers who bought this product will appear here.</p>
+        <p className="rounded-lg bg-ivory p-4 text-small text-brown-muted">{t('product.reviews.none')}</p>
       ) : (
         <div>
           <div className="flex flex-wrap items-center gap-4 rounded-lg bg-ivory p-4">
             <p className="text-display !text-brown">{rating.average.toFixed(1)}</p>
             <div>
               <Stars value={rating.average} />
-              <p className="mt-1 text-small text-brown-muted">Based on {rating.count} sample reviews</p>
+              <p className="mt-1 text-small text-brown-muted">{t('product.reviews.basedOn', { count: rating.count })}</p>
             </div>
-            <Badge tone="solid-brown" size="sm" className="ml-auto">Demo data</Badge>
+            <Badge tone="solid-brown" size="sm" className="ml-auto">{t('product.reviews.demoData')}</Badge>
           </div>
           <p className="mt-3 flex items-start gap-1.5 text-caption text-brown-muted">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            These ratings and reviews are sample content for the demo. They are not from real customers.
+            {t('product.reviews.demoNote')}
           </p>
           <ul className="mt-4 space-y-4">
             {reviews.map((r) => (
               <li key={r.id} className="rounded-lg border border-line bg-white p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <Stars value={r.rating} />
-                  <span className="sr-only">{r.rating} out of 5</span>
+                  <span className="sr-only">{t('product.reviews.outOf', { rating: r.rating })}</span>
                   <h3 className="text-small font-semibold text-brown">{r.title}</h3>
-                  <Badge tone="gold" size="sm">Sample review</Badge>
+                  <Badge tone="gold" size="sm">{t('product.reviews.sample')}</Badge>
                 </div>
                 <p className="mt-2 text-small text-ink">{r.body}</p>
-                <p className="mt-2 text-caption text-brown-muted">{r.author}, {r.place} · {new Date(r.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                <p className="mt-2 text-caption text-brown-muted">{r.author}, {r.place} · {new Date(r.date).toLocaleDateString(t.locale, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
               </li>
             ))}
           </ul>

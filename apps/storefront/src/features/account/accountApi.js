@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authedRequest, customerClient } from '../../data/auth/authClient.js';
 import { useAuthStore } from '../auth/authStore.js';
+import { keyed } from '../../i18n/keyed.js';
 
 /**
  * The signed-in customer's support requests, in-app notifications and communication choices (live API only; the API
@@ -88,12 +89,13 @@ export function useSavePreferences() {
 }
 
 /** Files the person picked, checked before upload (the API checks them again from their bytes). Returns an error text or ''. */
+// Problems are message keys with values; FormField shows them in the visitor's language.
 export function checkFiles(files) {
-  if (files.length > MAX_FILES) return `Attach at most ${MAX_FILES} files.`;
+  if (files.length > MAX_FILES) return keyed('support.ticket.tooMany', { max: MAX_FILES });
   const big = files.find((f) => f.size > MAX_FILE_BYTES);
-  if (big) return `${big.name} is larger than 5 MB.`;
+  if (big) return keyed('support.ticket.tooBig', { name: big.name });
   const wrong = files.find((f) => !/\.(pdf|jpe?g|png|webp)$/i.test(f.name));
-  if (wrong) return `${wrong.name} is not a PDF, JPEG, PNG or WebP file.`;
+  if (wrong) return keyed('support.ticket.wrongType', { name: wrong.name });
   return '';
 }
 

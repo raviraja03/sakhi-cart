@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/cn.js';
 import IconButton from './IconButton.jsx';
+import { useT } from '../../i18n/useT.js';
 
 const panelStyles = {
   center: {
@@ -21,6 +22,7 @@ const sizes = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' };
  * element: focus is trapped, Escape closes, and focus returns to the trigger.
  */
 export default function Overlay({ open, onClose, side = 'center', size = 'md', title, children, footer, className }) {
+  const t = useT();
   const ref = useRef(null);
   const titleId = useId();
 
@@ -59,7 +61,7 @@ export default function Overlay({ open, onClose, side = 'center', size = 'md', t
             <h2 id={titleId} className="text-h4">
               {title}
             </h2>
-            <IconButton icon={X} label="Close" size="sm" onClick={onClose} />
+            <IconButton icon={X} label={t('common.close')} size="sm" onClick={onClose} />
           </div>
           <div className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4', side !== 'center' && !footer ? 'pb-safe-4' : 'pb-4')}>{children}</div>
           {footer && <div className={cn('shrink-0 border-t border-line bg-ivory px-5 pt-3', side === 'center' ? 'pb-3' : 'pb-safe-3')}>{footer}</div>}

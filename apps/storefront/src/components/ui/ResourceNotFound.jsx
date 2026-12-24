@@ -4,28 +4,31 @@ import { categories } from '../../constants/navigation.js';
 import Button from './Button.jsx';
 import EmptyState from './EmptyState.jsx';
 import PageMeta from '../layout/PageMeta.jsx';
+import { useT } from '../../i18n/useT.js';
 
 /** Shown when a slug in the URL does not match anything (e.g. /category/nonsense). */
-export default function ResourceNotFound({ what = 'page', backTo = '/shop', backLabel = 'Browse the shop' }) {
+export default function ResourceNotFound({ what = 'page', backTo = '/shop', backLabel }) {
+  const t = useT();
+  const kind = ['page', 'product', 'category', 'subcategory', 'collection', 'seller', 'region', 'craft', 'order', 'article', 'story', 'policy'].includes(what) ? what : 'page';
   return (
     <section className="container-page py-section-sm">
-      <PageMeta title={`${what[0].toUpperCase()}${what.slice(1)} not found`} noindex />
+      <PageMeta title={t(`common.notFound.metaTitle.${kind}`)} noindex />
       <EmptyState
         className="py-12"
         icon={Compass}
-        title={`We couldn't find that ${what}`}
-        description="The link may be old or mistyped. Try one of these instead."
+        title={t('common.notFound.heading', { what: t(`common.notFound.what.${kind}`) })}
+        description={t('common.notFound.body')}
         action={
           <>
-            <Button as={Link} to={backTo}>{backLabel}</Button>
-            <Button as={Link} to="/" variant="secondary">Go to home</Button>
+            <Button as={Link} to={backTo}>{backLabel ?? t('common.browseShop')}</Button>
+            <Button as={Link} to="/" variant="secondary">{t('common.goHome')}</Button>
           </>
         }
       />
       <ul className="mx-auto mt-2 flex max-w-2xl flex-wrap justify-center gap-2">
         {categories.map((c) => (
           <li key={c.slug}>
-            <Link to={c.to} className="inline-flex min-h-9 items-center rounded-full border border-brown/25 px-3.5 text-small text-brown hover:border-pink hover:text-pink">{c.name}</Link>
+            <Link to={c.to} className="inline-flex min-h-9 items-center rounded-full border border-brown/25 px-3.5 text-small text-brown hover:border-pink hover:text-pink">{t.or(c.labelKey, c.name)}</Link>
           </li>
         ))}
       </ul>

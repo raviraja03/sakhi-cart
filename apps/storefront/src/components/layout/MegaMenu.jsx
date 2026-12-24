@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { cn } from '../../lib/cn.js';
 import { collectionLinks, identityLinks } from '../../constants/navigation.js';
 import { useNavCategories } from '../../hooks/useNavCategories.js';
+import { useT } from '../../i18n/useT.js';
 
 function Column({ title, children }) {
   return (
@@ -30,6 +31,7 @@ function MenuLink({ to, onNavigate, children, hint }) {
  * users. Escape and outside clicks close it; link clicks close it via onNavigate.
  */
 export default function MegaMenu({ label }) {
+  const t = useT();
   const categories = useNavCategories();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
@@ -75,41 +77,41 @@ export default function MegaMenu({ label }) {
           className="absolute inset-x-0 top-full z-30 border-b border-t border-line bg-white shadow-lift animate-fade-in"
         >
           <div className="container-page grid grid-cols-4 gap-8 py-8">
-            <Column title="Shop by category">
+            <Column title={t('nav.groups.shopByCategory')}>
               {categories.map((c) => (
                 <MenuLink key={c.slug} to={c.to} onNavigate={close}>
-                  {c.name}
+                  {t.or(c.labelKey, c.name)}
                 </MenuLink>
               ))}
             </Column>
-            <Column title="Shop by identity">
+            <Column title={t('nav.groups.shopByIdentity')}>
               {identityLinks.map((l) => (
-                <MenuLink key={l.to} to={l.to} onNavigate={close} hint={l.description}>
-                  {l.name}
+                <MenuLink key={l.to} to={l.to} onNavigate={close} hint={t(l.hintKey)}>
+                  {t(l.labelKey)}
                 </MenuLink>
               ))}
             </Column>
-            <Column title="Collections">
+            <Column title={t('nav.groups.collections')}>
               {collectionLinks.map((l) => (
                 <MenuLink key={l.to} to={l.to} onNavigate={close}>
-                  {l.name}
+                  {t(l.labelKey)}
                 </MenuLink>
               ))}
             </Column>
             <div className="relative overflow-hidden rounded-lg bg-ivory p-6">
               <span className="motif-dots absolute inset-0 opacity-20" aria-hidden="true" />
               <div className="relative">
-                <p className="text-eyebrow uppercase text-leaf">Behind every product</p>
-                <p className="mt-2 text-h4">Meet the women who make it</p>
+                <p className="text-eyebrow uppercase text-leaf">{t('nav.mega.eyebrow')}</p>
+                <p className="mt-2 text-h4">{t('nav.mega.title')}</p>
                 <p className="mt-2 text-small text-brown-muted">
-                  Discover the Self Help Groups and artisans behind Sakhi Cart.
+                  {t('nav.mega.body')}
                 </p>
                 <Link
                   to="/meet-our-sakhis"
                   onClick={close}
                   className="mt-4 inline-block text-small font-medium text-pink underline underline-offset-4 hover:text-pink-600"
                 >
-                  Meet our Sakhis
+                  {t('nav.mega.cta')}
                 </Link>
               </div>
             </div>

@@ -6,6 +6,7 @@ import QueryBoundary from '../../components/ui/QueryBoundary.jsx';
 import { TextSkeleton } from '../../components/ui/Skeleton.jsx';
 import { catalogueSource } from '../../data/api/catalog.js';
 import { useImageCredits } from '../../hooks/queries.js';
+import { useT } from '../../i18n/useT.js';
 
 /**
  * Attribution for every photograph. Most images are CC BY-SA or CC BY, which require the creator to be
@@ -13,37 +14,37 @@ import { useImageCredits } from '../../hooks/queries.js';
  * product gallery.
  */
 export default function ImageCreditsPage() {
+  const t = useT();
   const query = useImageCredits();
   return (
     <>
-      <PageMeta title="Image credits" description="Credits and licences for the photographs used on Sakhi Cart." />
+      <PageMeta title={t('catalog.credits.title')} description={t('catalog.credits.metaDescription')} />
       <PageHeader
-        eyebrow="Credits"
-        title="Image credits"
+        eyebrow={t('catalog.credits.eyebrow')}
+        title={t('catalog.credits.title')}
         description={catalogueSource === 'api'
-          ? 'Credits and licences for the openly licensed photographs on Sakhi Cart. Photographs that sellers took themselves are not listed.'
-          : 'The photographs on this demo site are openly licensed images from Wikimedia Commons. They illustrate each craft and are not photos of any seller’s actual stock.'}
-        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Image credits' }]}
+          ? t('catalog.credits.bodyLive')
+          : t('catalog.credits.bodyDemo')}
+        breadcrumbs={[{ label: t('nav.home'), to: '/' }, { label: t('catalog.credits.title') }]}
       />
       <div className="container-page py-10">
         <p className="max-w-prose text-small text-brown-muted">
-          Thank you to the photographers and institutions listed below. Each image is shown under its own licence. Where a licence
-          is CC BY-SA, resized copies used here are shared under the same licence. Real maker photography will replace these images.
+          {t('catalog.credits.thanks')}
         </p>
         <div className="mt-6">
-          <QueryBoundary query={query} errorTitle="We could not load the credits" skeleton={<TextSkeleton lines={8} />}>
+          <QueryBoundary query={query} errorTitle={t('common.loadError.credits')} skeleton={<TextSkeleton lines={8} />}>
             {(credits) => (
               <>
-                <p className="mb-3 text-small text-brown-muted">{credits.length} photographs</p>
+                <p className="mb-3 text-small text-brown-muted">{t('catalog.credits.count', { count: credits.length })}</p>
                 <div className="overflow-x-auto rounded-lg border border-line bg-white">
                   <table className="w-full min-w-[40rem] text-left text-small">
-                    <caption className="sr-only">Photograph credits</caption>
+                    <caption className="sr-only">{t('catalog.credits.caption')}</caption>
                     <thead className="border-b border-line bg-ivory text-caption uppercase text-brown-muted">
                       <tr>
-                        <th scope="col" className="px-4 py-3">Photograph</th>
-                        <th scope="col" className="px-4 py-3">Creator</th>
-                        <th scope="col" className="px-4 py-3">Licence</th>
-                        <th scope="col" className="px-4 py-3">Used for</th>
+                        <th scope="col" className="px-4 py-3">{t('catalog.credits.photograph')}</th>
+                        <th scope="col" className="px-4 py-3">{t('catalog.credits.creator')}</th>
+                        <th scope="col" className="px-4 py-3">{t('catalog.credits.licence')}</th>
+                        <th scope="col" className="px-4 py-3">{t('catalog.credits.usedFor')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
@@ -52,7 +53,7 @@ export default function ImageCreditsPage() {
                           <td className="px-4 py-3">
                             {c.source ? (
                               <a href={c.source} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 font-medium text-pink underline underline-offset-4 hover:text-pink-600">
-                                {c.title}<ExternalLink className="size-3.5" aria-label="(opens in a new tab)" />
+                                {c.title}<ExternalLink className="size-3.5" aria-label={t('catalog.credits.newTab')} />
                               </a>
                             ) : <span className="font-medium text-ink">{c.title}</span>}
                           </td>
@@ -63,7 +64,7 @@ export default function ImageCreditsPage() {
                           <td className="px-4 py-3">
                             {c.products.length ? c.products.map((p, i) => (
                               <span key={p.id}>{i > 0 && ', '}<Link to={`/products/${p.slug}`} className="underline underline-offset-4 hover:text-pink">{p.title}</Link></span>
-                            )) : <span className="text-brown-muted">Home page</span>}
+                            )) : <span className="text-brown-muted">{t('catalog.credits.homePage')}</span>}
                           </td>
                         </tr>
                       ))}

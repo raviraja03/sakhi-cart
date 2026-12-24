@@ -26,6 +26,7 @@ import Input from '../../components/ui/Input.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { useToast } from '../../components/ui/toast/useToast.js';
+import { useT } from '../../i18n/useT.js';
 
 const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
@@ -46,6 +47,7 @@ function Step({ number, title, children }) {
  * DEMO order. It never asks for card, UPI or bank details, never takes payment, and never reports a payment as made.
  */
 export default function CheckoutPage() {
+  const t = useT();
   const navigate = useNavigate();
   const toast = useToast();
   const { lines, couponCode, totals, config } = useCartSummary();
@@ -67,7 +69,7 @@ export default function CheckoutPage() {
     onSuccess: (order) => {
       saveOrder(order);
       clearCart();
-      toast.success('Demo order recorded. No payment was taken.', { title: order.number });
+      toast.success(t('shop.checkout.recorded'), { title: order.number });
       navigate(`/order-confirmation/${order.id}`, { replace: true });
     },
     onError: (error) => {
@@ -79,8 +81,8 @@ export default function CheckoutPage() {
         // Live catalogue: show the server's current cart (re-checked prices and stock) behind the message.
         useCartStore.getState().load?.().catch(() => {});
       } else {
-        setProblem({ kind: 'generic', message: 'We could not place your demo order just now. Nothing was charged. Please try again.' });
-        toast.error('We could not place your demo order. Please try again.');
+        setProblem({ kind: 'generic', message: t('shop.checkout.genericProblem') });
+        toast.error(t('shop.checkout.genericToast'));
       }
     },
   });
@@ -105,14 +107,14 @@ export default function CheckoutPage() {
   if (lines.length === 0) {
     return (
       <>
-        <PageMeta title="Checkout" noindex />
-        <PageHeader title="Checkout" breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Cart', to: '/cart' }, { label: 'Checkout' }]} />
+        <PageMeta title={t('shop.checkout.title')} noindex />
+        <PageHeader title={t('shop.checkout.title')} breadcrumbs={[{ label: t('nav.home'), to: '/' }, { label: t('shop.crumbs.cart'), to: '/cart' }, { label: t('shop.crumbs.checkout') }]} />
         <div className="container-page py-10">
           <EmptyState
             icon={ShoppingBag}
-            title="Your cart is empty"
-            description="Add something to your cart before checking out."
-            action={<Button as={Link} to="/shop">Continue shopping</Button>}
+            title={t('cart.drawer.emptyTitle')}
+            description={t('shop.checkout.emptyBody')}
+            action={<Button as={Link} to="/shop">{t('shop.continueShopping')}</Button>}
           />
         </div>
       </>
@@ -123,110 +125,109 @@ export default function CheckoutPage() {
 
   return (
     <>
-      <PageMeta title="Demo checkout" noindex />
+      <PageMeta title={t('shop.checkout.demoTitle')} noindex />
       <PageHeader
-        eyebrow="Demo checkout"
-        title="Checkout"
-        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Cart', to: '/cart' }, { label: 'Checkout' }]}
+        eyebrow={t('shop.checkout.demoTitle')}
+        title={t('shop.checkout.title')}
+        breadcrumbs={[{ label: t('nav.home'), to: '/' }, { label: t('shop.crumbs.cart'), to: '/cart' }, { label: t('shop.crumbs.checkout') }]}
       />
 
       <div className="container-page py-8">
-        <DemoNotice title="This is a demo checkout">
-          No payment is taken, nothing will be shipped, and no email or SMS is sent. Please <strong>do not enter real personal details</strong>:
-          what you type stays in this browser only, so the confirmation page can show it.
+        <DemoNotice title={t('shop.checkout.demoNoticeTitle')}>
+          {t.rich('shop.checkout.demoNoticeBody', { b: (s) => <strong>{s}</strong> })}
         </DemoNotice>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="min-w-0 space-y-6" aria-label="Demo checkout form">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="min-w-0 space-y-6" aria-label={t('shop.checkout.formLabel')}>
             {problem && (
               <div role="alert" className="flex gap-3 rounded-lg border border-pink/40 bg-pink-50 p-4 text-small text-pink-600">
                 <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
                 <div>
-                  <p className="font-semibold">{problem.kind === 'cart' ? 'Your cart changed' : 'We could not place your demo order'}</p>
+                  <p className="font-semibold">{problem.kind === 'cart' ? t('shop.checkout.cartChanged') : t('shop.checkout.couldNotPlace')}</p>
                   <p>{problem.message}</p>
                   {problem.issues?.length > 0 && (
                     <ul className="mt-1 list-disc pl-5">
                       {problem.issues.map((i) => <li key={i.productId}>{i.title}: {i.problem}</li>)}
                     </ul>
                   )}
-                  {problem.kind === 'cart' && <Link to="/cart" className="mt-2 inline-block font-medium underline underline-offset-4">Review your cart</Link>}
+                  {problem.kind === 'cart' && <Link to="/cart" className="mt-2 inline-block font-medium underline underline-offset-4">{t('shop.reviewCart')}</Link>}
                 </div>
               </div>
             )}
 
-            <Step number={1} title="Contact information">
+            <Step number={1} title={t('shop.checkout.stepContact')}>
               <div className="grid gap-5 sm:grid-cols-2">
-                <FormField label="Full name" required error={errors.fullName?.message} className="sm:col-span-2">
+                <FormField label={t('shop.checkout.fullName')} required error={errors.fullName?.message} className="sm:col-span-2">
                   {(f) => <Input autoComplete="name" {...f} {...register('fullName')} />}
                 </FormField>
-                <FormField label="Email address" required error={errors.email?.message}>
+                <FormField label={t('shop.checkout.email')} required error={errors.email?.message}>
                   {(f) => <Input type="email" autoComplete="email" {...f} {...register('email')} />}
                 </FormField>
-                <FormField label="Mobile number" required error={errors.phone?.message} hint="10-digit Indian mobile number">
+                <FormField label={t('shop.checkout.mobile')} required error={errors.phone?.message} hint={t('shop.checkout.mobileHint')}>
                   {(f) => <Input type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} {...f} {...register('phone')} />}
                 </FormField>
               </div>
             </Step>
 
-            <Step number={2} title="Delivery address">
+            <Step number={2} title={t('shop.checkout.stepAddress')}>
               <div className="grid gap-5 sm:grid-cols-2">
-                <FormField label="House number and street" required error={errors.line1?.message} className="sm:col-span-2">
+                <FormField label={t('shop.checkout.line1')} required error={errors.line1?.message} className="sm:col-span-2">
                   {(f) => <Input autoComplete="address-line1" {...f} {...register('line1')} />}
                 </FormField>
-                <FormField label="Apartment, locality or area" error={errors.line2?.message}>
+                <FormField label={t('shop.checkout.line2')} error={errors.line2?.message}>
                   {(f) => <Input autoComplete="address-line2" {...f} {...register('line2')} />}
                 </FormField>
-                <FormField label="Landmark (optional)" error={errors.landmark?.message}>
+                <FormField label={t('shop.checkout.landmark')} error={errors.landmark?.message}>
                   {(f) => <Input {...f} {...register('landmark')} />}
                 </FormField>
-                <FormField label="City or town" required error={errors.city?.message}>
+                <FormField label={t('shop.checkout.city')} required error={errors.city?.message}>
                   {(f) => <Input autoComplete="address-level2" {...f} {...register('city')} />}
                 </FormField>
-                <FormField label="State" required error={errors.state?.message}>
+                <FormField label={t('shop.checkout.state')} required error={errors.state?.message}>
                   {(f) => (
                     <Select autoComplete="address-level1" {...f} {...register('state')}>
-                      <option value="">Choose your state</option>
+                      <option value="">{t('shop.checkout.chooseState')}</option>
                       {indianStates.map((s) => <option key={s} value={s}>{s}</option>)}
                     </Select>
                   )}
                 </FormField>
-                <FormField label="PIN code" required error={errors.pin?.message} hint="6 digits">
+                <FormField label={t('shop.checkout.pin')} required error={errors.pin?.message} hint={t('shop.checkout.pinHint')}>
                   {(f) => <Input inputMode="numeric" autoComplete="postal-code" maxLength={6} {...f} {...register('pin')} />}
                 </FormField>
               </div>
             </Step>
 
-            <Step number={3} title="Payment method">
+            <Step number={3} title={t('shop.checkout.stepPayment')}>
               <fieldset aria-describedby="payment-note payment-error">
-                <legend className="sr-only">Choose a payment method</legend>
+                <legend className="sr-only">{t('shop.checkout.choosePayment')}</legend>
                 {config.isPending && <Skeleton className="h-40 w-full" />}
                 {config.isError && (
                   <p role="alert" className="text-small text-pink-600">
-                    Payment options could not be loaded. <button type="button" onClick={() => config.refetch()} className="font-medium underline underline-offset-4">Try again</button>
+                    {t('shop.checkout.paymentError')} <button type="button" onClick={() => config.refetch()} className="font-medium underline underline-offset-4">{t('common.tryAgain')}</button>
                   </p>
                 )}
                 <ul className="space-y-3">
                   {paymentMethods.map((m) => (
                     <li key={m.id} className="rounded-md border border-line p-3 has-[:checked]:border-pink has-[:checked]:bg-pink-50">
-                      <Checkbox type="radio" value={m.id} label={<span className="font-medium">{m.label} <span className="ml-1 rounded-sm bg-gold-50 px-1.5 py-0.5 text-[11px] font-medium text-marigold-text">Demo</span></span>} description={m.note} {...register('paymentMethod')} />
+                      <Checkbox type="radio" value={m.id} label={<span className="font-medium">{m.label} <span className="ml-1 rounded-sm bg-gold-50 px-1.5 py-0.5 text-[11px] font-medium text-marigold-text">{t('shop.checkout.demo')}</span></span>} description={m.note} {...register('paymentMethod')} />
                     </li>
                   ))}
                 </ul>
-                {errors.paymentMethod && <p id="payment-error" role="alert" className="mt-2 text-caption font-medium text-pink-600">{errors.paymentMethod.message}</p>}
+                {errors.paymentMethod && <p id="payment-error" role="alert" className="mt-2 text-caption font-medium text-pink-600">{t.maybe(errors.paymentMethod.message)}</p>}
               </fieldset>
               <p id="payment-note" className="mt-4 rounded-md bg-ivory p-3 text-caption text-brown-muted">
-                This only records which method you would choose. <strong>No payment page opens and no card, UPI or bank details are asked for or stored.</strong>
+                {t.rich('shop.checkout.paymentNote', { b: (s) => <strong>{s}</strong> })}
               </p>
             </Step>
 
-            <Step number={4} title="Review and place your demo order">
+            <Step number={4} title={t('shop.checkout.stepReview')}>
               <ul className="divide-y divide-line">
                 {lines.map((l) => (
                   <li key={l.lineId} className="flex items-center gap-3 py-3 first:pt-0">
                     <LineThumb product={products.get(l.productId)} art={l.art} className="size-14" />
                     <div className="min-w-0 flex-1">
                       <p className="line-clamp-1 text-small font-medium text-brown">{l.title}</p>
-                      <p className="text-caption text-brown-muted">{l.variantLabel ? `${l.variantLabel} · ` : ''}Qty {l.quantity}</p>
+                      <p className="text-caption text-brown-muted">{l.variantLabel ? `${l.variantLabel} · ` : ''}{t('shop.qty', { count: l.quantity })}</p>
                     </div>
                     <p className="text-small font-medium text-brown">{formatINR(l.pricePaise * l.quantity)}</p>
                   </li>
@@ -234,26 +235,26 @@ export default function CheckoutPage() {
               </ul>
               <div className="mt-5 rounded-md border border-line p-3">
                 <Checkbox
-                  label="I understand this is a demo: no payment will be taken and nothing will be shipped."
+                  label={t('shop.checkout.consent')}
                   aria-invalid={errors.consent ? true : undefined}
                   aria-describedby={errors.consent ? 'consent-error' : undefined}
                   {...register('consent')}
                 />
-                {errors.consent && <p id="consent-error" role="alert" className="mt-2 text-caption font-medium text-pink-600">{errors.consent.message}</p>}
+                {errors.consent && <p id="consent-error" role="alert" className="mt-2 text-caption font-medium text-pink-600">{t.maybe(errors.consent.message)}</p>}
               </div>
               <Button type="submit" size="lg" fullWidth className="mt-5" loading={mutation.isPending}>
-                Place demo order ({totalForButton})
+                {t('shop.checkout.place', { total: totalForButton })}
               </Button>
               <p className="mt-2 text-center text-caption text-brown-muted">
-                {mutation.isPending ? 'Placing your demo order… please do not refresh.' : 'No money moves. This records a demo order in your browser.'}
+                {mutation.isPending ? t('shop.checkout.placing') : t('shop.checkout.noMoney')}
               </p>
             </Step>
           </form>
 
-          <aside aria-label="Order summary" className="space-y-4 self-start rounded-lg border border-line bg-white p-5 shadow-card lg:sticky lg:top-44">
+          <aside aria-label={t('shop.checkout.summary')} className="space-y-4 self-start rounded-lg border border-line bg-white p-5 shadow-card lg:sticky lg:top-44">
             <div className="flex items-baseline justify-between">
-              <h2 className="text-h3">Order summary</h2>
-              <Link to="/cart" className="text-small font-medium text-pink underline underline-offset-4 hover:text-pink-600">Edit cart</Link>
+              <h2 className="text-h3">{t('shop.checkout.summary')}</h2>
+              <Link to="/cart" className="text-small font-medium text-pink underline underline-offset-4 hover:text-pink-600">{t('shop.checkout.editCart')}</Link>
             </div>
             <OrderSummary totals={totals} couponCode={totals.coupon.status === 'applied' ? totals.coupon.code : ''} />
           </aside>

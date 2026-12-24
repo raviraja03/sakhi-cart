@@ -11,6 +11,8 @@ import Logo from '../ui/Logo.jsx';
 import MegaMenu from './MegaMenu.jsx';
 import MobileNav from './MobileNav.jsx';
 import SearchBar from './SearchBar.jsx';
+import LanguageSwitcher from './LanguageSwitcher.jsx';
+import { useT } from '../../i18n/useT.js';
 
 const navLinkClass = ({ isActive }) =>
   cn(
@@ -21,12 +23,13 @@ const navLinkClass = ({ isActive }) =>
 /**
  * Reusable site header with LIVE cart and wishlist counts.
  *
- *  < lg : menu, square logo, search toggle, wishlist, cart  (+ drawer navigation)
- *  ≥ lg : wide logo, search, account / wishlist / cart, nav row with mega-menu
+ *  < lg : menu, square logo, search toggle, language, wishlist, cart  (+ drawer navigation)
+ *  ≥ lg : wide logo, search, language / account / wishlist / cart, nav row with mega-menu
  *
  * The cart icon opens the mini-cart drawer rather than navigating away.
  */
 export default function Header() {
+  const t = useT();
   const navigate = useNavigate();
   const cartCount = useCartStore(selectCartCount);
   const wishlistCount = useWishlistStore(selectWishlistCount);
@@ -46,9 +49,9 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white">
       <div className="container-page flex min-h-16 items-center gap-2 py-2 lg:min-h-0 lg:gap-6 lg:py-2.5">
-        <IconButton icon={Menu} label="Open menu" className="lg:hidden" onClick={() => setMenuOpen(true)} />
+        <IconButton icon={Menu} label={t('nav.openMenu')} className="lg:hidden" onClick={() => setMenuOpen(true)} />
 
-        <Link to="/" aria-label="Sakhi Cart — home" className="shrink-0 rounded">
+        <Link to="/" aria-label={t('nav.homeLabel')} className="shrink-0 rounded">
           <Logo variant="square" priority className="h-12 rounded-md lg:hidden" />
           <Logo variant="wide" priority className="hidden h-[88px] lg:block" />
         </Link>
@@ -58,14 +61,15 @@ export default function Header() {
         <div className="ml-auto flex items-center gap-0.5">
           <IconButton
             icon={searchOpen ? X : Search}
-            label={searchOpen ? 'Close search' : 'Search'}
+            label={searchOpen ? t('nav.closeSearch') : t('nav.search')}
             className="lg:hidden"
             aria-expanded={searchOpen}
             onClick={() => setSearchOpen((o) => !o)}
           />
-          <IconButton as={Link} to="/account" icon={UserRound} label="Account" className="hidden sm:inline-flex" />
-          <IconButton as={Link} to="/wishlist" icon={Heart} label="Wishlist" count={wishlistCount} />
-          <IconButton icon={ShoppingBag} label="Cart" count={cartCount} aria-haspopup="dialog" onClick={() => setCartOpen(true)} />
+          <LanguageSwitcher />
+          <IconButton as={Link} to="/account" icon={UserRound} label={t('nav.account')} className="hidden sm:inline-flex" />
+          <IconButton as={Link} to="/wishlist" icon={Heart} label={t('nav.wishlist')} count={wishlistCount} />
+          <IconButton icon={ShoppingBag} label={t('nav.cart')} count={cartCount} aria-haspopup="dialog" onClick={() => setCartOpen(true)} />
         </div>
       </div>
 
@@ -78,15 +82,15 @@ export default function Header() {
       )}
 
       <div className="relative hidden border-t border-line lg:block">
-        <nav aria-label="Primary" className="container-page flex items-center justify-between">
+        <nav aria-label={t('nav.primary')} className="container-page flex items-center justify-between">
           <ul className="flex items-center">
             {primaryNav.map((item) => (
               <li key={item.name}>
                 {item.mega ? (
-                  <MegaMenu label={item.name} />
+                  <MegaMenu label={t(item.labelKey)} />
                 ) : (
                   <NavLink to={item.to} className={navLinkClass}>
-                    {item.name}
+                    {t(item.labelKey)}
                   </NavLink>
                 )}
               </li>
@@ -96,7 +100,7 @@ export default function Header() {
             to="/become-a-seller"
             className="inline-flex min-h-9 items-center rounded-md border border-leaf px-4 text-small font-medium text-leaf transition-colors hover:bg-leaf hover:text-white"
           >
-            Become a Seller
+            {t('nav.becomeSeller')}
           </Link>
         </nav>
       </div>

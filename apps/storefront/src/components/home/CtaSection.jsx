@@ -4,6 +4,7 @@ import CraftArt from '../art/CraftArt.jsx';
 import { ArchFrame } from '../art/Ornaments.jsx';
 import Button from '../ui/Button.jsx';
 import Reveal from '../ui/Reveal.jsx';
+import { useT } from '../../i18n/useT.js';
 
 function CtaCard({ tone, eyebrow, title, text, bullets, cta, secondary, art }) {
   const dark = tone === 'green';
@@ -40,27 +41,30 @@ function CtaCard({ tone, eyebrow, title, text, bullets, cta, secondary, art }) {
 
 /** Become a Seller + Corporate / Bulk Orders calls to action. */
 export default function CtaSection() {
+  const t = useT();
+  const s = (k) => t(`home.cta.seller.${k}`);
+  const c = (k) => t(`home.cta.corporate.${k}`);
   return (
-    <section aria-label="Sell with us and corporate orders" className="container-page pt-section">
+    <section aria-label={t('home.cta.label')} className="container-page pt-section">
       <Reveal as="div" className="grid gap-5 lg:grid-cols-2">
         <CtaCard
           tone="green"
-          eyebrow="Sell with us"
-          title="Become a Seller"
-          text="Are you a woman entrepreneur, a Self Help Group or an artisan collective? Reach customers across India with your own storefront and story."
-          bullets={['A storefront with your story, location and craft', 'Support through application and onboarding', 'Products reviewed before they go live']}
-          cta={{ to: '/become-a-seller', label: 'Become a Seller' }}
-          secondary={{ to: '/seller-agreement', label: 'Seller terms' }}
+          eyebrow={s('eyebrow')}
+          title={s('title')}
+          text={s('body')}
+          bullets={[s('bullet1'), s('bullet2'), s('bullet3')]}
+          cta={{ to: '/become-a-seller', label: s('cta') }}
+          secondary={{ to: '/seller-agreement', label: s('secondary') }}
           art={{ pattern: 'bandhani', palette: 'gold' }}
         />
         <CtaCard
           tone="gold"
-          eyebrow="Corporate & bulk orders"
-          title="Gifting for teams and events"
-          text="Festive hampers, wedding favours and corporate gifts, made by hand. Tell us what you need and we will come back with a quote."
-          bullets={['Quantities from small teams to large events', 'Customisation and branding notes welcome', 'A dedicated enquiry and quotation process']}
-          cta={{ to: '/corporate-enquiry', label: 'Send an enquiry' }}
-          secondary={{ to: '/collections/festive-gifting', label: 'Browse gifting ideas' }}
+          eyebrow={c('eyebrow')}
+          title={c('title')}
+          text={c('body')}
+          bullets={[c('bullet1'), c('bullet2'), c('bullet3')]}
+          cta={{ to: '/corporate-enquiry', label: c('cta') }}
+          secondary={{ to: '/collections/festive-gifting', label: c('secondary') }}
           art={{ pattern: 'blockprint', palette: 'saffron' }}
         />
       </Reveal>

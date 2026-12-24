@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { cn } from '../../lib/cn.js';
+import { useT } from '../../i18n/useT.js';
 
 /**
  * Wraps a control with label, hint and error, and wires up the ARIA attributes.
@@ -8,8 +9,12 @@ import { cn } from '../../lib/cn.js';
  *   <FormField label="Email" error={errors.email} required>
  *     {(field) => <Input type="email" {...field} />}
  *   </FormField>
+ *
+ * `error` may be a message key (the Zod schemas emit keys such as 'validation.mobile') or final text from the API;
+ * keys are translated into the visitor's language here, so every form gets translated errors in one place.
  */
 export default function FormField({ label, hint, error, required, className, children }) {
+  const t = useT();
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
@@ -33,7 +38,7 @@ export default function FormField({ label, hint, error, required, className, chi
       )}
       {error && (
         <p id={errorId} role="alert" className="text-caption font-medium text-pink-600">
-          {error}
+          {t.maybe(error)}
         </p>
       )}
     </div>

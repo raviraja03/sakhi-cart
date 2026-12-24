@@ -1,10 +1,10 @@
 import { Hand, MapPinned, Tag, Users } from 'lucide-react';
 
 export const provenanceDefinitions = [
-  { key: 'handmade', label: 'Handmade', icon: Hand, tone: 'green' },
-  { key: 'odop', label: 'ODOP', icon: MapPinned, tone: 'orange' },
-  { key: 'gi', label: 'GI Tag', icon: Tag, tone: 'pink' },
-  { key: 'shg', label: 'SHG', icon: Users, tone: 'gold' },
+  { key: 'handmade', label: 'Handmade', labelKey: 'product.provenance.handmade', icon: Hand, tone: 'green' },
+  { key: 'odop', label: 'ODOP', labelKey: 'product.provenance.odop', icon: MapPinned, tone: 'orange' },
+  { key: 'gi', label: 'GI Tag', labelKey: 'product.provenance.gi', icon: Tag, tone: 'pink' },
+  { key: 'shg', label: 'SHG', labelKey: 'product.provenance.shg', icon: Users, tone: 'gold' },
 ];
 
 /**

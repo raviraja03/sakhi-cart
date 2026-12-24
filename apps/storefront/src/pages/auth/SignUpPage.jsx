@@ -9,8 +9,10 @@ import Input from '../../components/ui/Input.jsx';
 import { authEnabled } from '../../data/auth/authClient.js';
 import { useAuthStore } from '../../features/auth/authStore.js';
 import { contactKind, errorText } from '../../features/auth/helpers.js';
+import { useT } from '../../i18n/useT.js';
 
 function SignUp() {
+  const t = useT();
   const register = useAuthStore((s) => s.register);
   const verifyCode = useAuthStore((s) => s.verifyCode);
   const navigate = useNavigate();
@@ -52,48 +54,49 @@ function SignUp() {
 
   if (step === 'code') {
     return (
-      <form onSubmit={submitCode} aria-label="Verify your contact" className="mx-auto max-w-md space-y-5 rounded-lg border border-line bg-white p-5 shadow-card md:p-7">
+      <form onSubmit={submitCode} aria-label={t('account.signUp.verifyLabel')} className="mx-auto max-w-md space-y-5 rounded-lg border border-line bg-white p-5 shadow-card md:p-7">
         <FormProblem>{problem}</FormProblem>
-        <p role="status" className="text-small text-brown-muted">If this contact can be registered, we have sent a 6-digit code to it. It expires in 5 minutes.</p>
-        <FormField label="6-digit code" required>
+        <p role="status" className="text-small text-brown-muted">{t('account.signUp.codeSent')}</p>
+        <FormField label={t('account.signIn.codeLabel')} required>
           {(f) => <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} {...f} />}
         </FormField>
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" size="lg" loading={busy} disabled={code.length !== 6}>Verify and continue</Button>
-          <Button type="button" variant="ghost" onClick={() => { setStep('details'); setCode(''); setProblem(''); }}>Back</Button>
+          <Button type="submit" size="lg" loading={busy} disabled={code.length !== 6}>{t('account.signUp.verify')}</Button>
+          <Button type="button" variant="ghost" onClick={() => { setStep('details'); setCode(''); setProblem(''); }}>{t('common.back')}</Button>
         </div>
       </form>
     );
   }
 
   return (
-    <form onSubmit={submitDetails} aria-label="Create an account" className="mx-auto max-w-md space-y-5 rounded-lg border border-line bg-white p-5 shadow-card md:p-7">
+    <form onSubmit={submitDetails} aria-label={t('account.signUp.title')} className="mx-auto max-w-md space-y-5 rounded-lg border border-line bg-white p-5 shadow-card md:p-7">
       <FormProblem>{problem}</FormProblem>
-      <FormField label="Full name" required>
+      <FormField label={t('account.signUp.fullName')} required>
         {(f) => <Input autoComplete="name" value={form.fullName} onChange={set('fullName')} {...f} />}
       </FormField>
-      <FormField label="Email or mobile number" required hint="We will send a code to verify it.">
+      <FormField label={t('account.signIn.contact')} required hint={t('account.signUp.contactHint')}>
         {(f) => <Input autoComplete="username" value={form.contact} onChange={set('contact')} {...f} />}
       </FormField>
       {kind === 'email' && (
-        <FormField label="Password" required hint="At least 10 characters. Do not reuse a password from another site.">
+        <FormField label={t('account.signIn.password')} required hint={t('account.signUp.passwordHint')}>
           {(f) => <Input type="password" autoComplete="new-password" value={form.password} onChange={set('password')} {...f} />}
         </FormField>
       )}
-      <Button type="submit" size="lg" loading={busy} disabled={!form.fullName || !form.contact || (kind === 'email' && !form.password)}>Send verification code</Button>
-      <p className="text-small text-brown-muted">Already registered? <Link to="/sign-in" className="text-pink underline underline-offset-4">Sign in</Link></p>
+      <Button type="submit" size="lg" loading={busy} disabled={!form.fullName || !form.contact || (kind === 'email' && !form.password)}>{t('account.signUp.send')}</Button>
+      <p className="text-small text-brown-muted">{t('account.signUp.already')} <Link to="/sign-in" className="text-pink underline underline-offset-4">{t('account.signIn.submit')}</Link></p>
     </form>
   );
 }
 
 export default function SignUpPage() {
+  const t = useT();
   return (
-    <InfoPage noindex eyebrow="Join Sakhi Cart" title="Create an account" description="Save addresses and follow your orders.">
+    <InfoPage noindex eyebrow={t('account.signUp.eyebrow')} title={t('account.signUp.title')} description={t('account.signUp.description')}>
       {() => (
         <div className="container-page py-10">
           {authEnabled ? <SignUp /> : (
-            <DemoNotice title="Accounts are not switched on in this demo">
-              This build is not connected to the Sakhi Cart API. You can still browse and try the demo checkout without an account.
+            <DemoNotice title={t('account.signUp.offTitle')}>
+              {t('account.signUp.offBody')}
             </DemoNotice>
           )}
         </div>

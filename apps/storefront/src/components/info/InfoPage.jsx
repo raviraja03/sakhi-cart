@@ -3,6 +3,7 @@ import PageMeta from '../layout/PageMeta.jsx';
 import ErrorState from '../ui/ErrorState.jsx';
 import ResourceNotFound from '../ui/ResourceNotFound.jsx';
 import { Skeleton, TextSkeleton } from '../ui/Skeleton.jsx';
+import { useT } from '../../i18n/useT.js';
 
 /**
  * Shared frame for informational pages: page title, breadcrumbs and a query-driven body with proper loading,
@@ -13,12 +14,13 @@ import { Skeleton, TextSkeleton } from '../ui/Skeleton.jsx';
 const LOADED = { isPending: false, isError: false, data: null };
 
 export default function InfoPage({ title, eyebrow, description, crumbs, query = LOADED, notFoundWhat, notFoundTo = '/', metaDescription, noindex, children }) {
+  const t = useT();
   const header = (
     <PageHeader
       eyebrow={eyebrow}
       title={title}
       description={description}
-      breadcrumbs={[{ label: 'Home', to: '/' }, ...(crumbs ?? []), { label: title }]}
+      breadcrumbs={[{ label: t('nav.home'), to: '/' }, ...(crumbs ?? []), { label: title }]}
     />
   );
 
@@ -28,7 +30,7 @@ export default function InfoPage({ title, eyebrow, description, crumbs, query = 
   if (query.isPending) {
     body = (
       <div className="container-page py-10" aria-busy="true">
-        <span className="sr-only" role="status">Loading</span>
+        <span className="sr-only" role="status">{t('account.info.loading')}</span>
         <Skeleton className="mb-6 h-40 rounded-lg" />
         <TextSkeleton lines={6} />
       </div>
@@ -36,7 +38,7 @@ export default function InfoPage({ title, eyebrow, description, crumbs, query = 
   } else if (query.isError) {
     body = (
       <div className="container-page py-10">
-        <ErrorState title="We could not load this page" description="Something went wrong while loading. Please try again." onRetry={() => query.refetch()} />
+        <ErrorState title={t('account.info.loadError')} description={t('account.info.loadErrorBody')} onRetry={() => query.refetch()} />
       </div>
     );
   } else {

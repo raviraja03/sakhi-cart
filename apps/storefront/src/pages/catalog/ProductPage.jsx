@@ -26,10 +26,12 @@ import QuantityStepper from '../../components/ui/QuantityStepper.jsx';
 import ResourceNotFound from '../../components/ui/ResourceNotFound.jsx';
 import { Skeleton, TextSkeleton } from '../../components/ui/Skeleton.jsx';
 import { useToast } from '../../components/ui/toast/useToast.js';
+import { useT } from '../../i18n/useT.js';
 
 function PageSkeleton() {
+  const t = useT();
   return (
-    <div className="container-page py-8" aria-busy="true" aria-label="Loading product">
+    <div className="container-page py-8" aria-busy="true" aria-label={t('product.loadingProduct')}>
       <Skeleton className="mb-6 h-4 w-64" />
       <div className="grid gap-10 lg:grid-cols-2">
         <Skeleton className="aspect-[4/5] w-full rounded-lg" />
@@ -46,14 +48,15 @@ function PageSkeleton() {
 }
 
 const stock = {
-  in_stock: { icon: CheckCircle2, text: 'In stock', tone: 'text-leaf' },
-  low_stock: { icon: CheckCircle2, text: 'Only a few left', tone: 'text-marigold-text' },
-  made_to_order: { icon: Clock, text: 'Made to order', tone: 'text-brown' },
-  out_of_stock: { icon: XCircle, text: 'Out of stock', tone: 'text-pink-600' },
+  in_stock: { icon: CheckCircle2, tone: 'text-leaf' },
+  low_stock: { icon: CheckCircle2, tone: 'text-marigold-text' },
+  made_to_order: { icon: Clock, tone: 'text-brown' },
+  out_of_stock: { icon: XCircle, tone: 'text-pink-600' },
 };
 
 /** Product detail page (/products/:slug). */
 export default function ProductPage() {
+  const t = useT();
   const { slug } = useParams();
   const query = useProduct(slug);
 
@@ -61,13 +64,14 @@ export default function ProductPage() {
   if (query.isError) {
     return query.error?.status === 404
       ? <ResourceNotFound what="product" />
-      : <div className="container-page py-10"><ErrorState title="We could not load this product" onRetry={() => query.refetch()} /></div>;
+      : <div className="container-page py-10"><ErrorState title={t('product.loadError')} onRetry={() => query.refetch()} /></div>;
   }
   // Keyed by id so quantity, variant choice and the PIN check reset when navigating between products.
   return <ProductView key={query.data.id} product={query.data} />;
 }
 
 function ProductView({ product }) {
+  const t = useT();
   const toast = useToast();
   const { addToCart, toggleWishlist } = useShopActions();
   const wishlisted = useWishlistStore((s) => s.items.some((i) => i.productId === product.id));
@@ -102,19 +106,19 @@ function ProductView({ product }) {
       if (navigator.share) await navigator.share({ title: product.title, url });
       else {
         await navigator.clipboard.writeText(url);
-        toast.success('Link copied to your clipboard.');
+        toast.success(t('product.page.linkCopied'));
       }
     } catch (error) {
       // The user closing the share sheet is not an error.
-      if (error?.name !== 'AbortError') toast.error('We could not share this link. You can copy it from the address bar.');
+      if (error?.name !== 'AbortError') toast.error(t('product.page.shareFailed'));
     }
   }
 
   const crumbs = [
-    { label: 'Home', to: '/' },
-    { label: 'Shop', to: '/shop' },
-    { label: product.categoryName, to: `/category/${product.categorySlug}` },
-    { label: product.subcategoryName, to: `/category/${product.categorySlug}/${product.subcategorySlug}` },
+    { label: t('nav.home'), to: '/' },
+    { label: t('nav.groups.shop'), to: '/shop' },
+    { label: t.taxonomy('category', product.categorySlug, product.categoryName), to: `/category/${product.categorySlug}` },
+    { label: t.taxonomy('subcategory', product.subcategorySlug, product.subcategoryName), to: `/category/${product.categorySlug}/${product.subcategorySlug}` },
     { label: product.title },
   ];
 
@@ -134,19 +138,19 @@ function ProductView({ product }) {
           <div className="min-w-0 space-y-5">
             <div>
               <p className="text-small text-brown-muted">
-                by <Link to={`/sellers/${product.sellerSlug}`} className="font-medium text-pink underline underline-offset-4 hover:text-pink-600">{product.sellerName}</Link>
+                {t.rich('product.byLink', { link: (s) => <Link to={`/sellers/${product.sellerSlug}`} className="font-medium text-pink underline underline-offset-4 hover:text-pink-600">{s}</Link> }, { name: product.sellerName })}
                 {' · '}{product.sellerLocation}
               </p>
               <h1 className="mt-1 text-h1">{product.title}</h1>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
                 {product.rating && <a href="#reviews" className="rounded hover:text-pink"><DemoRating rating={product.rating} className="text-small" /></a>}
-                <span className="text-caption text-brown-muted">SKU {buy.skuCode}</span>
+                <span className="text-caption text-brown-muted">{t('product.page.sku', { sku: buy.skuCode })}</span>
               </div>
             </div>
 
             <div>
               <PriceBlock pricePaise={buy.pricePaise} comparePricePaise={buy.comparePricePaise} size="lg" />
-              <p className="mt-1 text-caption text-brown-muted">Shipping and taxes are calculated at checkout.</p>
+              <p className="mt-1 text-caption text-brown-muted">{t('product.page.shippingNote')}</p>
             </div>
 
             <ProvenanceBadges provenance={product.provenance} size="md" />
@@ -158,31 +162,31 @@ function ProductView({ product }) {
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               {!outOfStock && (
                 <div>
-                  <p id="qty-label" className="mb-1.5 text-small font-medium text-brown">Quantity</p>
-                  <QuantityStepper value={qty} onChange={setQty} max={max} label="Quantity" />
+                  <p id="qty-label" className="mb-1.5 text-small font-medium text-brown">{t('product.page.quantity')}</p>
+                  <QuantityStepper value={qty} onChange={setQty} max={max} label={t('product.page.quantity')} />
                 </div>
               )}
               <p className={`flex items-center gap-1.5 text-small font-medium ${st.tone}`} data-testid="stock-status">
                 <st.icon className="size-4" aria-hidden="true" />
-                {st.text}
-                {buy.stockStatus === 'made_to_order' && product.leadTimeDays ? `: about ${product.leadTimeDays} days` : ''}
-                {variant.unavailable ? ' (this combination is not made)' : ''}
+                {t(`product.stock.${buy.stockStatus}`)}
+                {buy.stockStatus === 'made_to_order' && product.leadTimeDays ? `: ${t('product.leadTime', { count: product.leadTimeDays })}` : ''}
+                {variant.unavailable ? ` ${t('product.comboUnavailable')}` : ''}
               </p>
             </div>
 
             <div className="flex flex-wrap gap-3">
               <Button size="lg" leftIcon={ShoppingBag} disabled={outOfStock} onClick={handleAdd} className="flex-1 sm:flex-none sm:min-w-44">
-                {outOfStock ? 'Out of stock' : 'Add to cart'}
+                {outOfStock ? t('product.stock.out_of_stock') : t('product.addToCart')}
               </Button>
               <Button size="lg" variant="accent" leftIcon={Zap} disabled={outOfStock} onClick={handleBuyNow} className="flex-1 sm:flex-none sm:min-w-36">
-                Buy now
+                {t('product.buyNow')}
               </Button>
               <Button size="lg" variant="neutral" leftIcon={Heart} aria-pressed={wishlisted} onClick={() => toggleWishlist(product)}>
-                {wishlisted ? 'Saved' : 'Save'}
+                {wishlisted ? t('product.saved') : t('product.save')}
               </Button>
-              <Button size="lg" variant="ghost" leftIcon={Share2} onClick={handleShare}>Share</Button>
+              <Button size="lg" variant="ghost" leftIcon={Share2} onClick={handleShare}>{t('product.share')}</Button>
             </div>
-            <p className="text-caption text-brown-muted">Handmade products may vary slightly in colour, texture and size from the photos.</p>
+            <p className="text-caption text-brown-muted">{t('product.page.variationNote')}</p>
 
             <DeliveryCheck madeToOrderDays={product.stockStatus === 'made_to_order' ? product.leadTimeDays : undefined} />
           </div>
@@ -190,27 +194,27 @@ function ProductView({ product }) {
 
         <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-14">
           <div className="min-w-0">
-            <Section id="description" title="About this piece">
+            <Section id="description" title={t('product.page.about')}>
               <p className="max-w-prose text-body text-ink">
-                {product.shortDescription} Made by {product.sellerName} in {product.sellerLocation}.
+                {t('product.page.madeBy', { description: product.shortDescription, seller: product.sellerName, place: product.sellerLocation })}
               </p>
             </Section>
-            <Section id="craft" title={`About the craft: ${product.craftName}`}>
+            <Section id="craft" title={t('product.page.aboutCraft', { craft: product.craftName })}>
               <p className="max-w-prose text-body text-ink">{product.craftDescription}</p>
               <Link to={`/crafts/${product.craftSlug}`} className="mt-3 inline-block text-small font-medium text-pink underline underline-offset-4 hover:text-pink-600">
-                More from {product.craftName}
+                {t('product.page.moreFrom', { craft: product.craftName })}
               </Link>
             </Section>
-            <Section id="details" title="Craft, materials and care">
+            <Section id="details" title={t('product.page.details')}>
               <SpecsTable product={product} />
             </Section>
-            <Section id="provenance" title="Handmade, ODOP and GI information">
+            <Section id="provenance" title={t('product.page.provenance')}>
               <ProvenanceSection product={product} />
             </Section>
-            <Section id="shipping" title="Shipping and returns">
+            <Section id="shipping" title={t('product.page.shipping')}>
               <ShippingReturns product={product} />
             </Section>
-            <Section id="reviews" title="Customer reviews">
+            <Section id="reviews" title={t('product.page.reviews')}>
               <ReviewsSection slug={product.slug} />
             </Section>
           </div>
@@ -231,23 +235,23 @@ function ProductView({ product }) {
             <PriceBlock pricePaise={buy.pricePaise} comparePricePaise={buy.comparePricePaise} />
           </div>
           <Button className="ml-auto shrink-0" leftIcon={ShoppingBag} disabled={outOfStock} onClick={handleAdd}>
-            {outOfStock ? 'Out of stock' : 'Add to cart'}
+            {outOfStock ? t('product.stock.out_of_stock') : t('product.addToCart')}
           </Button>
         </div>
       </div>
 
-      <Modal open={buyNowOpen} onClose={() => setBuyNowOpen(false)} title="Checkout is not enabled in this demo" size="sm"
+      <Modal open={buyNowOpen} onClose={() => setBuyNowOpen(false)} title={t('product.page.buyNowTitle')} size="sm"
         footer={
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="ghost" onClick={() => setBuyNowOpen(false)}>Continue shopping</Button>
-            <Button as={Link} to="/cart" onClick={() => setBuyNowOpen(false)}>View cart</Button>
+            <Button variant="ghost" onClick={() => setBuyNowOpen(false)}>{t('product.page.continueShopping')}</Button>
+            <Button as={Link} to="/cart" onClick={() => setBuyNowOpen(false)}>{t('product.page.viewCart')}</Button>
           </div>
         }
       >
         <p className="text-small text-ink">
-          We have added <strong>{product.title}</strong> to your cart. Payments are not enabled in this demo, so no order has been placed and nothing has been charged.
+          {t.rich('product.page.buyNowBody', { b: (s) => <strong>{s}</strong> }, { title: product.title })}
         </p>
-        <p className="mt-2 text-caption text-brown-muted">A live checkout with secure payment arrives with the production marketplace.</p>
+        <p className="mt-2 text-caption text-brown-muted">{t('product.page.buyNowNote')}</p>
       </Modal>
     </>
   );

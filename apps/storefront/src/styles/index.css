@@ -13,10 +13,25 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Hindi content: Noto Sans Devanagari first, with a slightly taller line-height. */
+  /* Hindi (the default language): Noto Sans Devanagari first. Latin characters (numbers, brand names, product names
+     typed in English) fall through to Poppins, because only the Devanagari subset of Noto is loaded. */
+  html[lang='hi'] body,
   :lang(hi) {
     @apply font-hindi;
-    line-height: 1.75;
+  }
+
+  /* Devanagari needs room for vowel signs above and below the line, so headings get more line-height than the tight
+     Latin display settings. Letter-spacing breaks Devanagari conjuncts and the head-line (shirorekha), so it is
+     removed (this also overrides the tracked eyebrow and badge styles). Uppercase has no meaning in Devanagari. */
+  html[lang='hi'] :is(h1, h2, h3, h4, .text-display, .text-h1, .text-h2, .text-h3) {
+    line-height: 1.35;
+  }
+  html[lang='hi'] body,
+  html[lang='hi'] body * {
+    letter-spacing: normal;
+  }
+  html[lang='hi'] body {
+    line-height: 1.7;
   }
 
   h1, h2, h3, h4 {

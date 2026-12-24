@@ -1,5 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { absoluteUrl, clip, seo } from '../../lib/seo.js';
+import { languageInfo } from '../../i18n/config.js';
+import { useT } from '../../i18n/useT.js';
 
 /**
  * Per-page <head> metadata. React 19 hoists these elements into <head>. Every page renders exactly one PageMeta:
@@ -13,9 +15,11 @@ import { absoluteUrl, clip, seo } from '../../lib/seo.js';
  * removed at start-up (see main.jsx) so each page's tags are the only ones present.
  */
 export default function PageMeta({ title, description, image, type = 'website', noindex = false }) {
+  const t = useT();
   const { pathname } = useLocation();
-  const fullTitle = title ? `${title} | ${seo.siteName}` : seo.defaultTitle;
-  const desc = clip(description ?? seo.defaultDescription);
+  const siteName = t('nav.brand');
+  const fullTitle = title ? `${title} | ${siteName}` : t('shell.meta.defaultTitle');
+  const desc = clip(description ?? t('shell.meta.defaultDescription'));
   const url = absoluteUrl(pathname);
   const img = absoluteUrl(image ?? seo.defaultImage);
   const robots = noindex || !seo.allowIndexing ? 'noindex, nofollow' : 'index, follow';
@@ -26,8 +30,8 @@ export default function PageMeta({ title, description, image, type = 'website', 
       <meta name="description" content={desc} />
       <meta name="robots" content={robots} />
       <link rel="canonical" href={url} />
-      <meta property="og:site_name" content={seo.siteName} />
-      <meta property="og:locale" content={seo.locale} />
+      <meta property="og:site_name" content={siteName} />
+      <meta property="og:locale" content={languageInfo(t.lang).ogLocale} />
       <meta property="og:type" content={type} />
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={desc} />

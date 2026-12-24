@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/useT.js';
 import { cn } from '../../lib/cn.js';
 
 /** Shimmering placeholder block. Size it with className. */
@@ -17,8 +18,9 @@ export function TextSkeleton({ lines = 3, className }) {
 
 /** Matches the ProductCard footprint to avoid layout shift while loading. */
 export function ProductCardSkeleton() {
+  const t = useT();
   return (
-    <div role="status" aria-label="Loading product" className="space-y-3">
+    <div role="status" aria-label={t('product.loadingProduct')} className="space-y-3">
       <Skeleton className="aspect-[4/5] w-full rounded-lg" />
       <Skeleton className="h-3 w-1/3" />
       <Skeleton className="h-4 w-4/5" />

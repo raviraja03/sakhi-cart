@@ -18,8 +18,10 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import ErrorState from '../../components/ui/ErrorState.jsx';
 import { ProductCardSkeleton } from '../../components/ui/Skeleton.jsx';
 import { useToast } from '../../components/ui/toast/useToast.js';
+import { useT } from '../../i18n/useT.js';
 
 function WishlistCard({ item, product, onMove, onChoose, onRemove }) {
+  const t = useT();
   const gone = !product;
   const image = product?.images?.[0];
   const outOfStock = gone || maxQuantityFor(product) === 0;
@@ -40,16 +42,16 @@ function WishlistCard({ item, product, onMove, onChoose, onRemove }) {
         <button
           type="button"
           onClick={() => onRemove(item)}
-          aria-label={`Remove ${title} from wishlist`}
+          aria-label={t('shop.wishlist.remove', { title })}
           className="absolute right-2 top-2 grid size-10 place-items-center rounded-full bg-white/95 text-pink shadow-card hover:bg-pink hover:text-white"
         >
           <Heart className="size-5 fill-current" aria-hidden="true" />
         </button>
-        {outOfStock && <span className="absolute inset-x-0 bottom-0 bg-brown/85 py-1.5 text-center text-caption font-medium text-ivory">{gone ? 'No longer available' : 'Out of stock'}</span>}
+        {outOfStock && <span className="absolute inset-x-0 bottom-0 bg-brown/85 py-1.5 text-center text-caption font-medium text-ivory">{gone ? t('shop.wishlist.gone') : t('shop.wishlist.outOfStock')}</span>}
       </div>
 
       <div className="mt-3 flex flex-1 flex-col gap-1">
-        <p className="truncate text-caption text-brown-muted">by {item.sellerName}</p>
+        <p className="truncate text-caption text-brown-muted">{t('shop.by', { name: item.sellerName })}</p>
         <h3 className="text-body font-medium leading-snug text-brown">
           <Link to={href} className="line-clamp-2 hover:text-pink">{title}</Link>
         </h3>
@@ -59,13 +61,13 @@ function WishlistCard({ item, product, onMove, onChoose, onRemove }) {
 
       <div className="mt-3">
         {gone ? (
-          <Button variant="neutral" size="sm" fullWidth onClick={() => onRemove(item)}>Remove from wishlist</Button>
+          <Button variant="neutral" size="sm" fullWidth onClick={() => onRemove(item)}>{t('shop.wishlist.removeButton')}</Button>
         ) : outOfStock ? (
-          <Button size="sm" fullWidth disabled>Out of stock</Button>
+          <Button size="sm" fullWidth disabled>{t('shop.wishlist.outOfStock')}</Button>
         ) : needsChoice ? (
-          <Button size="sm" variant="secondary" fullWidth onClick={() => onChoose(product)}>Choose options</Button>
+          <Button size="sm" variant="secondary" fullWidth onClick={() => onChoose(product)}>{t('shop.wishlist.chooseOptions')}</Button>
         ) : (
-          <Button size="sm" fullWidth leftIcon={ShoppingBag} onClick={() => onMove(product)}>Move to cart</Button>
+          <Button size="sm" fullWidth leftIcon={ShoppingBag} onClick={() => onMove(product)}>{t('shop.wishlist.moveToCart')}</Button>
         )}
       </div>
     </article>
@@ -74,6 +76,7 @@ function WishlistCard({ item, product, onMove, onChoose, onRemove }) {
 
 /** Wishlist page (/wishlist). Saved in this browser, or to the customer's account when signed in (live catalogue). */
 export default function WishlistPage() {
+  const t = useT();
   const toast = useToast();
   const items = useWishlistStore((s) => s.items);
   const removeFromWishlist = useWishlistStore((s) => s.remove);
@@ -88,51 +91,51 @@ export default function WishlistPage() {
   /** Adds to the cart, then takes it off the wishlist: a true "move". */
   function moveToCart(product) {
     const status = addToCart(product, 1);
-    if (status === 'unavailable') { toast.error('This item is out of stock right now.', { title: product.title }); return; }
+    if (status === 'unavailable') { toast.error(t('shop.wishlist.unavailable'), { title: product.title }); return; }
     removeFromWishlist(product.id);
-    toast.success(status === 'capped' ? 'Moved to your cart (maximum quantity reached).' : 'Moved to your cart.', { title: product.title });
+    toast.success(status === 'capped' ? t('shop.wishlist.movedCapped') : t('shop.wishlist.moved'), { title: product.title });
   }
 
   function moveAll() {
     const movable = items.map((i) => map.get(i.productId)).filter((p) => p && !p.variants?.length && !p.hasVariants && maxQuantityFor(p) > 0);
     movable.forEach((p) => { addToCart(p, 1); removeFromWishlist(p.id); });
     const skipped = items.length - movable.length;
-    toast.success(`${movable.length} ${movable.length === 1 ? 'item' : 'items'} moved to your cart.${skipped ? ` ${skipped} need your attention (options or availability).` : ''}`);
+    toast.success(`${t('shop.wishlist.movedAll', { count: movable.length })}${skipped ? ` ${t('shop.wishlist.skipped', { count: skipped })}` : ''}`);
   }
 
   function handleRemove(item) {
     removeFromWishlist(item.productId);
-    toast.info(`${item.title} was removed from your wishlist.`);
+    toast.info(t('shop.wishlist.removed', { title: item.title }));
   }
 
-  const description = items.length === 0 ? undefined : `${items.length} saved ${items.length === 1 ? 'piece' : 'pieces'}. ${onAccount ? 'Saved to your account.' : 'Saved in this browser only.'}`;
+  const description = items.length === 0 ? undefined : `${t('shop.wishlist.saved', { count: items.length })} ${onAccount ? t('shop.wishlist.onAccount') : t('shop.wishlist.inBrowser')}`;
 
   return (
     <>
-      <PageMeta title="Your wishlist" noindex />
-      <PageHeader title="Your wishlist" description={description} breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Wishlist' }]} />
+      <PageMeta title={t('shop.wishlist.title')} noindex />
+      <PageHeader title={t('shop.wishlist.title')} description={description} breadcrumbs={[{ label: t('nav.home'), to: '/' }, { label: t('shop.crumbs.wishlist') }]} />
       <div className="container-page py-8">
         {items.length === 0 ? (
           <EmptyState
             icon={Heart}
-            title="Your wishlist is empty"
-            description="Tap the heart on any product to save it here for later."
-            action={<Button as={Link} to="/shop">Browse the shop</Button>}
+            title={t('shop.wishlist.emptyTitle')}
+            description={t('shop.wishlist.emptyBody')}
+            action={<Button as={Link} to="/shop">{t('common.browseShop')}</Button>}
           />
         ) : query.isError ? (
-          <ErrorState title="We could not load your wishlist" onRetry={() => query.refetch()} />
+          <ErrorState title={t('shop.wishlist.loadError')} onRetry={() => query.refetch()} />
         ) : (
           <>
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <Button variant="secondary" size="sm" leftIcon={ShoppingBag} onClick={moveAll} disabled={query.isPending}>Move all available to cart</Button>
-              <Button variant="ghost" size="sm" leftIcon={Trash2} onClick={() => setConfirmClear(true)}>Clear wishlist</Button>
+              <Button variant="secondary" size="sm" leftIcon={ShoppingBag} onClick={moveAll} disabled={query.isPending}>{t('shop.wishlist.moveAll')}</Button>
+              <Button variant="ghost" size="sm" leftIcon={Trash2} onClick={() => setConfirmClear(true)}>{t('shop.wishlist.clear')}</Button>
             </div>
             {query.isPending ? (
-              <ul className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-5 lg:grid-cols-4" aria-busy="true" aria-label="Loading wishlist">
+              <ul className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-5 lg:grid-cols-4" aria-busy="true" aria-label={t('shop.wishlist.loading')}>
                 {items.map((i) => <li key={i.productId}><ProductCardSkeleton /></li>)}
               </ul>
             ) : (
-              <ul className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-5 lg:grid-cols-4" aria-label="Wishlist items">
+              <ul className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-5 lg:grid-cols-4" aria-label={t('shop.wishlist.itemsLabel')}>
                 {items.map((item) => (
                   <li key={item.productId}>
                     <WishlistCard item={item} product={map.get(item.productId)} onMove={moveToCart} onChoose={openQuickView} onRemove={handleRemove} />
@@ -146,10 +149,10 @@ export default function WishlistPage() {
 
       <ConfirmDialog
         open={confirmClear}
-        title="Clear your wishlist?"
-        message={`This removes all ${items.length} saved pieces.`}
-        confirmLabel="Clear wishlist"
-        onConfirm={() => { clearWishlist(); setConfirmClear(false); toast.info('Your wishlist has been cleared.'); }}
+        title={t('shop.wishlist.clearTitle')}
+        message={t('shop.wishlist.clearBody', { count: items.length })}
+        confirmLabel={t('shop.wishlist.clear')}
+        onConfirm={() => { clearWishlist(); setConfirmClear(false); toast.info(t('shop.wishlist.cleared')); }}
         onCancel={() => setConfirmClear(false)}
       />
     </>

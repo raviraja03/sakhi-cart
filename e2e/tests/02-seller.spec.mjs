@@ -1,6 +1,6 @@
 // The seller fulfils the order the customer just paid for: confirm, pack, hand over to the courier, mark delivered.
 import { expect, test } from '@playwright/test';
-import { ACCOUNTS, loadState, signInShop, sql, watchErrors } from './helpers.mjs';
+import { ACCOUNTS, ENGLISH_SHOP, loadState, signInShop, sql, watchErrors } from './helpers.mjs';
 
 test('the seller confirms, packs, dispatches and delivers the paid order; the customer sees the progress', async ({ page, browser }) => {
   const { orderId, orderNumber } = loadState();
@@ -45,7 +45,7 @@ test('the seller confirms, packs, dispatches and delivers the paid order; the cu
   }
 
   // The customer's order page shows the delivery.
-  const customer = await browser.newContext();
+  const customer = await browser.newContext({ storageState: ENGLISH_SHOP });
   const customerPage = await customer.newPage();
   await signInShop(customerPage, ACCOUNTS.customer);
   await customerPage.goto(`/account/orders/${orderId}`);

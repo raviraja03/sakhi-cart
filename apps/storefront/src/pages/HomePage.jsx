@@ -11,6 +11,7 @@ import RegionalSection from '../components/home/RegionalSection.jsx';
 import SakhisSection from '../components/home/SakhisSection.jsx';
 import { HowItWorksSection, ImpactSection, JournalSection, MissionSection, TestimonialsSection } from '../components/home/StorySections.jsx';
 import { useHomepageCms } from '../hooks/queries.js';
+import { useT } from '../i18n/useT.js';
 
 /** Homepage sections by their key in the admin panel (Content > Homepage sections). The default order is this one. */
 const SECTIONS = {
@@ -39,12 +40,13 @@ const DEFAULT_ORDER = Object.keys(SECTIONS);
  * Each data-driven section loads independently and handles its own loading / error / empty states.
  */
 export default function HomePage() {
+  const t = useT();
   const cms = useHomepageCms();
   const order = cms.data ? cms.data.sections.filter((key) => SECTIONS[key]) : DEFAULT_ORDER;
   const heroBanner = cms.data?.banners.find((b) => b.placement === 'HOME_HERO') ?? null;
   return (
     <>
-      <PageMeta description="Handmade, ODOP, GI-tagged and SHG products from women entrepreneurs and artisans across India. Meet the makers behind every piece." />
+      <PageMeta description={t('home.metaDescription')} />
       <StructuredData data={siteStructuredData()} />
       {order.map((key) => {
         const Section = SECTIONS[key];

@@ -228,3 +228,105 @@ small badges (the homepage is 32px longer).
 Left for later stages (page-specific): remaining layout shift on checkout (form and summary sections move when the
 quote arrives), the account page, and a font-swap shift in the homepage hero; footer links and chips at 32-40px; the
 product-card "View details" link (74x17); the support attachment picker (14px).
+
+## Hindi and English (client feedback, Phase 1)
+
+Goal: the storefront opens in Hindi, a language menu at the top right switches to English, and the choice is kept
+when moving between pages and on the next visit.
+
+### Audit before the change
+
+- No translation layer existed: the English text was written directly in the storefront components (about 110
+  files), the Zod schemas and a few helpers. `<html lang="en">`, Poppins only, `en-IN` number and date formats.
+- Database and CMS content (products, sellers, categories, regions, banners, CMS pages, FAQ, policies) has one
+  text column per field. API messages are English.
+- No new dependency was needed: the store already uses Zustand, which holds the language.
+
+### How it works
+
+- `src/i18n/config.js`: the two languages (`hi` default, `en`), their `Intl` locales and Open Graph locales.
+- `src/i18n/langStore.js`: the chosen language (Zustand). It is saved in `localStorage` under `sakhi-cart-lang`
+  as the plain value `hi` or `en`, and sets `<html lang>`. Read before the first render (`main.jsx` imports it), so
+  there is no flash of the other language.
+- `src/i18n/messages/*.js`: one file per area (common, nav, shell, taxonomy, validation, home, product, catalog,
+  cart, shop, account, support, pages, enquiry), each `{ en: {...}, hi: {...} }`. English is the complete set.
+- `src/i18n/translate.js`: lookup with fallback (Hindi, then English, then the key itself with a warning in
+  development), `{name}` values, plurals (`{ one, other }` chosen with `Intl.PluralRules`) and rich text
+  (`<b>…</b>`, `<link>…</link>`). Tags are read from the message before values are filled in, so a product title
+  containing `<b>` stays plain text.
+- `useT()` returns `t(key, values)` plus `t.maybe` (a key, or text that is already final such as an API message),
+  `t.or(key, fallback)` (for API values such as an order status the catalogue may not know), `t.taxonomy(kind,
+  slug, name)` (seeded categories, subcategories, regions, crafts, collections, group types by slug, else the name
+  from the data) and `t.rich`. `getT(lang)` gives the same outside React.
+- Validation: the Zod schemas return message keys (`validation.email`), or `keyed(key, values)` when a value is
+  needed. `FormField`, `ConsentField` and `FormProblem` translate them, so a form's errors follow the language
+  switch without being re-validated.
+- Numbers, prices and dates use the active language's `Intl` locale (`lib/format.js`). Prices stay `₹1,299`
+  with Latin digits in both languages.
+- Typography: `html[lang='hi']` and `:lang(hi)` use Noto Sans Devanagari, with taller headings (line-height 1.35)
+  and normal letter spacing; body line-height 1.7. English keeps Poppins.
+- The header shows a compact menu (icon, `हि` / `EN`); the mobile drawer shows the two languages as buttons. Both
+  carry `lang` attributes and `aria-pressed`.
+
+### Tests
+
+- Unit tests run in English (`tests/setup.js` sets `en` before each test), so the existing assertions still hold.
+- `src/i18n/i18n.test.jsx`: every English key has a Hindi entry and the reverse; no empty messages; Hindi
+  placeholders are a subset of the English ones and the rich-text tags match; every Hindi message that differs from
+  English contains Devanagari; plural selection and fallback; Hindi is the default; the header switch changes the
+  page and saves the choice.
+- End-to-end: the Playwright config starts the shop in English (`storageState` with `sakhi-cart-lang=en`), and
+  `ENGLISH_SHOP` in `e2e/tests/helpers.mjs` does the same for contexts a test creates itself.
+
+### Results
+
+- Lint: 0 errors (1 earlier warning in `features/catalogue/PortalShell.jsx`). Unit tests: 506 of 506 pass after
+  the fixes below. Build: passes.
+- Browser check of the production build (demo data, Microsoft Edge) at 320, 768 and 1280 px on 15 pages: `lang="hi"`
+  on first visit, Hindi headings and navigation, no horizontal overflow, no console errors; switching to English
+  and reloading keeps English (`sakhi-cart-lang=en`).
+- End-to-end tests were not run in this phase: `e2e/run.mjs` starts the API, whose `.env` points at the VPS
+  database. The config change is syntax-checked only.
+- Bundle: both languages' messages are about 218 KB raw and 50 KB gzipped, loaded with the first page (in the
+  shared `PageMeta` chunk, 207 KB / 54 KB gzipped). Loading only the active language is a possible later saving.
+
+### Limitations and risks
+
+1. **Database and CMS content is not translated.** Product names and descriptions, seller names and stories,
+   banner and announcement text, CMS pages (About, Mission body), FAQ answers, policy text, journal stories,
+   coupon descriptions and API error and status messages stay in the language they were written in. A Hindi page
+   therefore still shows English product names until that content exists in Hindi.
+   Proposal (needs approval, not started): a `content_translations` table (`entity_type`, `entity_id`, `field`,
+   `locale`, `value`, `status`, `updated_by`, unique on the first four) or `*_hi` columns on the few fields that
+   matter most (product title and short description, category, region and craft names, banner title and text).
+   The API would take `?lang=hi` or `Accept-Language` and fall back to the original text; admin and seller forms
+   would get a Hindi field. Migration impact: additive only (new table or nullable columns), no change to existing
+   rows, no downtime; the API response shape stays the same.
+2. **Seller portal and admin panel stay in English.** `SignInForm` is shared, so the seller sign-in form follows
+   the visitor's language; the rest of the seller portal (including `OnboardingGuide` on Become a Seller when the
+   API is live) is English. The admin-moved page and the style guide are staff pages and stay English.
+3. **One URL for both languages.** There are no `/hi/` paths or `hreflang` alternates; search engines see the
+   default (Hindi) page, and the API's server-rendered titles and descriptions for crawlers are English. Separate
+   language URLs would be a routing change.
+4. **State names in address forms** stay as the English values the schemas and API validate against.
+5. **Hindi wording needs a native speaker's review**, especially legal-sounding notices (demo, consent, refund,
+   payment wording) and the GI / ODOP / SHG terms. Plural forms in Hindi mostly use the same word.
+6. Option lists for the enquiry forms (topics, product interests, budgets, group types) are translated for
+   display; the stored and submitted value is still the English one, so the API and admin are unaffected.
+
+### Audit notes for the next phases (no changes made)
+
+- Phase 2 (mobile): see "Responsive and mobile-first optimisation" above; Stages 3 onward are pending. Hindi text
+  is longer than English in buttons; the 320 px check showed no overflow, but bottom navigation labels will need
+  short Hindi words.
+- Phase 3 (banner carousel): the `banners` table (migration 0008) already has placements; the storefront reads
+  `HOME_HERO` and `ANNOUNCEMENT`. A carousel can use several `HOME_HERO` rows ordered by their sort field, with the
+  current static hero as the fallback. Banner text is CMS content (limitation 1 above).
+- Phase 4 (districts): `sellers.district` is free text; `regions` holds states and union territories
+  (`region_type` STATE / UT / ZONE). District browsing needs a districts table or a controlled list, and a
+  backfill of existing free-text values; this is a database change that needs approval.
+- Phase 5 (GI verification): GI claims with evidence and an independent verification guard already exist
+  (migration 0011, catalogue module). The phase should build on them rather than add a parallel flow.
+- Phase 6 (seller registration): the onboarding schema currently requires more than name, mobile, district and
+  state; district and state (enum `INDIAN_STATES`) are already required. Relaxing the rest touches the API
+  validation and the application completeness rules.

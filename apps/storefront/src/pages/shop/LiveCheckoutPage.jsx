@@ -23,6 +23,7 @@ import FormField from '../../components/ui/FormField.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { Skeleton, TextSkeleton } from '../../components/ui/Skeleton.jsx';
+import { useT } from '../../i18n/useT.js';
 
 /**
  * Checkout on the live store. Everything the customer pays is priced by the server: the quote shows it, placing the order
@@ -30,14 +31,14 @@ import { Skeleton, TextSkeleton } from '../../components/ui/Skeleton.jsx';
  * payment is confirmed by the server with Razorpay. An idempotency key per attempt makes a double click harmless.
  */
 const addressSchema = z.object({
-  fullName: z.string().trim().min(2, 'Enter the name of the person receiving the order.').max(120),
-  phone: z.string().trim().regex(/^(\+91)?[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number.'),
-  line1: z.string().trim().min(3, 'Enter the house number and street.').max(200),
+  fullName: z.string().trim().min(2, 'shop.live.receiverName').max(120),
+  phone: z.string().trim().regex(/^(\+91)?[6-9]\d{9}$/, 'validation.mobile'),
+  line1: z.string().trim().min(3, 'validation.line1').max(200),
   line2: z.string().trim().max(200).optional(),
   landmark: z.string().trim().max(120).optional(),
-  city: z.string().trim().min(2, 'Enter the city or town.').max(80),
-  state: z.string().refine((s) => indianStates.includes(s), 'Choose the state.'),
-  pincode: z.string().regex(/^[1-9]\d{5}$/, 'Enter a 6-digit PIN code.'),
+  city: z.string().trim().min(2, 'validation.city').max(80),
+  state: z.string().refine((s) => indianStates.includes(s), 'validation.state'),
+  pincode: z.string().regex(/^[1-9]\d{5}$/, 'validation.pin'),
   save: z.boolean().optional(),
 });
 const EMPTY_ADDRESS = { fullName: '', phone: '', line1: '', line2: '', landmark: '', city: '', state: '', pincode: '', save: true };
@@ -55,16 +56,12 @@ function Step({ number, title, children }) {
   );
 }
 
-const PROBLEM_TEXT = {
-  PRICE_CHANGED: 'The total changed since you last saw it (a price or the delivery charge changed). Please check the new total and pay again.',
-  CART_CHANGED: 'Some items in your cart changed. Please review your cart before paying.',
-  OUT_OF_STOCK: 'Sorry, an item in your cart has just sold out. Please review your cart.',
-  COUPON_INVALID: null, // the server's own reason is shown
-  PAYMENTS_NOT_CONFIGURED: 'Online payments are not available right now. Please try again later.',
-  EMPTY_CART: 'Your cart is empty.',
-};
+// Our own wording for these error codes, in the visitor's language; any other code (COUPON_INVALID, say) shows the server's reason.
+const PROBLEM_CODES = ['PRICE_CHANGED', 'CART_CHANGED', 'OUT_OF_STOCK', 'PAYMENTS_NOT_CONFIGURED', 'EMPTY_CART'];
+const problemText = (t, code) => (PROBLEM_CODES.includes(code) ? t(`shop.live.problems.${code}`) : null);
 
 function Checkout() {
+  const t = useT();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const lines = useCartStore((s) => s.lines);
@@ -109,8 +106,8 @@ function Checkout() {
     if (result.outcome === 'confirmed') { navigate(`/account/orders/${order.id}?placed=1`, { replace: true }); return; }
     if (result.outcome === 'pending') { navigate(`/account/orders/${order.id}?pending=1`, { replace: true }); return; }
     setProblem(result.outcome === 'failed'
-      ? { kind: 'payment', message: `${result.reason} No money was taken for this attempt. You can try again.` }
-      : { kind: 'payment', message: 'The payment window was closed before paying. Your order is saved; you can pay now or later from your account.' });
+      ? { kind: 'payment', message: t('shop.live.paymentFailed', { reason: result.reason }) }
+      : { kind: 'payment', message: t('shop.live.paymentClosed') });
   }
 
   async function handlePay() {
@@ -132,7 +129,7 @@ function Checkout() {
       setPlaced(res.order);
       loadCart?.().catch(() => {});
       if (!res.payment) {
-        setProblem({ kind: 'payment', message: 'Your order is saved, but the payment could not start just now. Please try again.' });
+        setProblem({ kind: 'payment', message: t('shop.live.paymentNotStarted') });
         return;
       }
       await finishPayment(await payWith(res.order.id, res.payment), res.order);
@@ -141,7 +138,7 @@ function Checkout() {
       if (error.status && error.status < 500) keyRef.current = null;
       if (['CART_CHANGED', 'OUT_OF_STOCK'].includes(error.code)) loadCart?.().catch(() => {});
       if (error.code === 'PRICE_CHANGED') quote.refetch();
-      setProblem({ kind: error.code === 'CART_CHANGED' || error.code === 'OUT_OF_STOCK' ? 'cart' : 'error', message: PROBLEM_TEXT[error.code] ?? error.message, issues: error.details?.issues ?? [] });
+      setProblem({ kind: error.code === 'CART_CHANGED' || error.code === 'OUT_OF_STOCK' ? 'cart' : 'error', message: problemText(t, error.code) ?? error.message, issues: error.details?.issues ?? [] });
     } finally {
       setBusy(false);
     }
@@ -150,13 +147,13 @@ function Checkout() {
   if (!placed && lines.length === 0 && quote.isError && quote.error?.code === 'EMPTY_CART') {
     return (
       <div className="container-page py-10">
-        <EmptyState icon={ShoppingBag} title="Your cart is empty" description="Add something you love, then come back to check out." action={<Button as={Link} to="/shop">Browse the shop</Button>} />
+        <EmptyState icon={ShoppingBag} title={t('cart.drawer.emptyTitle')} description={t('shop.checkout.emptyBodyLive')} action={<Button as={Link} to="/shop">{t('common.browseShop')}</Button>} />
       </div>
     );
   }
 
   const q = quote.data;
-  const totals = q ? { ...totalsFromServer({ itemCount: q.items.filter((i) => i.buyable).reduce((n, i) => n + i.quantity, 0), subtotalMinor: q.pricing.subtotalMinor, discountMinor: q.pricing.discountMinor, shippingMinor: q.pricing.shippingMinor, shippingWaived: q.pricing.shippingWaived, freeShippingFromMinor: q.pricing.freeShippingFromMinor, totalMinor: q.pricing.totalMinor }, q.coupon), taxIncludedPaise: q.pricing.taxIncludedMinor, shippingNote: q.shipping?.serviceable ? `Delivery in about ${q.shipping.estimatedDays.min} to ${q.shipping.estimatedDays.max} days` : undefined } : null;
+  const totals = q ? { ...totalsFromServer({ itemCount: q.items.filter((i) => i.buyable).reduce((n, i) => n + i.quantity, 0), subtotalMinor: q.pricing.subtotalMinor, discountMinor: q.pricing.discountMinor, shippingMinor: q.pricing.shippingMinor, shippingWaived: q.pricing.shippingWaived, freeShippingFromMinor: q.pricing.freeShippingFromMinor, totalMinor: q.pricing.totalMinor }, q.coupon), taxIncludedPaise: q.pricing.taxIncludedMinor, shippingNote: q.shipping?.serviceable ? t('shop.live.delivery', { min: q.shipping.estimatedDays.min, max: q.shipping.estimatedDays.max }) : undefined } : null;
 
   return (
     <div className="container-page grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
@@ -167,18 +164,18 @@ function Checkout() {
             <div>
               <p>{problem.message}</p>
               {problem.issues?.length > 0 && <ul className="mt-1 list-disc pl-5">{problem.issues.map((i) => <li key={i.variantId ?? i.title}>{i.title} {i.problem}</li>)}</ul>}
-              {problem.kind === 'cart' && <Link to="/cart" className="mt-2 inline-block font-medium underline underline-offset-4">Review your cart</Link>}
-              {placed && <Link to={`/account/orders/${placed.id}`} className="mt-2 ml-4 inline-block font-medium underline underline-offset-4">View order {placed.orderNumber}</Link>}
+              {problem.kind === 'cart' && <Link to="/cart" className="mt-2 inline-block font-medium underline underline-offset-4">{t('shop.reviewCart')}</Link>}
+              {placed && <Link to={`/account/orders/${placed.id}`} className="mt-2 ml-4 inline-block font-medium underline underline-offset-4">{t('shop.live.viewOrder', { number: placed.orderNumber })}</Link>}
             </div>
           </div>
         )}
 
-        <Step number={1} title="Delivery address">
+        <Step number={1} title={t('shop.checkout.stepAddress')}>
           {addresses.isPending ? <TextSkeleton lines={3} /> : addresses.isError ? (
-            <ErrorState title="We could not load your addresses" onRetry={() => addresses.refetch()} />
+            <ErrorState title={t('shop.live.addressesError')} onRetry={() => addresses.refetch()} />
           ) : (
             <fieldset disabled={Boolean(placed)} className="space-y-3">
-              <legend className="sr-only">Choose a delivery address</legend>
+              <legend className="sr-only">{t('shop.live.chooseAddress')}</legend>
               {saved.map((a) => (
                 <label key={a.id} className={`flex cursor-pointer gap-3 rounded-md border p-4 ${selected === a.id ? 'border-pink bg-pink-50/40' : 'border-line'}`}>
                   <input type="radio" name="address" value={a.id} checked={selected === a.id} onChange={() => setChoice(a.id)} className="mt-1 accent-pink" />
@@ -191,49 +188,49 @@ function Checkout() {
               ))}
               <label className={`flex cursor-pointer gap-3 rounded-md border p-4 ${selected === 'new' ? 'border-pink bg-pink-50/40' : 'border-line'}`}>
                 <input type="radio" name="address" value="new" checked={selected === 'new'} onChange={() => setChoice('new')} className="mt-1 accent-pink" />
-                <span className="text-small font-medium text-brown">{saved.length ? 'Deliver to a new address' : 'Add your delivery address'}</span>
+                <span className="text-small font-medium text-brown">{saved.length ? t('shop.live.newAddress') : t('shop.live.addAddress')}</span>
               </label>
               {selected === 'new' && (
                 <div className="grid gap-4 pt-2 sm:grid-cols-2">
-                  <FormField label="Full name" required error={errors.fullName?.message}>{(f) => <Input autoComplete="name" {...f} {...register('fullName')} />}</FormField>
-                  <FormField label="Mobile number" required hint="10-digit Indian mobile number" error={errors.phone?.message}>{(f) => <Input type="tel" inputMode="numeric" autoComplete="tel-national" {...f} {...register('phone')} />}</FormField>
-                  <FormField label="House number and street" required className="sm:col-span-2" error={errors.line1?.message}>{(f) => <Input autoComplete="address-line1" {...f} {...register('line1')} />}</FormField>
-                  <FormField label="Apartment, locality or area" error={errors.line2?.message}>{(f) => <Input autoComplete="address-line2" {...f} {...register('line2')} />}</FormField>
-                  <FormField label="Landmark (optional)" error={errors.landmark?.message}>{(f) => <Input {...f} {...register('landmark')} />}</FormField>
-                  <FormField label="City or town" required error={errors.city?.message}>{(f) => <Input autoComplete="address-level2" {...f} {...register('city')} />}</FormField>
-                  <FormField label="State" required error={errors.state?.message}>
+                  <FormField label={t('shop.checkout.fullName')} required error={errors.fullName?.message}>{(f) => <Input autoComplete="name" {...f} {...register('fullName')} />}</FormField>
+                  <FormField label={t('shop.checkout.mobile')} required hint={t('shop.checkout.mobileHint')} error={errors.phone?.message}>{(f) => <Input type="tel" inputMode="numeric" autoComplete="tel-national" {...f} {...register('phone')} />}</FormField>
+                  <FormField label={t('shop.checkout.line1')} required className="sm:col-span-2" error={errors.line1?.message}>{(f) => <Input autoComplete="address-line1" {...f} {...register('line1')} />}</FormField>
+                  <FormField label={t('shop.checkout.line2')} error={errors.line2?.message}>{(f) => <Input autoComplete="address-line2" {...f} {...register('line2')} />}</FormField>
+                  <FormField label={t('shop.checkout.landmark')} error={errors.landmark?.message}>{(f) => <Input {...f} {...register('landmark')} />}</FormField>
+                  <FormField label={t('shop.checkout.city')} required error={errors.city?.message}>{(f) => <Input autoComplete="address-level2" {...f} {...register('city')} />}</FormField>
+                  <FormField label={t('shop.checkout.state')} required error={errors.state?.message}>
                     {(f) => (
                       <Select autoComplete="address-level1" {...f} {...register('state')}>
-                        <option value="">Choose your state</option>
+                        <option value="">{t('shop.checkout.chooseState')}</option>
                         {indianStates.map((s) => <option key={s} value={s}>{s}</option>)}
                       </Select>
                     )}
                   </FormField>
-                  <FormField label="PIN code" required error={errors.pincode?.message}>{(f) => <Input inputMode="numeric" autoComplete="postal-code" maxLength={6} {...f} {...register('pincode')} />}</FormField>
-                  <div className="sm:col-span-2"><Checkbox label="Save this address to my account" {...register('save')} /></div>
+                  <FormField label={t('shop.checkout.pin')} required error={errors.pincode?.message}>{(f) => <Input inputMode="numeric" autoComplete="postal-code" maxLength={6} {...f} {...register('pincode')} />}</FormField>
+                  <div className="sm:col-span-2"><Checkbox label={t('shop.live.saveAddress')} {...register('save')} /></div>
                 </div>
               )}
             </fieldset>
           )}
         </Step>
 
-        <Step number={2} title="Pay securely">
+        <Step number={2} title={t('shop.live.stepPay')}>
           <p className="flex items-start gap-2 text-small text-ink">
             <Lock className="mt-0.5 size-4 shrink-0 text-leaf" aria-hidden="true" />
-            Pay by UPI, debit or credit card, net banking or wallet in Razorpay&apos;s secure window. We never see your card or bank details.
+            {t('shop.live.payNote')}
           </p>
           {q?.shipping && !q.shipping.serviceable && <p role="alert" className="mt-3 text-small text-pink-600">{q.shipping.message}</p>}
           <Button size="lg" className="mt-5 w-full sm:w-auto" loading={busy} disabled={placed ? false : !q || !q.canPlaceOrder || quote.isFetching} onClick={handlePay}>
-            {placed ? `Pay ${formatINR(placed.totalMinor)} now` : q ? `Pay ${formatINR(q.pricing.totalMinor)}` : 'Pay'}
+            {placed ? t('shop.live.payNow', { amount: formatINR(placed.totalMinor) }) : q ? t('shop.live.payAmount', { amount: formatINR(q.pricing.totalMinor) }) : t('shop.live.pay')}
           </Button>
-          {placed && <p className="mt-3 text-caption text-brown-muted">Your order {placed.orderNumber} is saved and its items are held for you while you pay.</p>}
+          {placed && <p className="mt-3 text-caption text-brown-muted">{t('shop.live.held', { number: placed.orderNumber })}</p>}
         </Step>
       </div>
 
-      <aside aria-label="Order summary" className="space-y-4 self-start rounded-lg border border-line bg-white p-5 shadow-card lg:sticky lg:top-44">
-        <h2 className="text-h3">Your order</h2>
+      <aside aria-label={t('shop.checkout.summary')} className="space-y-4 self-start rounded-lg border border-line bg-white p-5 shadow-card lg:sticky lg:top-44">
+        <h2 className="text-h3">{t('shop.live.yourOrder')}</h2>
         {quote.isPending ? <Skeleton className="h-48 w-full" /> : quote.isError ? (
-          <ErrorState title="We could not price your order" onRetry={() => quote.refetch()} />
+          <ErrorState title={t('shop.live.priceError')} onRetry={() => quote.refetch()} />
         ) : (
           <>
             <ul className="divide-y divide-line">
@@ -242,13 +239,13 @@ function Checkout() {
                   {i.imageUrl ? <img src={i.imageUrl} alt="" className="size-14 shrink-0 rounded-md object-cover" /> : <span className="size-14 shrink-0 rounded-md bg-brown-50" aria-hidden="true" />}
                   <div className="min-w-0 flex-1 text-small">
                     <p className="line-clamp-2 font-medium text-brown">{i.title}</p>
-                    <p className="text-brown-muted">{i.variantTitle ? `${i.variantTitle} · ` : ''}Qty {i.quantity}{!i.buyable && <span className="ml-1 text-pink-600">· unavailable</span>}</p>
+                    <p className="text-brown-muted">{i.variantTitle ? `${i.variantTitle} · ` : ''}{t('shop.qty', { count: i.quantity })}{!i.buyable && <span className="ml-1 text-pink-600">· {t('shop.live.unavailable')}</span>}</p>
                   </div>
                   <p className="text-small font-medium">{formatINR(i.unitPriceMinor * i.quantity)}</p>
                 </li>
               ))}
             </ul>
-            {q.issues.length > 0 && <p role="alert" className="text-small text-pink-600">Some items cannot be ordered right now. <Link to="/cart" className="underline underline-offset-4">Review your cart</Link>.</p>}
+            {q.issues.length > 0 && <p role="alert" className="text-small text-pink-600">{t('shop.live.issues')} <Link to="/cart" className="underline underline-offset-4">{t('shop.reviewCart')}</Link>.</p>}
             {q.coupon && !q.coupon.applied && <p className="text-small text-marigold-text">{q.coupon.code}: {q.coupon.message}</p>}
             <OrderSummary totals={totals} couponCode={q.coupon?.applied ? q.coupon.code : ''} />
           </>
@@ -259,10 +256,11 @@ function Checkout() {
 }
 
 export default function LiveCheckoutPage() {
+  const t = useT();
   return (
     <>
-      <PageMeta title="Checkout" noindex />
-      <PageHeader title="Checkout" breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Cart', to: '/cart' }, { label: 'Checkout' }]} />
+      <PageMeta title={t('shop.checkout.title')} noindex />
+      <PageHeader title={t('shop.checkout.title')} breadcrumbs={[{ label: t('nav.home'), to: '/' }, { label: t('shop.crumbs.cart'), to: '/cart' }, { label: t('shop.crumbs.checkout') }]} />
       <RequireAuth><Checkout /></RequireAuth>
     </>
   );

@@ -2,9 +2,11 @@ import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import Button from '../ui/Button.jsx';
 import Checkbox from '../ui/Checkbox.jsx';
 import { formatDateTime } from '../../lib/format.js';
+import { useT } from '../../i18n/useT.js';
 
 /** Unticked-by-default demo acknowledgement, with its error announced next to it. */
 export function ConsentField({ id, label, error, registration }) {
+  const t = useT();
   return (
     <div>
       <Checkbox
@@ -14,18 +16,19 @@ export function ConsentField({ id, label, error, registration }) {
         aria-describedby={error ? `${id}-error` : undefined}
         {...registration}
       />
-      {error && <p id={`${id}-error`} role="alert" className="mt-2 text-caption font-medium text-pink-600">{error}</p>}
+      {error && <p id={`${id}-error`} role="alert" className="mt-2 text-caption font-medium text-pink-600">{t.maybe(error)}</p>}
     </div>
   );
 }
 
 /** Banner shown above a form when submission failed. */
 export function FormProblem({ children }) {
+  const t = useT();
   if (!children) return null;
   return (
     <div role="alert" className="mb-5 flex gap-3 rounded-lg border border-pink-600/40 bg-pink-50 p-4 text-small text-brown">
       <AlertTriangle className="mt-0.5 size-5 shrink-0 text-pink-600" aria-hidden="true" />
-      <p>{children}</p>
+      <p>{typeof children === 'string' ? t.maybe(children) : children}</p>
     </div>
   );
 }
@@ -34,7 +37,8 @@ export function FormProblem({ children }) {
  * The confirmation shown after a demo submission. It says plainly that nothing was sent, so it can never be
  * mistaken for a real enquiry being received.
  */
-export function DemoSuccess({ title, result, rows = [], children, onAgain, againLabel = 'Fill in the form again' }) {
+export function DemoSuccess({ title, result, rows = [], children, onAgain, againLabel }) {
+  const t = useT();
   return (
     <div role="status" className="rounded-lg border border-leaf/30 bg-white p-6 shadow-card md:p-8">
       <div className="flex items-start gap-3">
@@ -42,18 +46,18 @@ export function DemoSuccess({ title, result, rows = [], children, onAgain, again
         <div className="min-w-0">
           <h2 className="text-h3">{title}</h2>
           <p className="mt-1 text-brown-muted">
-            {result.demo === false ? 'Reference' : 'Demo reference'} <strong data-testid="demo-reference" className="text-brown">{result.reference}</strong>
+            {result.demo === false ? t('cart.form.reference') : t('cart.form.demoReference')} <strong data-testid="demo-reference" className="text-brown">{result.reference}</strong>
             {result.submittedAt && <> · {formatDateTime(result.submittedAt)}</>}
           </p>
         </div>
       </div>
       {result.demo === false ? (
         <p className="mt-4 rounded-md bg-leaf-50 p-3 text-small text-brown">
-          <strong>We have received it.</strong> Keep the reference above. Our team replies by e-mail or phone; nothing else is done with your details.
+          <strong>{t('cart.form.receivedTitle')}</strong> {t('cart.form.receivedBody')}
         </p>
       ) : (
         <p className="mt-4 rounded-md bg-gold-50 p-3 text-small text-brown">
-          <strong>Nothing was sent.</strong> This is a demonstration: your details were checked in your browser and were not emailed, saved or shared, and nobody will reply.
+          <strong>{t('cart.form.notSentTitle')}</strong> {t('cart.form.notSentBody')}
         </p>
       )}
       {rows.length > 0 && (
@@ -67,7 +71,7 @@ export function DemoSuccess({ title, result, rows = [], children, onAgain, again
         </dl>
       )}
       {children}
-      <Button type="button" variant="neutral" className="mt-6" onClick={onAgain}>{againLabel}</Button>
+      <Button type="button" variant="neutral" className="mt-6" onClick={onAgain}>{againLabel ?? t('cart.form.again')}</Button>
     </div>
   );
 }

@@ -14,12 +14,14 @@ import ActiveFilters from './ActiveFilters.jsx';
 import FilterPanel from './FilterPanel.jsx';
 import NoResults from './NoResults.jsx';
 import ResultsToolbar from './ResultsToolbar.jsx';
+import { useT } from '../../i18n/useT.js';
 
 const GRID = 'grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-5';
 
 export function ProductGridSkeleton({ count = 12 }) {
+  const t = useT();
   return (
-    <ul className={GRID} aria-label="Loading products" aria-busy="true">
+    <ul className={GRID} aria-label={t('catalog.loadingProducts')} aria-busy="true">
       {Array.from({ length: count }, (_, i) => <li key={i}><ProductCardSkeleton /></li>)}
     </ul>
   );
@@ -34,6 +36,7 @@ export function ProductGridSkeleton({ count = 12 }) {
  *  hide       filter groups that make no sense here, e.g. ['category'] on a category page
  */
 export default function CatalogListing({ scope, collection, hide = [], pageSize = 12 }) {
+  const t = useT();
   const navigate = useNavigate();
   const params = useCatalogParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -67,13 +70,13 @@ export default function CatalogListing({ scope, collection, hide = [], pageSize 
 
   return (
     <div className="container-page grid gap-10 py-8 lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:py-10">
-      <aside aria-label="Filters" className="hidden lg:block">
+      <aside aria-label={t('catalog.filters')} className="hidden lg:block">
         <div className="sticky top-44 max-h-[calc(100dvh-12rem)] overflow-y-auto pr-2">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-h4">Filters</h2>
+            <h2 className="text-h4">{t('catalog.filters')}</h2>
             {hasFilters && (
               <button type="button" onClick={params.clearAll} className="rounded text-small font-medium text-pink underline underline-offset-4 hover:text-pink-600">
-                Clear all ({params.activeCount})
+                {t('catalog.clearAllCount', { count: params.activeCount })}
               </button>
             )}
           </div>
@@ -101,7 +104,7 @@ export default function CatalogListing({ scope, collection, hide = [], pageSize 
           {query.isPending ? (
             <ProductGridSkeleton count={pageSize} />
           ) : query.isError ? (
-            <ErrorState title="We could not load products" onRetry={() => query.refetch()} />
+            <ErrorState title={t('catalog.loadError')} onRetry={() => query.refetch()} />
           ) : data.total === 0 ? (
             <NoResults
               query={params.q}
@@ -116,7 +119,7 @@ export default function CatalogListing({ scope, collection, hide = [], pageSize 
                 {data.items.map((p, i) => <li key={p.id}><ShopProductCard product={p} priority={i < 3 && params.page === 1} /></li>)}
               </ul>
               <Pagination className="mt-10" page={data.page} pageCount={data.pageCount} onChange={params.setPage} />
-              {catalogueSource === 'demo' && <p className="mt-6 text-center text-caption text-brown-muted">Ratings and photos are illustrative demo content.</p>}
+              {catalogueSource === 'demo' && <p className="mt-6 text-center text-caption text-brown-muted">{t('catalog.demoNote')}</p>}
             </>
           )}
         </div>
@@ -126,11 +129,11 @@ export default function CatalogListing({ scope, collection, hide = [], pageSize 
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         side="left"
-        title="Filters"
+        title={t('catalog.filters')}
         footer={
           <div className="grid grid-cols-[auto_1fr] gap-2">
-            <Button variant="ghost" onClick={params.clearAll} disabled={!hasFilters}>Clear all</Button>
-            <Button onClick={() => setDrawerOpen(false)}>Show {data?.total ?? 0} {data?.total === 1 ? 'product' : 'products'}</Button>
+            <Button variant="ghost" onClick={params.clearAll} disabled={!hasFilters}>{t('common.clearAll')}</Button>
+            <Button onClick={() => setDrawerOpen(false)}>{t('catalog.showProducts', { count: data?.total ?? 0 })}</Button>
           </div>
         }
       >

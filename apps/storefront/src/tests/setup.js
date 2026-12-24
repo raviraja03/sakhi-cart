@@ -1,9 +1,16 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, beforeEach } from 'vitest';
+import { useLangStore } from '../i18n/langStore.js';
 
 // The full suite runs in one busy worker and routes are lazy-loaded, so the 1 s default is too tight and flaky.
 configure({ asyncUtilTimeout: 10_000 });
+
+// The site defaults to Hindi. The existing tests were written against the English text, so they run in English;
+// the Hindi default and switching are covered by src/i18n/i18n.test.jsx, which sets the language itself.
+beforeEach(() => {
+  useLangStore.getState().setLang('en');
+});
 
 afterEach(() => {
   cleanup();

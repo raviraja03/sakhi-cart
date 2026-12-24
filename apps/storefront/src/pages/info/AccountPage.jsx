@@ -15,8 +15,10 @@ import { useOrderStore } from '../../features/orders/orderStore.js';
 import { useInbox } from '../../features/account/accountApi.js';
 import { useWishlistStore } from '../../features/wishlist/wishlistStore.js';
 import { formatDateTime, formatINR } from '../../lib/format.js';
+import { useT } from '../../i18n/useT.js';
 
 function SignInPanel() {
+  const t = useT();
   const status = useAuthStore((s) => s.status);
   const user = useAuthStore((s) => s.user);
   const restore = useAuthStore((s) => s.restore);
@@ -25,28 +27,28 @@ function SignInPanel() {
   return (
     <p className="mb-6 rounded-lg border border-line bg-white p-4 text-small text-brown-muted">
       {status === 'authenticated'
-        ? <>Signed in as {user.fullName}. <Link to="/account/profile" className="text-pink underline underline-offset-4">Open your profile</Link></>
-        : <><Link to="/sign-in" className="text-pink underline underline-offset-4">Sign in</Link> or <Link to="/sign-up" className="text-pink underline underline-offset-4">create an account</Link> to save addresses and see real orders.</>}
+        ? t.rich('enquiry.account.signedIn', { profile: (s) => <Link to="/account/profile" className="text-pink underline underline-offset-4">{s}</Link> }, { name: user.fullName })
+        : t.rich('enquiry.account.signInPrompt', { signin: (s) => <Link to="/sign-in" className="text-pink underline underline-offset-4">{s}</Link>, signup: (s) => <Link to="/sign-up" className="text-pink underline underline-offset-4">{s}</Link> })}
     </p>
   );
 }
 
 function Overview() {
+  const t = useT();
   const cartCount = useCartStore((s) => s.lines.reduce((n, l) => n + l.quantity, 0));
   const wishlistCount = useWishlistStore((s) => s.items.length);
   const orders = useOrderStore((s) => s.orders);
 
   const cards = [
-    { to: '/cart', icon: ShoppingBag, label: 'Cart', value: cartCount, text: cartCount === 1 ? '1 item' : `${cartCount} items` },
-    { to: '/wishlist', icon: Heart, label: 'Wishlist', value: wishlistCount, text: wishlistCount === 1 ? '1 saved product' : `${wishlistCount} saved products` },
-    { to: '/track-order', icon: PackageSearch, label: 'Demo orders', value: orders.length, text: orders.length === 1 ? '1 recorded' : `${orders.length} recorded` },
+    { to: '/cart', icon: ShoppingBag, label: t('enquiry.account.cart'), value: cartCount, text: t('common.items', { count: cartCount }) },
+    { to: '/wishlist', icon: Heart, label: t('enquiry.account.wishlist'), value: wishlistCount, text: t('enquiry.account.savedProducts', { count: wishlistCount }) },
+    { to: '/track-order', icon: PackageSearch, label: t('enquiry.account.demoOrders'), value: orders.length, text: t('enquiry.account.recorded', { count: orders.length }) },
   ];
 
   return (
     <div className="container-page py-10">
-      <DemoNotice title="There are no accounts in this demo" className="mb-8">
-        You do not need to sign in. Your cart, wishlist and demo orders are kept in this browser only. Sign-in, saved addresses and real order history
-        are planned for the live marketplace.
+      <DemoNotice title={t('enquiry.account.demoTitle')} className="mb-8">
+        {t('enquiry.account.demoBody')}
       </DemoNotice>
 
       <ul className="grid gap-5 sm:grid-cols-3">
@@ -64,10 +66,10 @@ function Overview() {
       </ul>
 
       <section aria-labelledby="orders-title" className="mt-10 max-w-3xl">
-        <h2 id="orders-title" className="text-h3">Your demo orders</h2>
+        <h2 id="orders-title" className="text-h3">{t('enquiry.account.demoOrdersTitle')}</h2>
         {orders.length === 0 ? (
           <p className="mt-3 rounded-lg border border-line bg-white p-5 text-brown-muted">
-            No demo orders yet. <Link to="/shop" className="text-pink underline underline-offset-4">Browse the shop</Link> and try the demo checkout.
+            {t.rich('enquiry.account.noDemoOrders', { shop: (s) => <Link to="/shop" className="text-pink underline underline-offset-4">{s}</Link> })}
           </p>
         ) : (
           <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-white shadow-card">
@@ -75,9 +77,9 @@ function Overview() {
               <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div>
                   <p className="font-medium text-brown">{o.number}</p>
-                  <p className="text-small text-brown-muted">{formatDateTime(o.placedAt)} · {formatINR(o.totals.totalPaise)} · payment not collected</p>
+                  <p className="text-small text-brown-muted">{formatDateTime(o.placedAt)} · {formatINR(o.totals.totalPaise)} · {t('enquiry.account.notCollected')}</p>
                 </div>
-                <Link to={`/order-confirmation/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline">View</Link>
+                <Link to={`/order-confirmation/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline">{t('enquiry.account.view')}</Link>
               </li>
             ))}
           </ul>
@@ -87,13 +89,10 @@ function Overview() {
   );
 }
 
-const STATUS_LABEL = {
-  PENDING_PAYMENT: 'Awaiting payment', CONFIRMED: 'Confirmed', PROCESSING: 'Being prepared', PARTIALLY_SHIPPED: 'Partly shipped', SHIPPED: 'Shipped',
-  PARTIALLY_DELIVERED: 'Partly delivered', DELIVERED: 'Delivered', CANCELLED: 'Cancelled', COMPLETED: 'Completed',
-};
 
 /** The customer's real orders (none until checkout is live) and the demo orders placed in this browser. */
 function LiveOrders() {
+  const t = useT();
   const status = useAuthStore((s) => s.status);
   const demoOrders = useOrderStore((s) => s.orders);
   const orders = useQuery({
@@ -103,17 +102,17 @@ function LiveOrders() {
   });
   return (
     <section aria-labelledby="orders-title" className="mt-10 max-w-3xl">
-      <h2 id="orders-title" className="text-h3">Your orders</h2>
+      <h2 id="orders-title" className="text-h3">{t('enquiry.account.orders')}</h2>
       {status !== 'authenticated' ? (
         <p className="mt-3 rounded-lg border border-line bg-white p-5 text-brown-muted">
-          <Link to="/sign-in" className="text-pink underline underline-offset-4">Sign in</Link> to see your orders.
+          {t.rich('enquiry.account.signInToSee', { signin: (s) => <Link to="/sign-in" className="text-pink underline underline-offset-4">{s}</Link> })}
         </p>
       ) : (
         <div className="mt-4">
-          <QueryBoundary query={orders} errorTitle="We could not load your orders" skeleton={<TextSkeleton lines={3} />}>
+          <QueryBoundary query={orders} errorTitle={t('enquiry.account.ordersError')} skeleton={<TextSkeleton lines={3} />}>
             {(list) => (list.length === 0 ? (
               <p className="rounded-lg border border-line bg-white p-5 text-brown-muted">
-                You have no orders yet. <Link to="/shop" className="text-pink underline underline-offset-4">Browse the shop</Link>.
+                {t.rich('enquiry.account.noOrders', { shop: (s) => <Link to="/shop" className="text-pink underline underline-offset-4">{s}</Link> })}
               </p>
             ) : (
               <ul className="divide-y divide-line rounded-lg border border-line bg-white shadow-card">
@@ -122,10 +121,10 @@ function LiveOrders() {
                     <div>
                       <p className="font-medium text-brown">{o.orderNumber}</p>
                       <p className="text-small text-brown-muted">
-                        {formatDateTime(o.placedAt ?? o.createdAt)} · {formatINR(o.totalMinor)} · {STATUS_LABEL[o.status] ?? o.status}
+                        {formatDateTime(o.placedAt ?? o.createdAt)} · {formatINR(o.totalMinor)} · {t.or(`enquiry.account.status.${o.status}`, o.status)}
                       </p>
                     </div>
-                    <Link to={`/account/orders/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline">View</Link>
+                    <Link to={`/account/orders/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline">{t('enquiry.account.view')}</Link>
                   </li>
                 ))}
               </ul>
@@ -135,15 +134,15 @@ function LiveOrders() {
       )}
       {demoOrders.length > 0 && (
         <>
-          <h3 className="mt-8 text-h4">Demo orders in this browser</h3>
+          <h3 className="mt-8 text-h4">{t('enquiry.account.inBrowser')}</h3>
           <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-white shadow-card">
             {demoOrders.map((o) => (
               <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div>
                   <p className="font-medium text-brown">{o.number}</p>
-                  <p className="text-small text-brown-muted">{formatDateTime(o.placedAt)} · {formatINR(o.totals.totalPaise)} · payment not collected</p>
+                  <p className="text-small text-brown-muted">{formatDateTime(o.placedAt)} · {formatINR(o.totals.totalPaise)} · {t('enquiry.account.notCollected')}</p>
                 </div>
-                <Link to={`/order-confirmation/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline">View</Link>
+                <Link to={`/order-confirmation/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline">{t('enquiry.account.view')}</Link>
               </li>
             ))}
           </ul>
@@ -154,19 +153,19 @@ function LiveOrders() {
 }
 
 function LiveOverview() {
+  const t = useT();
   const status = useAuthStore((s) => s.status);
   const cartCount = useCartStore(selectCartCount);
   const wishlistCount = useWishlistStore((s) => s.items.length);
   const signedIn = status === 'authenticated';
   const unread = useInbox({ unread: true }).data?.unread ?? 0;
-  const saved = wishlistCount === 1 ? '1 saved product' : `${wishlistCount} saved products`;
   const cards = [
-    { to: '/cart', icon: ShoppingBag, label: 'Cart', text: cartCount === 1 ? '1 item' : `${cartCount} items` },
-    { to: '/wishlist', icon: Heart, label: 'Wishlist', text: signedIn ? saved : `${saved} in this browser` },
-    { to: '/account/profile', icon: MapPin, label: 'Profile and addresses', text: signedIn ? 'Your details, addresses and messages' : 'Sign in to manage them' },
+    { to: '/cart', icon: ShoppingBag, label: t('enquiry.account.cart'), text: t('common.items', { count: cartCount }) },
+    { to: '/wishlist', icon: Heart, label: t('enquiry.account.wishlist'), text: t(signedIn ? 'enquiry.account.savedProducts' : 'enquiry.account.savedInBrowser', { count: wishlistCount }) },
+    { to: '/account/profile', icon: MapPin, label: t('enquiry.account.profile'), text: signedIn ? t('enquiry.account.profileText') : t('enquiry.account.profileSignIn') },
     ...(signedIn ? [
-      { to: '/account/notifications', icon: Bell, label: 'Notifications', text: unread === 0 ? 'Nothing new' : unread === 1 ? '1 unread' : `${unread} unread` },
-      { to: '/account/support', icon: LifeBuoy, label: 'Help and support', text: 'Your requests and our replies' },
+      { to: '/account/notifications', icon: Bell, label: t('enquiry.account.notifications'), text: unread === 0 ? t('enquiry.account.nothingNew') : t('enquiry.account.unread', { count: unread }) },
+      { to: '/account/support', icon: LifeBuoy, label: t('enquiry.account.help'), text: t('enquiry.account.helpText') },
     ] : []),
   ];
   return (
@@ -187,8 +186,8 @@ function LiveOverview() {
       </ul>
       {status === 'anonymous' && (
         <div className="mt-6 flex flex-wrap gap-3">
-          <Button as={Link} to="/sign-in">Sign in</Button>
-          <Button as={Link} to="/sign-up" variant="secondary">Create an account</Button>
+          <Button as={Link} to="/sign-in">{t('enquiry.account.signIn')}</Button>
+          <Button as={Link} to="/sign-up" variant="secondary">{t('enquiry.account.create')}</Button>
         </div>
       )}
       <LiveOrders />
@@ -197,15 +196,16 @@ function LiveOverview() {
 }
 
 export default function AccountPage() {
+  const t = useT();
   if (liveData) {
     return (
-      <InfoPage noindex eyebrow="Your space" title="Your Account" description="Your cart, saved products, details and orders.">
+      <InfoPage noindex eyebrow={t('enquiry.account.eyebrow')} title={t('enquiry.account.title')} description={t('enquiry.account.description')}>
         {() => <LiveOverview />}
       </InfoPage>
     );
   }
   return (
-    <InfoPage noindex eyebrow="Your space" title="Your Account (demo)" description="What this browser has saved while you explore the demo.">
+    <InfoPage noindex eyebrow={t('enquiry.account.eyebrow')} title={t('enquiry.account.titleDemo')} description={t('enquiry.account.descriptionDemo')}>
       {() => <Overview />}
     </InfoPage>
   );

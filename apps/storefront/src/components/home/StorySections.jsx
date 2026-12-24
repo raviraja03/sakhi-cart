@@ -13,10 +13,12 @@ import Logo from '../ui/Logo.jsx';
 import QueryBoundary from '../ui/QueryBoundary.jsx';
 import Reveal from '../ui/Reveal.jsx';
 import { Skeleton, TextSkeleton } from '../ui/Skeleton.jsx';
+import { useT } from '../../i18n/useT.js';
 
 // ---- Mission ------------------------------------------------------------------------------
 
 export function MissionSection() {
+  const t = useT();
   const query = useHomeContent();
   return (
     <section aria-labelledby="mission-title" className="container-page pt-section">
@@ -33,14 +35,14 @@ export function MissionSection() {
         <Reveal>
           <SectionHeading
             id="mission-title"
-            eyebrow="Why Sakhi Cart"
-            title="Commerce that puts women makers first"
-            description="Sakhi (सखी) means friend. We are building a marketplace where women entrepreneurs, Self Help Groups and artisans can reach customers across India, with their name, their craft and their story attached to everything they make."
+            eyebrow={t('home.mission.eyebrow')}
+            title={t('home.mission.title')}
+            description={t('home.mission.body')}
             className="!mb-6"
           />
           <QueryBoundary
             query={query}
-            errorTitle="We could not load this section"
+            errorTitle={t('common.error.section')}
             skeleton={<TextSkeleton lines={6} />}
           >
             {(content) => (
@@ -61,7 +63,7 @@ export function MissionSection() {
             )}
           </QueryBoundary>
           <Link to="/about" className="group mt-7 inline-flex items-center gap-1.5 text-small font-semibold text-pink underline-offset-4 hover:underline">
-            Read our story <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+            {t('home.mission.readStory')} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
           </Link>
         </Reveal>
       </div>
@@ -72,19 +74,20 @@ export function MissionSection() {
 // ---- How it works -------------------------------------------------------------------------
 
 export function HowItWorksSection() {
+  const t = useT();
   const query = useHomeContent();
   return (
     <section aria-labelledby="how-title" className="container-page pt-section">
       <SectionHeading
         id="how-title"
-        eyebrow="From maker to you"
-        title="How Sakhi Cart works"
-        description="An illustrative look at the journey of a product. Fulfilment and verification details will be confirmed before launch."
+        eyebrow={t('home.how.eyebrow')}
+        title={t('home.how.title')}
+        description={t('home.how.body')}
         align="center"
       />
       <QueryBoundary
         query={query}
-        errorTitle="We could not load this section"
+        errorTitle={t('common.error.section')}
         skeleton={<div className="grid gap-6 md:grid-cols-5">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-36 rounded-lg" />)}</div>}
       >
         {(content) => (
@@ -147,7 +150,9 @@ function CountUp({ value }) {
 }
 
 export function ImpactSection() {
+  const t = useT();
   const query = useImpactSummary();
+  const live = catalogueSource === 'api';
   return (
     <section aria-labelledby="impact-title" className="pt-section">
       <div className="relative overflow-hidden bg-brown py-section-sm text-ivory">
@@ -155,17 +160,15 @@ export function ImpactSection() {
         <div className="container-page relative">
           <SectionHeading
             id="impact-title"
-            eyebrow="Our reach"
-            title={catalogueSource === 'api' ? 'Sakhi Cart today' : 'The demo catalogue at a glance'}
-            description={catalogueSource === 'api'
-              ? 'Counted live from the marketplace: the sellers, products, states and craft traditions on the storefront now.'
-              : 'Real impact figures will appear here once the marketplace is live and the data can be verified.'}
+            eyebrow={t('home.impact.eyebrow')}
+            title={live ? t('home.impact.titleLive') : t('home.impact.titleDemo')}
+            description={live ? t('home.impact.bodyLive') : t('home.impact.bodyDemo')}
             align="center"
             tone="dark"
           />
           <QueryBoundary
             query={query}
-            errorTitle="We could not load these figures"
+            errorTitle={t('common.loadError.figures')}
             skeleton={<div className="grid grid-cols-2 gap-6 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-28 rounded-lg !bg-white/10" />)}</div>}
           >
             {(impact) => (
@@ -174,13 +177,13 @@ export function ImpactSection() {
                   {impact.figures.map((f) => (
                     <li key={f.key} className="rounded-lg border border-white/15 bg-white/5 px-4 py-6 text-center backdrop-blur-[1px]">
                       <p className="text-display !text-gold"><CountUp value={f.value} /></p>
-                      <p className="mt-1 text-small text-ivory/85">{f.label}</p>
+                      <p className="mt-1 text-small text-ivory/85">{t.or(`home.impact.${live ? 'figures' : 'figuresDemo'}.${f.key}`, f.label, { count: f.value })}</p>
                     </li>
                   ))}
                 </ul>
                 <p className="mx-auto mt-6 flex max-w-xl items-start justify-center gap-2 text-center text-caption text-ivory/80">
                   <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                  {impact.label}
+                  {live ? t('home.impact.noteLive') : t('home.impact.noteDemo')}
                 </p>
               </>
             )}
@@ -194,6 +197,7 @@ export function ImpactSection() {
 // ---- Testimonials -------------------------------------------------------------------------
 
 export function TestimonialsSection() {
+  const t = useT();
   const query = useHomeContent();
   // There are no real customer testimonials yet when the live catalogue is used: the section is left out, not invented.
   if (catalogueSource === 'api' || (query.data && query.data.testimonials.length === 0)) return null;
@@ -201,27 +205,27 @@ export function TestimonialsSection() {
     <section aria-labelledby="testimonials-title" className="container-page pt-section">
       <SectionHeading
         id="testimonials-title"
-        eyebrow="Kind words"
-        title="What customers say"
-        description="Sample testimonials written for the demo. They are not from real customers."
+        eyebrow={t('home.testimonials.eyebrow')}
+        title={t('home.testimonials.title')}
+        description={t('home.testimonials.body')}
         align="center"
       />
       <QueryBoundary
         query={query}
-        errorTitle="We could not load testimonials"
+        errorTitle={t('common.loadError.testimonials')}
         skeleton={<div className="grid gap-5 md:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-56 rounded-lg" />)}</div>}
       >
         {(content) => (
           <Reveal as="ul" className="grid gap-5 md:grid-cols-3">
-            {content.testimonials.map((t) => (
-              <li key={t.id}>
+            {content.testimonials.map((item) => (
+              <li key={item.id}>
                 <figure className="relative flex h-full flex-col rounded-lg border border-line bg-white p-6 shadow-card">
-                  <Badge tone="gold" size="sm" className="absolute right-4 top-4">Sample</Badge>
+                  <Badge tone="gold" size="sm" className="absolute right-4 top-4">{t('home.testimonials.sample')}</Badge>
                   <Quote className="size-8 text-pink/30" aria-hidden="true" />
-                  <blockquote className="mt-3 flex-1 text-body text-ink">{t.text}</blockquote>
+                  <blockquote className="mt-3 flex-1 text-body text-ink">{item.text}</blockquote>
                   <figcaption className="mt-5 border-t border-line pt-4">
-                    <p className="text-small font-semibold text-brown">{t.name}</p>
-                    <p className="text-caption text-brown-muted">{t.place} · about {t.product}</p>
+                    <p className="text-small font-semibold text-brown">{item.name}</p>
+                    <p className="text-caption text-brown-muted">{t('home.testimonials.about', { place: item.place, product: item.product })}</p>
                   </figcaption>
                 </figure>
               </li>
@@ -236,19 +240,20 @@ export function TestimonialsSection() {
 // ---- Journal ------------------------------------------------------------------------------
 
 export function JournalSection() {
+  const t = useT();
   const query = useHomeContent();
   return (
     <section aria-labelledby="journal-title" className="container-page pt-section">
       <SectionHeading
         id="journal-title"
-        eyebrow="Journal"
-        title="Stories from the craft"
-        description="Craft guides, care tips and the traditions behind what we sell."
-        action={{ to: '/journal', label: 'Read the journal' }}
+        eyebrow={t('home.journal.eyebrow')}
+        title={t('home.journal.title')}
+        description={t('home.journal.body')}
+        action={{ to: '/journal', label: t('home.journal.viewAll') }}
       />
       <QueryBoundary
         query={query}
-        errorTitle="We could not load stories"
+        errorTitle={t('common.loadError.stories')}
         skeleton={<div className="grid gap-5 md:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-80 rounded-lg" />)}</div>}
       >
         {(content) => (

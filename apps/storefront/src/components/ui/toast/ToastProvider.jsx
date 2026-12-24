@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 import { cn } from '../../../lib/cn.js';
 import { ToastContext } from './ToastContext.js';
+import { useT } from '../../../i18n/useT.js';
 
 const icons = { success: CheckCircle2, error: AlertCircle, info: Info };
 const accents = { success: 'border-l-leaf text-leaf', error: 'border-l-pink text-pink', info: 'border-l-marigold text-marigold-text' };
 const MAX_VISIBLE = 3;
 
 function Toast({ toast, onDismiss }) {
+  const t = useT();
   const Icon = icons[toast.type];
   useEffect(() => {
     const timer = setTimeout(() => onDismiss(toast.id), toast.duration);
@@ -31,7 +33,7 @@ function Toast({ toast, onDismiss }) {
       <button
         type="button"
         onClick={() => onDismiss(toast.id)}
-        aria-label="Dismiss notification"
+        aria-label={t('common.dismissNotification')}
         className="-m-1 grid size-8 shrink-0 place-items-center rounded text-brown-muted hover:bg-brown-50"
       >
         <X className="size-4" aria-hidden="true" />
@@ -41,6 +43,7 @@ function Toast({ toast, onDismiss }) {
 }
 
 export default function ToastProvider({ children }) {
+  const t = useT();
   const [toasts, setToasts] = useState([]);
   const nextId = useRef(0);
 
@@ -67,7 +70,7 @@ export default function ToastProvider({ children }) {
       {children}
       <div
         role="region"
-        aria-label="Notifications"
+        aria-label={t('common.notifications')}
         className="pointer-events-none fixed inset-x-0 bottom-0 z-[100] mx-auto flex w-full max-w-sm flex-col gap-2 p-4 sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-4 sm:mx-0"
       >
         {toasts.map((t) => (

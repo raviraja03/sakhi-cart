@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useVariantSelection } from './useVariantSelection.js';
+import { getT } from '../../i18n/useT.js';
 
 const sku = (id, options) => ({ id, options, inStock: true });
 
@@ -24,7 +25,7 @@ describe('useVariantSelection', () => {
     const { result } = renderHook(() => useVariantSelection(product));
     expect(result.current.sku).toBeNull();
     act(() => { result.current.validate(); });
-    expect(result.current.error).toBe('Please choose an option.');
+    expect(getT('en').maybe(result.current.error)).toBe('Please choose an option.');
     act(() => { result.current.choose('Option', 'Large'); });
     expect(result.current.sku.id).toBe('l');
     expect(result.current.error).toBe('');
@@ -34,6 +35,6 @@ describe('useVariantSelection', () => {
     const product = { variants: [{ name: 'Size', values: ['S', 'M'] }], skus: [] };
     const { result } = renderHook(() => useVariantSelection(product));
     act(() => { result.current.validate(); });
-    expect(result.current.error).toBe('Please choose a size.');
+    expect(getT('en').maybe(result.current.error)).toBe('Please choose a size.');
   });
 });

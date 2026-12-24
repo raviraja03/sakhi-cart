@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { indianStates } from '../../constants/india.js';
 import { contactSchema } from '../checkout/schema.js';
+import { keyed } from '../../i18n/keyed.js';
 import { BUDGET_RANGES, CONTACT_TOPICS, PRODUCT_INTERESTS, SELLER_GROUP_TYPES } from './options.js';
 
 /**
@@ -11,8 +12,8 @@ import { BUDGET_RANGES, CONTACT_TOPICS, PRODUCT_INTERESTS, SELLER_GROUP_TYPES } 
 const budgetValues = BUDGET_RANGES.map((b) => b.value);
 const groupTypeValues = SELLER_GROUP_TYPES.map((g) => g.value);
 
-const consent = z.boolean().refine((v) => v === true, 'Please confirm that you understand this is a demo.');
-const optionalText = (max) => z.string().trim().max(max, `Please keep this under ${max} characters.`).optional().or(z.literal(''));
+const consent = z.boolean().refine((v) => v === true, 'validation.demoConsent');
+const optionalText = (max) => z.string().trim().max(max, keyed('validation.keepUnder', { max })).optional().or(z.literal(''));
 const oneOf = (list, message) => z.string().refine((v) => list.includes(v), message);
 
 /** Today as YYYY-MM-DD in the visitor's own time zone (not UTC, which can be a day off in India). */
@@ -29,19 +30,19 @@ function isRealDate(value) {
 }
 
 export const corporateSchema = z.object({
-  companyName: z.string().trim().min(2, 'Enter your company or organisation name.').max(100, 'That name is too long.'),
-  contactPerson: z.string().trim().min(2, 'Enter the contact person’s name.').max(80, 'That name is too long.'),
+  companyName: z.string().trim().min(2, 'validation.companyName').max(100, 'validation.nameTooLong'),
+  contactPerson: z.string().trim().min(2, 'validation.contactPerson').max(80, 'validation.nameTooLong'),
   email: contactSchema.shape.email,
   phone: contactSchema.shape.phone,
-  productInterest: oneOf(PRODUCT_INTERESTS, 'Choose a product or category.'),
-  quantity: z.string().trim().regex(/^[1-9]\d{0,6}$/, 'Enter the quantity as a whole number, 1 or more.'),
-  budgetRange: oneOf(budgetValues, 'Choose a budget range.'),
+  productInterest: oneOf(PRODUCT_INTERESTS, 'validation.productInterest'),
+  quantity: z.string().trim().regex(/^[1-9]\d{0,6}$/, 'validation.quantity'),
+  budgetRange: oneOf(budgetValues, 'validation.budgetRange'),
   deliveryDate: z.string()
-    .refine((v) => v !== '', 'Choose the date you need the order by.')
-    .refine((v) => v === '' || isRealDate(v), 'Enter a valid date.')
-    .refine((v) => !isRealDate(v) || v >= localToday(), 'Choose today or a later date.')
-    .refine((v) => !isRealDate(v) || v <= localToday(new Date(), 2),'Choose a date within the next two years.'),
-  deliveryLocation: z.string().trim().min(2, 'Enter the city or town to deliver to.').max(100, 'That is too long.'),
+    .refine((v) => v !== '', 'validation.deliveryDateRequired')
+    .refine((v) => v === '' || isRealDate(v), 'validation.date')
+    .refine((v) => !isRealDate(v) || v >= localToday(), 'validation.dateNotPast')
+    .refine((v) => !isRealDate(v) || v <= localToday(new Date(), 2),'validation.dateWithinTwoYears'),
+  deliveryLocation: z.string().trim().min(2, 'validation.deliveryLocation').max(100, 'validation.tooLong'),
   customisation: optionalText(1000),
   consent,
 });
@@ -53,10 +54,10 @@ export const corporateDefaults = {
 export const contactMessageSchema = z.object({
   fullName: contactSchema.shape.fullName,
   email: contactSchema.shape.email,
-  phone: z.string().trim().regex(/^([6-9]\d{9})?$/, 'Enter a valid 10-digit mobile number, or leave this empty.'),
-  topic: oneOf(CONTACT_TOPICS, 'Choose what your message is about.'),
+  phone: z.string().trim().regex(/^([6-9]\d{9})?$/, 'validation.mobileOptional'),
+  topic: oneOf(CONTACT_TOPICS, 'validation.topic'),
   orderNumber: optionalText(40),
-  message: z.string().trim().min(10, 'Please write at least a few words (10 characters).').max(1000, 'Please keep your message under 1000 characters.'),
+  message: z.string().trim().min(10, 'validation.messageMin').max(1000, 'validation.messageMax'),
   consent,
 });
 export const contactDefaults = { fullName: '', email: '', phone: '', topic: '', orderNumber: '', message: '', consent: false };
@@ -65,15 +66,15 @@ export const sellerInterestSchema = z.object({
   fullName: contactSchema.shape.fullName,
   email: contactSchema.shape.email,
   phone: contactSchema.shape.phone,
-  groupName: z.string().trim().min(2, 'Enter your group or business name.').max(100, 'That name is too long.'),
-  groupType: oneOf(groupTypeValues, 'Choose the type that fits best.'),
-  state: z.string().refine((s) => indianStates.includes(s), 'Choose your state.'),
-  craft: z.string().trim().min(2, 'Tell us what you make.').max(100, 'That is too long.'),
+  groupName: z.string().trim().min(2, 'validation.groupName').max(100, 'validation.nameTooLong'),
+  groupType: oneOf(groupTypeValues, 'validation.groupType'),
+  state: z.string().refine((s) => indianStates.includes(s), 'validation.state'),
+  craft: z.string().trim().min(2, 'validation.craft').max(100, 'validation.tooLong'),
   about: optionalText(600),
   consent,
 });
 export const sellerInterestDefaults = { fullName: '', email: '', phone: '', groupName: '', groupType: '', state: '', craft: '', about: '', consent: false };
 
 export const trackOrderSchema = z.object({
-  orderNumber: z.string().trim().min(1, 'Enter your demo order number.').regex(/^DEMO-[A-Z0-9]{4,12}$/i, 'Demo order numbers look like DEMO-ABC12XYZ.'),
+  orderNumber: z.string().trim().min(1, 'validation.orderNumberRequired').regex(/^DEMO-[A-Z0-9]{4,12}$/i, 'validation.orderNumberFormat'),
 });

@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { announcements as demoMessages } from '../../data/demo/content.js';
 import { liveData } from '../../data/api/source.js';
 import { useHomepageCms } from '../../hooks/queries.js';
+import { useT } from '../../i18n/useT.js';
 
 const INTERVAL_MS = 6000;
 
@@ -14,9 +15,10 @@ const INTERVAL_MS = 6000;
  * are never mistaken for real offers.
  */
 export default function AnnouncementBar({ messages: given }) {
+  const t = useT();
   const cms = useHomepageCms();
   const live = (cms.data?.banners ?? []).filter((b) => b.placement === 'ANNOUNCEMENT')
-    .map((b) => ({ id: b.id, text: b.title, cta: b.subtitle || (b.linkUrl ? 'Find out more' : ''), to: b.linkUrl }));
+    .map((b) => ({ id: b.id, text: b.title, cta: b.subtitle || (b.linkUrl ? t('nav.announcement.findOutMore') : ''), to: b.linkUrl }));
   const messages = given ?? (liveData ? live : demoMessages);
   const [dismissed, setDismissed] = useState(false);
   const [index, setIndex] = useState(0);
@@ -41,7 +43,7 @@ export default function AnnouncementBar({ messages: given }) {
       onBlur={() => setPaused(false)}
     >
       <div className="container-page relative flex min-h-10 items-center justify-center gap-3 py-2 pr-9">
-        {!liveData && <span className="hidden shrink-0 rounded-sm bg-gold px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brown sm:inline">Demo</span>}
+        {!liveData && <span className="hidden shrink-0 rounded-sm bg-gold px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brown sm:inline">{t('nav.announcement.demo')}</span>}
         <p key={current.id} className="animate-fade-in text-center text-caption sm:text-small">
           {current.text}{' '}
           {current.to && current.cta && (current.to.startsWith('/') && !current.to.startsWith('//')
@@ -51,7 +53,7 @@ export default function AnnouncementBar({ messages: given }) {
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          aria-label="Dismiss announcement"
+          aria-label={t('nav.announcement.dismiss')}
           className="absolute right-gutter top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded text-ivory/80 hover:bg-white/10 hover:text-ivory"
         >
           <X className="size-4" aria-hidden="true" />

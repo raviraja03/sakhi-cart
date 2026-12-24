@@ -15,8 +15,11 @@ import { authEnabled } from '../../data/auth/authClient.js';
 import OnboardingGuide from '../../features/seller/OnboardingGuide.jsx';
 import { sellerInterestDefaults, sellerInterestSchema } from '../../features/enquiries/schemas.js';
 import { useDemoForm } from '../../features/enquiries/useDemoForm.js';
+import { useT } from '../../i18n/useT.js';
 
 function InterestForm() {
+  const t = useT();
+  const typeLabel = (value) => t.or(`enquiry.groupTypes.${value}`, SELLER_GROUP_TYPES.find((g) => g.value === value)?.label);
   const { form, onSubmit, mutation, result, problem, startAgain } = useDemoForm({
     schema: sellerInterestSchema, defaults: sellerInterestDefaults, submit: submitSellerInterest,
   });
@@ -26,119 +29,110 @@ function InterestForm() {
     const v = getValues();
     return (
       <DemoSuccess
-        title="Demo interest form recorded"
+        title={t('enquiry.seller.recorded')}
         result={result}
         onAgain={startAgain}
-        againLabel="Start another form"
+        againLabel={t('enquiry.seller.again')}
         rows={[
-          ['Name', v.fullName], ['Group or business', v.groupName],
-          ['Type', SELLER_GROUP_TYPES.find((g) => g.value === v.groupType)?.label], ['State', v.state], ['What you make', v.craft],
+          [t('enquiry.seller.rowName'), v.fullName], [t('enquiry.seller.rowGroup'), v.groupName],
+          [t('enquiry.seller.rowType'), typeLabel(v.groupType)], [t('enquiry.seller.rowState'), v.state], [t('enquiry.seller.rowCraft'), v.craft],
         ]}
       >
-        <p className="mt-5 text-small text-brown-muted">No application was started and nobody will contact you. In the live marketplace, applications are reviewed before a seller goes live, and the steps will be described in the <Link to="/seller-agreement" className="text-pink underline underline-offset-4">Seller Agreement</Link>.</p>
+        <p className="mt-5 text-small text-brown-muted">{t.rich('enquiry.seller.after', { link: (s) => <Link to="/seller-agreement" className="text-pink underline underline-offset-4">{s}</Link> })}</p>
       </DemoSuccess>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label="Seller interest form" className="rounded-lg border border-line bg-white p-5 shadow-card md:p-7">
+    <form onSubmit={onSubmit} noValidate aria-label={t('enquiry.seller.formLabel')} className="rounded-lg border border-line bg-white p-5 shadow-card md:p-7">
       <FormProblem>{problem}</FormProblem>
       <div className="grid gap-5 sm:grid-cols-2">
-        <FormField label="Your name" required error={errors.fullName?.message}>
+        <FormField label={t('enquiry.seller.name')} required error={errors.fullName?.message}>
           {(f) => <Input autoComplete="name" {...f} {...register('fullName')} />}
         </FormField>
-        <FormField label="Mobile number" required error={errors.phone?.message} hint="10-digit Indian mobile number">
+        <FormField label={t('enquiry.seller.mobile')} required error={errors.phone?.message} hint={t('enquiry.contact.mobileHint')}>
           {(f) => <Input type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} {...f} {...register('phone')} />}
         </FormField>
-        <FormField label="Email address" required error={errors.email?.message} className="sm:col-span-2">
+        <FormField label={t('enquiry.seller.email')} required error={errors.email?.message} className="sm:col-span-2">
           {(f) => <Input type="email" autoComplete="email" {...f} {...register('email')} />}
         </FormField>
-        <FormField label="Group or business name" required error={errors.groupName?.message} className="sm:col-span-2">
+        <FormField label={t('enquiry.seller.group')} required error={errors.groupName?.message} className="sm:col-span-2">
           {(f) => <Input {...f} {...register('groupName')} />}
         </FormField>
-        <FormField label="Type" required error={errors.groupType?.message}>
+        <FormField label={t('enquiry.seller.type')} required error={errors.groupType?.message}>
           {(f) => (
             <Select {...f} {...register('groupType')}>
-              <option value="">Choose one</option>
-              {SELLER_GROUP_TYPES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+              <option value="">{t('enquiry.chooseOne')}</option>
+              {SELLER_GROUP_TYPES.map((g) => <option key={g.value} value={g.value}>{typeLabel(g.value)}</option>)}
             </Select>
           )}
         </FormField>
-        <FormField label="State" required error={errors.state?.message}>
+        <FormField label={t('enquiry.seller.state')} required error={errors.state?.message}>
           {(f) => (
             <Select autoComplete="address-level1" {...f} {...register('state')}>
-              <option value="">Choose your state</option>
+              <option value="">{t('enquiry.seller.chooseState')}</option>
               {indianStates.map((s) => <option key={s} value={s}>{s}</option>)}
             </Select>
           )}
         </FormField>
-        <FormField label="What do you make or sell?" required error={errors.craft?.message} hint="For example handloom sarees, millet snacks, cane baskets" className="sm:col-span-2">
+        <FormField label={t('enquiry.seller.craft')} required error={errors.craft?.message} hint={t('enquiry.seller.craftHint')} className="sm:col-span-2">
           {(f) => <Input {...f} {...register('craft')} />}
         </FormField>
-        <FormField label="Tell us about your work (optional)" error={errors.about?.message} hint="Up to 600 characters" className="sm:col-span-2">
+        <FormField label={t('enquiry.seller.about')} error={errors.about?.message} hint={t('enquiry.seller.aboutHint')} className="sm:col-span-2">
           {(f) => <Textarea rows={4} {...f} {...register('about')} />}
         </FormField>
       </div>
       <div className="mt-5">
         <ConsentField
           id="seller-consent"
-          label="I understand this is a demo: nothing will be sent and no application is started."
+          label={t('enquiry.seller.consent')}
           error={errors.consent?.message}
           registration={register('consent')}
         />
       </div>
-      <Button type="submit" size="lg" className="mt-5" loading={mutation.isPending}>Submit demo interest form</Button>
-      <p className="mt-2 text-caption text-brown-muted">{mutation.isPending ? 'Checking your details… please do not refresh.' : 'Nothing is sent or stored. Please do not enter real personal details.'}</p>
+      <Button type="submit" size="lg" className="mt-5" loading={mutation.isPending}>{t('enquiry.seller.send')}</Button>
+      <p className="mt-2 text-caption text-brown-muted">{mutation.isPending ? t('enquiry.checking') : t('enquiry.nothingStored')}</p>
     </form>
   );
 }
 
-const WHO = [
-  'Self Help Groups (SHGs) and their federations',
-  'Artisans and artisan collectives, including ODOP and GI-tagged crafts',
-  'Women-led cooperatives and producer groups',
-  'Home-based women entrepreneurs who make or process products by hand',
-];
-const DOCS = [
-  ['Identity proof of the contact person', 'Aadhaar (masked), voter ID, passport or driving licence'],
-  ['Address proof of your group or enterprise', 'Utility bill, bank statement or rent agreement'],
-  ['SHGs: SHG registration or NRLM / state mission certificate', 'Cooperatives: registration certificate'],
-  ['Bank proof, if you add bank details', 'Cancelled cheque or passbook first page'],
-  ['Optional: GST certificate, PAN, ODOP or GI certificate', 'Only if you have them'],
-];
+// The lists are in i18n/messages/enquiry.js (enquiry.seller.whoList, docsList); these are their lengths.
+const WHO = [0, 1, 2, 3];
+const DOCS = [0, 1, 2, 3, 4];
 
 function LiveApplication() {
+  const t = useT();
   return (
     <div className="container-page py-10">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-8">
           <section aria-labelledby="who-title" className="rounded-lg border border-line bg-white p-5 shadow-card md:p-7">
-            <h2 id="who-title" className="text-h3">Who can apply</h2>
-            <ul className="mt-3 space-y-2">{WHO.map((t) => <li key={t} className="flex items-start gap-2"><Check className="mt-1 size-4 shrink-0 text-leaf" aria-hidden="true" />{t}</li>)}</ul>
+            <h2 id="who-title" className="text-h3">{t('enquiry.seller.who')}</h2>
+            <ul className="mt-3 space-y-2">{WHO.map((i) => <li key={i} className="flex items-start gap-2"><Check className="mt-1 size-4 shrink-0 text-leaf" aria-hidden="true" />{t(`enquiry.seller.whoList.${i}`)}</li>)}</ul>
           </section>
           <section aria-labelledby="docs-title" className="rounded-lg border border-line bg-white p-5 shadow-card md:p-7">
-            <h2 id="docs-title" className="text-h3">What to keep ready</h2>
-            <p className="mt-2 text-small text-brown-muted">Photos and PDFs are fine, up to 5 MB each. Your documents are stored privately and only our reviewers can open them. The final list may change.</p>
-            <ul className="mt-3 space-y-3 text-small">{DOCS.map(([t, d]) => <li key={t}><span className="font-medium text-brown">{t}</span><span className="block text-brown-muted">{d}</span></li>)}</ul>
+            <h2 id="docs-title" className="text-h3">{t('enquiry.seller.docs')}</h2>
+            <p className="mt-2 text-small text-brown-muted">{t('enquiry.seller.docsBody')}</p>
+            <ul className="mt-3 space-y-3 text-small">{DOCS.map((i) => <li key={i}><span className="font-medium text-brown">{t(`enquiry.seller.docsList.${i}.0`)}</span><span className="block text-brown-muted">{t(`enquiry.seller.docsList.${i}.1`)}</span></li>)}</ul>
           </section>
           <section aria-labelledby="after-title" className="rounded-lg border border-line bg-white p-5 shadow-card md:p-7">
-            <h2 id="after-title" className="text-h3">Good to know</h2>
+            <h2 id="after-title" className="text-h3">{t('enquiry.seller.good')}</h2>
             <ul className="mt-3 list-disc space-y-2 pl-5 text-small text-brown-muted">
-              <li>A person reads every application. Nothing is approved automatically.</li>
-              <li>You can save your application and finish it later. Nothing is sent until you submit.</li>
-              <li>If something is missing, we tell you exactly what, and you can fix it and submit again.</li>
-              <li>Commission, payout timing and shipping arrangements are not final and are not promised here. They will be in the <Link to="/seller-agreement" className="text-pink underline underline-offset-4">Seller Agreement</Link>.</li>
+              <li>{t('enquiry.seller.good1')}</li>
+              <li>{t('enquiry.seller.good2')}</li>
+              <li>{t('enquiry.seller.good3')}</li>
+              <li>{t.rich('enquiry.seller.good4', { link: (s) => <Link to="/seller-agreement" className="text-pink underline underline-offset-4">{s}</Link> })}</li>
             </ul>
           </section>
         </div>
         <aside aria-labelledby="steps-title" className="space-y-6 lg:sticky lg:top-28 lg:self-start">
           <div className="rounded-lg border border-line bg-white p-5 shadow-card">
-            <h2 id="steps-title" className="text-h3">How it works</h2>
+            <h2 id="steps-title" className="text-h3">{t('enquiry.seller.how')}</h2>
             <OnboardingGuide className="mt-4 space-y-4" />
           </div>
           <div className="flex flex-wrap gap-3">
-            <Button as={Link} to="/seller/sign-up" size="lg">Start your application</Button>
-            <Button as={Link} to="/seller/sign-in" size="lg" variant="secondary">Already applied? Sign in</Button>
+            <Button as={Link} to="/seller/sign-up" size="lg">{t('enquiry.seller.start')}</Button>
+            <Button as={Link} to="/seller/sign-in" size="lg" variant="secondary">{t('enquiry.seller.already')}</Button>
           </div>
         </aside>
       </div>
@@ -146,46 +140,43 @@ function LiveApplication() {
   );
 }
 
-const steps = [
-  { title: 'Tell us about your group', text: 'Share who you are and what you make.' },
-  { title: 'Verification', text: 'Applications are reviewed and documents checked. The exact requirements are not final.' },
-  { title: 'List your products', text: 'Add products with photographs and your story. Products are reviewed before they go live.' },
-  { title: 'Reach customers', text: 'Your storefront appears under your own name, with your craft and region.' },
-];
+// Titles and texts are in i18n/messages/enquiry.js (enquiry.seller.steps).
+const steps = [0, 1, 2, 3];
 
 export default function BecomeSellerPage() {
+  const t = useT();
   return (
     <InfoPage
-      eyebrow="Sell with us"
-      title="Become a Seller"
-      description="For women entrepreneurs, Self Help Groups, cooperatives and artisan collectives."
+      eyebrow={t('enquiry.seller.eyebrow')}
+      title={t('enquiry.seller.title')}
+      description={t('enquiry.seller.description')}
     >
       {() => authEnabled ? <LiveApplication /> : (
         <div className="container-page py-10">
-          <DemoNotice title="This is a demo form: seller sign-up is not open" className="mb-8">
-            Nothing you enter is sent or saved. Commission, payouts and fulfilment are not decided yet, so none is described here.
+          <DemoNotice title={t('enquiry.seller.demoTitle')} className="mb-8">
+            {t('enquiry.seller.demoBody')}
           </DemoNotice>
           <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <InterestForm />
             <aside aria-labelledby="steps-title" className="lg:sticky lg:top-28 lg:self-start">
-              <h2 id="steps-title" className="text-h3">How selling is intended to work</h2>
+              <h2 id="steps-title" className="text-h3">{t('enquiry.seller.intended')}</h2>
               <ol className="mt-4 space-y-4">
-                {steps.map((s, i) => (
-                  <li key={s.title} className="flex gap-3">
+                {steps.map((i) => (
+                  <li key={i} className="flex gap-3">
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-leaf text-small font-semibold text-white" aria-hidden="true">{i + 1}</span>
                     <div>
-                      <h3 className="text-h4">{s.title}</h3>
-                      <p className="mt-0.5 text-small text-brown-muted">{s.text}</p>
+                      <h3 className="text-h4">{t(`enquiry.seller.steps.${i}.0`)}</h3>
+                      <p className="mt-0.5 text-small text-brown-muted">{t(`enquiry.seller.steps.${i}.1`)}</p>
                     </div>
                   </li>
                 ))}
               </ol>
               <ul className="mt-6 space-y-2 rounded-lg bg-gold-50 p-5 text-small text-brown">
-                {['Your own storefront, story and craft page', 'Provenance labels shown only when verified', 'Product photographs and stories published with your consent'].map((t) => (
-                  <li key={t} className="flex items-start gap-2"><Check className="mt-0.5 size-4 shrink-0 text-leaf" aria-hidden="true" />{t}</li>
+                {[0, 1, 2].map((i) => (
+                  <li key={i} className="flex items-start gap-2"><Check className="mt-0.5 size-4 shrink-0 text-leaf" aria-hidden="true" />{t(`enquiry.seller.benefits.${i}`)}</li>
                 ))}
               </ul>
-              <p className="mt-4 text-small text-brown-muted">Read the draft <Link to="/seller-agreement" className="text-pink underline underline-offset-4">Seller Agreement</Link> outline or see <Link to="/meet-our-sakhis" className="text-pink underline underline-offset-4">sample seller profiles</Link>.</p>
+              <p className="mt-4 text-small text-brown-muted">{t.rich('enquiry.seller.readDraft', { agreement: (s) => <Link to="/seller-agreement" className="text-pink underline underline-offset-4">{s}</Link>, sakhis: (s) => <Link to="/meet-our-sakhis" className="text-pink underline underline-offset-4">{s}</Link> })}</p>
             </aside>
           </div>
         </div>

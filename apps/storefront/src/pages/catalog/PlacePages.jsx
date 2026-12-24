@@ -8,12 +8,14 @@ import PageMeta from '../../components/layout/PageMeta.jsx';
 import ErrorState from '../../components/ui/ErrorState.jsx';
 import ResourceNotFound from '../../components/ui/ResourceNotFound.jsx';
 import { useCraft, useRegion } from '../../hooks/queries.js';
+import { useT } from '../../i18n/useT.js';
 
 function SellerLinks({ sellers }) {
+  const t = useT();
   if (!sellers?.length) return null;
   return (
     <p className="mt-4 text-small text-brown-muted">
-      Made by{' '}
+      {t('catalog.place.madeBy')}{' '}
       {sellers.map((s, i) => (
         <span key={s.id}>
           {i > 0 && ', '}
@@ -27,6 +29,7 @@ function SellerLinks({ sellers }) {
 
 /** Region / state page (/regions/:slug): the crafts and sellers of one state. */
 export function RegionPage() {
+  const t = useT();
   const { slug } = useParams();
   const query = useRegion(slug);
   const scope = useMemo(() => ({ region: slug }), [slug]);
@@ -35,19 +38,21 @@ export function RegionPage() {
   if (query.isError) {
     return query.error?.status === 404
       ? <ResourceNotFound what="region" />
-      : <ErrorState title="We could not load this region" onRetry={() => query.refetch()} />;
+      : <ErrorState title={t('catalog.place.regionLoadError')} onRetry={() => query.refetch()} />;
   }
   const region = query.data;
+  const name = t.taxonomy('region', region.slug ?? slug, region.name);
+  const crafts = region.crafts.map((c) => ({ key: c.slug, label: t.taxonomy('craft', c.slug, c.name), to: `/crafts/${c.slug}` }));
   return (
     <>
-      <PageMeta title={`Handmade from ${region.name}`} description={`Crafts and products from ${region.name}.`} />
+      <PageMeta title={t('catalog.place.regionMeta', { name })} description={t('catalog.place.regionMetaDescription', { name })} />
       <PageHeader
-        eyebrow="Regional treasures"
-        title={region.name}
-        description={region.crafts.length ? `Crafts from ${region.name}: ${region.crafts.map((c) => c.name).join(', ')}.` : `Products from ${region.name}.`}
-        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Regional treasures', to: '/collections/regional-treasures' }, { label: region.name }]}
+        eyebrow={t('catalog.place.regionEyebrow')}
+        title={name}
+        description={crafts.length ? t('catalog.place.regionCrafts', { name, crafts: crafts.map((c) => c.label).join(', ') }) : t('catalog.place.regionProducts', { name })}
+        breadcrumbs={[{ label: t('nav.home'), to: '/' }, { label: t('catalog.place.regionEyebrow'), to: '/collections/regional-treasures' }, { label: name }]}
       >
-        <ChipLinks className="mt-6" label={`Crafts of ${region.name}`} items={region.crafts.map((c) => ({ key: c.slug, label: c.name, to: `/crafts/${c.slug}` }))} />
+        <ChipLinks className="mt-6" label={t('catalog.place.craftsOf', { name })} items={crafts} />
         <SellerLinks sellers={region.sellers} />
       </PageHeader>
       <CatalogListing scope={scope} hide={['region']} />
@@ -57,6 +62,7 @@ export function RegionPage() {
 
 /** Craft page (/crafts/:slug): what the craft is, who makes it, and its products. */
 export function CraftPage() {
+  const t = useT();
   const { slug } = useParams();
   const query = useCraft(slug);
   const scope = useMemo(() => ({ craft: slug }), [slug]);
@@ -65,17 +71,18 @@ export function CraftPage() {
   if (query.isError) {
     return query.error?.status === 404
       ? <ResourceNotFound what="craft" />
-      : <ErrorState title="We could not load this craft" onRetry={() => query.refetch()} />;
+      : <ErrorState title={t('catalog.place.craftLoadError')} onRetry={() => query.refetch()} />;
   }
   const craft = query.data;
+  const name = t.taxonomy('craft', craft.slug ?? slug, craft.name);
   return (
     <>
-      <PageMeta title={craft.name} description={craft.description} />
+      <PageMeta title={name} description={craft.description} />
       <PageHeader
-        eyebrow={`Craft · ${craft.regionName}`}
-        title={craft.name}
+        eyebrow={t('catalog.place.craftEyebrow', { region: t.taxonomy('region', craft.regionSlug, craft.regionName) })}
+        title={name}
         description={craft.description}
-        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Shop', to: '/shop' }, { label: craft.name }]}
+        breadcrumbs={[{ label: t('nav.home'), to: '/' }, { label: t('nav.groups.shop'), to: '/shop' }, { label: name }]}
       >
         <SellerLinks sellers={craft.sellers} />
       </PageHeader>

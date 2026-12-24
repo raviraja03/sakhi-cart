@@ -13,9 +13,11 @@ import { CategoryCardSkeleton } from '../../components/ui/Skeleton.jsx';
 import { LayoutGrid } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import { useCollection, useCollections } from '../../hooks/queries.js';
+import { useT } from '../../i18n/useT.js';
 
 /** A curated collection (/collections/:slug): rule-based, so it always reflects the catalogue. */
 export function CollectionPage() {
+  const t = useT();
   const { slug } = useParams();
   const query = useCollection(slug);
   const others = useCollections();
@@ -23,22 +25,23 @@ export function CollectionPage() {
   if (query.isPending) return <HeaderSkeleton />;
   if (query.isError) {
     return query.error?.status === 404
-      ? <ResourceNotFound what="collection" backTo="/collections" backLabel="All collections" />
-      : <ErrorState title="We could not load this collection" onRetry={() => query.refetch()} />;
+      ? <ResourceNotFound what="collection" backTo="/collections" backLabel={t('catalog.collection.all')} />
+      : <ErrorState title={t('catalog.collection.loadError')} onRetry={() => query.refetch()} />;
   }
   const collection = query.data;
-  const chips = (others.data ?? []).map((c) => ({ key: c.slug, label: c.title, to: `/collections/${c.slug}`, count: c.productCount }));
+  const title = t.taxonomy('collection', collection.slug ?? slug, collection.title);
+  const chips = (others.data ?? []).map((c) => ({ key: c.slug, label: t.taxonomy('collection', c.slug, c.title), to: `/collections/${c.slug}`, count: c.productCount }));
 
   return (
     <>
-      <PageMeta title={collection.title} description={collection.description} />
+      <PageMeta title={title} description={collection.description} />
       <PageHeader
-        eyebrow="Collection"
-        title={collection.title}
+        eyebrow={t('catalog.collection.eyebrow')}
+        title={title}
         description={collection.description}
-        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Collections', to: '/collections' }, { label: collection.title }]}
+        breadcrumbs={[{ label: t('nav.home'), to: '/' }, { label: t('catalog.collection.indexTitle'), to: '/collections' }, { label: title }]}
       >
-        <ChipLinks className="mt-6" label="Collections" items={chips} current={slug} />
+        <ChipLinks className="mt-6" label={t('catalog.collection.indexTitle')} items={chips} current={slug} />
       </PageHeader>
       <CatalogListing collection={slug} />
     </>
@@ -47,28 +50,29 @@ export function CollectionPage() {
 
 /** All collections (/collections). */
 export function CollectionsIndexPage() {
+  const t = useT();
   const query = useCollections();
   return (
     <>
-      <PageMeta title="Collections" description="Curated collections: best sellers, new arrivals, regional treasures, gifts and more." />
+      <PageMeta title={t('catalog.collection.indexTitle')} description={t('catalog.collection.indexDescription')} />
       <PageHeader
-        eyebrow="Curated"
-        title="Collections"
-        description="Edits that bring together the best of the catalogue. They update automatically as products change."
-        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Collections' }]}
+        eyebrow={t('catalog.collection.indexEyebrow')}
+        title={t('catalog.collection.indexTitle')}
+        description={t('catalog.collection.indexBody')}
+        breadcrumbs={[{ label: t('nav.home'), to: '/' }, { label: t('catalog.collection.indexTitle') }]}
       />
       <div className="container-page py-10">
         <QueryBoundary
           query={query}
-          errorTitle="We could not load collections"
+          errorTitle={t('common.loadError.collections')}
           skeleton={<ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{Array.from({ length: 8 }, (_, i) => <li key={i}><CategoryCardSkeleton /></li>)}</ul>}
           isEmpty={(d) => d.length === 0}
-          empty={<EmptyState icon={LayoutGrid} title="No collections yet" action={<Button as={Link} to="/shop">Shop all</Button>} />}
+          empty={<EmptyState icon={LayoutGrid} title={t('catalog.collection.empty')} action={<Button as={Link} to="/shop">{t('home.categories.shopAll')}</Button>} />}
         >
           {(collections) => (
             <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
               {collections.map((c) => (
-                <li key={c.slug}><CategoryCard category={{ name: c.title, to: `/collections/${c.slug}`, image: c.image, art: c.art, count: c.productCount }} /></li>
+                <li key={c.slug}><CategoryCard category={{ name: t.taxonomy('collection', c.slug, c.title), to: `/collections/${c.slug}`, image: c.image, art: c.art, count: c.productCount }} /></li>
               ))}
             </ul>
           )}

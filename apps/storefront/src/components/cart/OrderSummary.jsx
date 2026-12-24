@@ -1,5 +1,6 @@
 import { formatINR } from '../../lib/format.js';
 import { cn } from '../../lib/cn.js';
+import { useT } from '../../i18n/useT.js';
 
 function Row({ label, hint, value, tone, strong }) {
   return (
@@ -19,27 +20,29 @@ function Row({ label, hint, value, tone, strong }) {
  * Live prices include GST: its amount is shown when the server has worked it out (checkout), otherwise "Included".
  */
 export default function OrderSummary({ totals, couponCode, className }) {
+  const t = useT();
+  const s = (k, vars) => t(`cart.summary.${k}`, vars);
   const free = totals.shippingFree;
   const live = Boolean(totals.fromServer);
   return (
-    <dl className={className} aria-label="Order summary">
-      <Row label={`Subtotal (${totals.itemCount} ${totals.itemCount === 1 ? 'item' : 'items'})`} value={formatINR(totals.subtotalPaise)} />
+    <dl className={className} aria-label={s('label')}>
+      <Row label={s('subtotal', { count: totals.itemCount })} value={formatINR(totals.subtotalPaise)} />
       {totals.mrpSavingsPaise > 0 && (
-        <Row label="Already saved on listed prices" value={formatINR(totals.mrpSavingsPaise)} tone="text-leaf" />
+        <Row label={s('mrpSavings')} value={formatINR(totals.mrpSavingsPaise)} tone="text-leaf" />
       )}
       {totals.discountPaise > 0 && (
-        <Row label="Coupon discount" hint={couponCode ? (live ? couponCode : `${couponCode} (demo)`) : undefined} value={`− ${formatINR(totals.discountPaise)}`} tone="text-leaf" />
+        <Row label={s('coupon')} hint={couponCode ? (live ? couponCode : s('couponDemo', { code: couponCode })) : undefined} value={`− ${formatINR(totals.discountPaise)}`} tone="text-leaf" />
       )}
       <Row
-        label={live ? 'Shipping' : 'Estimated shipping'}
-        hint={live ? (totals.shippingNote ?? undefined) : 'Demo estimate'}
-        value={totals.itemCount === 0 ? '—' : free ? 'Free' : formatINR(totals.shippingPaise)}
+        label={live ? s('shipping') : s('shippingEstimated')}
+        hint={live ? (totals.shippingNote ?? undefined) : s('demoEstimate')}
+        value={totals.itemCount === 0 ? '—' : free ? s('free') : formatINR(totals.shippingPaise)}
         tone={free ? 'text-leaf' : undefined}
       />
       {live
-        ? <Row label="GST" hint="Included in the prices" value={totals.taxIncludedPaise ? formatINR(totals.taxIncludedPaise) : 'Included'} />
-        : <Row label="Taxes" hint="Not calculated in this demo" value="Confirmed later" />}
-      <Row label="Total" value={formatINR(totals.totalPaise)} strong />
+        ? <Row label={s('gst')} hint={s('gstHint')} value={totals.taxIncludedPaise ? formatINR(totals.taxIncludedPaise) : s('included')} />
+        : <Row label={s('taxes')} hint={s('taxesHint')} value={s('confirmedLater')} />}
+      <Row label={s('total')} value={formatINR(totals.totalPaise)} strong />
     </dl>
   );
 }

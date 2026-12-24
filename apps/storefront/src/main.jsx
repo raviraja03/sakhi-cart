@@ -12,6 +12,8 @@ import '@fontsource/noto-sans-devanagari/devanagari-600.css';
 import '@fontsource/noto-sans-devanagari/devanagari-700.css';
 
 import './styles/index.css';
+// Reads the saved language (Hindi by default) and sets <html lang> before the first render.
+import './i18n/langStore.js';
 import App from './app/App.jsx';
 
 // index.html carries default meta tags for crawlers that do not run JavaScript. Each page then renders its own

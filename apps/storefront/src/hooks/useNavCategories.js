@@ -12,6 +12,6 @@ export function useNavCategories() {
   const query = useCategories();
   return useMemo(() => {
     if (catalogueSource !== 'api' || !query.data) return builtIn;
-    return query.data.map(({ name, slug }) => ({ name, slug, to: `/category/${slug}` }));
+    return query.data.map(({ name, slug }) => ({ name, slug, labelKey: `taxonomy.category.${slug}`, to: `/category/${slug}` }));
   }, [query.data]);
 }

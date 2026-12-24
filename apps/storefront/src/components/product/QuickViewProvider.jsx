@@ -17,15 +17,10 @@ import { purchaseState, useVariantSelection } from './useVariantSelection.js';
 import { useProduct } from '../../hooks/queries.js';
 import { Skeleton } from '../ui/Skeleton.jsx';
 import ErrorState from '../ui/ErrorState.jsx';
-
-const stockText = {
-  in_stock: 'In stock',
-  low_stock: 'Only a few left',
-  made_to_order: 'Made to order',
-  out_of_stock: 'Out of stock',
-};
+import { useT } from '../../i18n/useT.js';
 
 function QuickViewBody({ product, onClose }) {
+  const t = useT();
   const { addToCart, toggleWishlist } = useShopActions();
   const wishlisted = useWishlistStore((s) => s.items.some((i) => i.productId === product.id));
   const [qty, setQty] = useState(1);
@@ -52,7 +47,7 @@ function QuickViewBody({ product, onClose }) {
       </div>
       <div className="flex flex-col gap-3">
         <p className="text-caption text-brown-muted">
-          by <Link to={`/sellers/${product.sellerSlug}`} onClick={onClose} className="underline underline-offset-2 hover:text-pink">{product.sellerName}</Link>
+          {t.rich('product.byLink', { link: (s) => <Link to={`/sellers/${product.sellerSlug}`} onClick={onClose} className="underline underline-offset-2 hover:text-pink">{s}</Link> }, { name: product.sellerName })}
           {' · '}{product.sellerLocation ?? product.regionName}
         </p>
         <DemoRating rating={product.rating} />
@@ -60,8 +55,8 @@ function QuickViewBody({ product, onClose }) {
         <p className="text-small text-ink">{product.shortDescription}</p>
         <ProvenanceBadges provenance={product.provenance} size="md" />
         <p className={outOfStock ? 'text-small font-medium text-pink-600' : 'text-small font-medium text-leaf'}>
-          {stockText[buy.stockStatus]}
-          {product.stockStatus === 'made_to_order' && product.leadTimeDays ? ` · about ${product.leadTimeDays} days` : ''}
+          {t(`product.stock.${buy.stockStatus}`)}
+          {product.stockStatus === 'made_to_order' && product.leadTimeDays ? ` · ${t('product.leadTime', { count: product.leadTimeDays })}` : ''}
         </p>
 
         <VariantPicker idPrefix={`qv-${product.id}`} variants={variant.variants} selection={variant.selection} onChange={variant.choose} error={variant.error} />
@@ -69,14 +64,14 @@ function QuickViewBody({ product, onClose }) {
         {!outOfStock && <QuantityStepper value={qty} onChange={setQty} max={max} />}
         <div className="mt-1 flex flex-wrap gap-2">
           <Button leftIcon={ShoppingBag} disabled={outOfStock} onClick={handleAdd}>
-            {outOfStock ? 'Out of stock' : 'Add to cart'}
+            {outOfStock ? t('product.stock.out_of_stock') : t('product.addToCart')}
           </Button>
           <Button variant="neutral" leftIcon={Heart} aria-pressed={wishlisted} onClick={() => toggleWishlist(product)}>
-            {wishlisted ? 'Saved' : 'Save'}
+            {wishlisted ? t('product.saved') : t('product.save')}
           </Button>
         </div>
         <Link to={`/products/${product.slug}`} onClick={onClose} className="text-small font-medium text-pink underline underline-offset-4 hover:text-pink-600">
-          View full details
+          {t('product.viewFullDetails')}
         </Link>
       </div>
     </div>
@@ -88,23 +83,25 @@ function QuickViewBody({ product, onClose }) {
  * options and each variant's price and stock) is loaded before the choice is offered.
  */
 function QuickViewContent({ product, onClose }) {
+  const t = useT();
   const needsDetail = Boolean(product.hasVariants && !product.skus?.length);
   const detail = useProduct(needsDetail ? product.slug : null);
   if (!needsDetail) return <QuickViewBody product={product} onClose={onClose} />;
-  if (detail.isPending) return <div role="status" aria-label="Loading product options" className="grid gap-4 sm:grid-cols-[2fr_3fr]"><Skeleton className="aspect-[4/5] rounded-lg" /><div className="space-y-3"><Skeleton className="h-6 w-2/3" /><Skeleton className="h-8 w-1/3" /><Skeleton className="h-24" /></div></div>;
-  if (detail.isError) return <ErrorState title="We could not load this product" onRetry={() => detail.refetch()} />;
+  if (detail.isPending) return <div role="status" aria-label={t('product.loadingOptions')} className="grid gap-4 sm:grid-cols-[2fr_3fr]"><Skeleton className="aspect-[4/5] rounded-lg" /><div className="space-y-3"><Skeleton className="h-6 w-2/3" /><Skeleton className="h-8 w-1/3" /><Skeleton className="h-24" /></div></div>;
+  if (detail.isError) return <ErrorState title={t('product.loadError')} onRetry={() => detail.refetch()} />;
   return <QuickViewBody product={detail.data} onClose={onClose} />;
 }
 
 /** Holds the single Quick View modal for the whole page. */
 export default function QuickViewProvider({ children }) {
+  const t = useT();
   const [product, setProduct] = useState(null);
   const value = useMemo(() => ({ open: setProduct }), []);
   const close = () => setProduct(null);
   return (
     <QuickViewContext.Provider value={value}>
       {children}
-      <Modal open={product !== null} onClose={close} title={product?.title ?? 'Quick view'} size="lg">
+      <Modal open={product !== null} onClose={close} title={product?.title ?? t('product.quickView')} size="lg">
         {/* Keyed so quantity and variant choice reset for each product. */}
         {product && <QuickViewContent key={product.id} product={product} onClose={close} />}
       </Modal>

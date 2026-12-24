@@ -1,8 +1,10 @@
 import Button from './Button.jsx';
 import Modal from './Modal.jsx';
+import { useT } from '../../i18n/useT.js';
 
 /** Asks before a destructive action (clear cart, clear wishlist, clear demo data). Escape and Cancel both dismiss. */
-export default function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', onConfirm, onCancel }) {
+export default function ConfirmDialog({ open, title, message, confirmLabel, onConfirm, onCancel }) {
+  const t = useT();
   return (
     <Modal
       open={open}
@@ -11,8 +13,8 @@ export default function ConfirmDialog({ open, title, message, confirmLabel = 'Co
       size="sm"
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onCancel}>Cancel</Button>
-          <Button onClick={onConfirm}>{confirmLabel}</Button>
+          <Button variant="ghost" onClick={onCancel}>{t('common.cancel')}</Button>
+          <Button onClick={onConfirm}>{confirmLabel ?? t('common.confirm')}</Button>
         </div>
       }
     >

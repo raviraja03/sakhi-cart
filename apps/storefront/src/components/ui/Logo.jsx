@@ -3,6 +3,7 @@ import logoWideSm from '../../assets/brand/logo-full-sm.webp';
 import logoSquare from '../../assets/brand/logo-square.webp';
 import logoSquareSm from '../../assets/brand/logo-square-sm.webp';
 import { cn } from '../../lib/cn.js';
+import { useT } from '../../i18n/useT.js';
 
 /**
  * Official Sakhi Cart artwork. The images are never stretched: only the height
@@ -18,6 +19,7 @@ const sources = {
 };
 
 export default function Logo({ variant = 'wide', className, sizes, priority = false }) {
+  const t = useT();
   const s = sources[variant];
   return (
     <img
@@ -26,7 +28,7 @@ export default function Logo({ variant = 'wide', className, sizes, priority = fa
       sizes={sizes}
       width={s.width}
       height={s.height}
-      alt="Sakhi Cart"
+      alt={t('nav.brand')}
       decoding="async"
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : undefined}

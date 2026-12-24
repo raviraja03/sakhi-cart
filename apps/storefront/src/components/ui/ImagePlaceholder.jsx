@@ -1,5 +1,6 @@
 import { ImageIcon } from 'lucide-react';
 import { cn } from '../../lib/cn.js';
+import { useT } from '../../i18n/useT.js';
 
 const tones = {
   ivory: 'bg-brown-50 text-brown-muted',
@@ -14,10 +15,11 @@ const tones = {
  * it is deliberately an obvious placeholder. Parent controls the aspect ratio.
  */
 export default function ImagePlaceholder({ tone = 'gold', label, className }) {
+  const t = useT();
   return (
     <div
       role="img"
-      aria-label={label ?? 'Image placeholder'}
+      aria-label={label ?? t('common.imagePlaceholder')}
       className={cn('relative grid h-full w-full place-items-center overflow-hidden', tones[tone] ?? tones.gold, className)}
     >
       <span className="motif-dots absolute inset-0 opacity-[0.18]" aria-hidden="true" />

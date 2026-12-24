@@ -2,11 +2,13 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '../../lib/cn.js';
+import { useT } from '../../i18n/useT.js';
 
 /** items: [{ label, to? }] — the last item is the current page (no link). */
 export default function Breadcrumbs({ items, className }) {
+  const t = useT();
   return (
-    <nav aria-label="Breadcrumb" className={className}>
+    <nav aria-label={t('common.breadcrumb')} className={className}>
       <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-brown-muted">
         {items.map((item, i) => {
           const last = i === items.length - 1;

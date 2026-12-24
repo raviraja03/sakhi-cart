@@ -5,6 +5,8 @@ import { formatINR } from '../../lib/format.js';
 import Button from '../ui/Button.jsx';
 import Checkbox from '../ui/Checkbox.jsx';
 import Input from '../ui/Input.jsx';
+import { facetLabel } from '../../features/catalog/chips.js';
+import { useT } from '../../i18n/useT.js';
 
 const SHOW_INITIALLY = 6;
 
@@ -25,7 +27,8 @@ function FilterGroup({ title, activeCount = 0, defaultOpen = true, children }) {
 }
 
 /** A list of checkbox options with counts. Long lists collapse behind "Show more". */
-function OptionList({ idPrefix, options, selected, onToggle }) {
+function OptionList({ idPrefix, group, options, selected, onToggle }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
   // Selected options always stay visible, even if they would be hidden by "show more".
   const visible = expanded ? options : options.filter((o, i) => i < SHOW_INITIALLY || selected.includes(o.value));
@@ -44,8 +47,8 @@ function OptionList({ idPrefix, options, selected, onToggle }) {
                 onChange={() => onToggle(o.value)}
                 label={
                   <span className="flex w-full items-baseline justify-between gap-2 text-small">
-                    <span>{o.label}</span>
-                    <span className="text-caption text-brown-muted" aria-label={`${o.count} products`}>{o.count}</span>
+                    <span>{facetLabel(t, group, o.value, o.label)}</span>
+                    <span className="text-caption text-brown-muted" aria-label={t('catalog.panel.countProducts', { count: o.count })}>{o.count}</span>
                   </span>
                 }
               />
@@ -55,7 +58,7 @@ function OptionList({ idPrefix, options, selected, onToggle }) {
       </ul>
       {options.length > SHOW_INITIALLY && (
         <button type="button" onClick={() => setExpanded((e) => !e)} className="mt-2 rounded text-caption font-medium text-pink underline underline-offset-4 hover:text-pink-600">
-          {expanded ? 'Show fewer' : `Show all ${options.length}`}
+          {expanded ? t('catalog.panel.showFewer') : t('catalog.panel.showAll', { count: options.length })}
         </button>
       )}
     </div>
@@ -63,14 +66,15 @@ function OptionList({ idPrefix, options, selected, onToggle }) {
 }
 
 const PRICE_PRESETS = [
-  { label: 'Under ₹500', min: undefined, max: 499 },
-  { label: '₹500 to ₹1,000', min: 500, max: 1000 },
-  { label: '₹1,000 to ₹2,500', min: 1000, max: 2500 },
-  { label: 'Above ₹2,500', min: 2500, max: undefined },
+  { id: 'under500', min: undefined, max: 499 },
+  { id: '500to1000', min: 500, max: 1000 },
+  { id: '1000to2500', min: 1000, max: 2500 },
+  { id: 'above2500', min: 2500, max: undefined },
 ];
 
 /** Price range: validated min/max inputs plus quick presets. Rupees in, rupees out. */
 function PriceFilter({ min, max, bounds, onApply, idPrefix }) {
+  const t = useT();
   const minId = `${idPrefix}-price-min`;
   const maxId = `${idPrefix}-price-max`;
   const errorId = `${idPrefix}-price-error`;
@@ -80,7 +84,7 @@ function PriceFilter({ min, max, bounds, onApply, idPrefix }) {
 
   function parse(text) {
     if (text.trim() === '') return { value: undefined };
-    if (!/^\d+$/.test(text.trim())) return { error: 'Use whole numbers only.' };
+    if (!/^\d+$/.test(text.trim())) return { error: 'catalog.panel.wholeNumbers' };
     return { value: Number(text.trim()) };
   }
 
@@ -89,7 +93,7 @@ function PriceFilter({ min, max, bounds, onApply, idPrefix }) {
     const a = parse(minText);
     const b = parse(maxText);
     if (a.error || b.error) return setError(a.error ?? b.error);
-    if (a.value !== undefined && b.value !== undefined && a.value > b.value) return setError('Minimum price cannot be higher than the maximum.');
+    if (a.value !== undefined && b.value !== undefined && a.value > b.value) return setError('catalog.panel.minAboveMax');
     setError('');
     onApply(a.value, b.value);
   }
@@ -100,14 +104,14 @@ function PriceFilter({ min, max, bounds, onApply, idPrefix }) {
         {PRICE_PRESETS.map((p) => {
           const on = p.min === min && p.max === max;
           return (
-            <li key={p.label}>
+            <li key={p.id}>
               <button
                 type="button"
                 aria-pressed={on}
                 onClick={() => { setMinText(p.min ?? ''); setMaxText(p.max ?? ''); setError(''); onApply(p.min, p.max); }}
                 className={cn('min-h-8 rounded-full border px-3 text-caption transition-colors', on ? 'border-pink bg-pink-50 font-medium text-pink-600' : 'border-brown/25 text-brown hover:bg-brown-50')}
               >
-                {p.label}
+                {t(`catalog.panel.presets.${p.id}`)}
               </button>
             </li>
           );
@@ -115,18 +119,18 @@ function PriceFilter({ min, max, bounds, onApply, idPrefix }) {
       </ul>
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
-          <label htmlFor={minId} className="mb-1 block text-caption text-brown-muted">Min (₹)</label>
+          <label htmlFor={minId} className="mb-1 block text-caption text-brown-muted">{t('catalog.panel.min')}</label>
           <Input id={minId} inputMode="numeric" placeholder={bounds ? String(Math.floor(bounds.min / 100)) : '0'} value={minText} onChange={(e) => setMinText(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} />
         </div>
-        <span className="pb-3 text-brown-muted" aria-hidden="true">to</span>
+        <span className="pb-3 text-brown-muted" aria-hidden="true">{t('catalog.panel.to')}</span>
         <div className="min-w-0 flex-1">
-          <label htmlFor={maxId} className="mb-1 block text-caption text-brown-muted">Max (₹)</label>
+          <label htmlFor={maxId} className="mb-1 block text-caption text-brown-muted">{t('catalog.panel.max')}</label>
           <Input id={maxId} inputMode="numeric" placeholder={bounds ? String(Math.ceil(bounds.max / 100)) : ''} value={maxText} onChange={(e) => setMaxText(e.target.value)} aria-invalid={error ? true : undefined} />
         </div>
       </div>
-      {error && <p id={errorId} role="alert" className="mt-1.5 text-caption font-medium text-pink-600">{error}</p>}
-      <Button type="submit" size="sm" variant="neutral" className="mt-3">Apply price</Button>
-      {bounds && bounds.max > 0 && <p className="mt-2 text-caption text-brown-muted">Prices here range from {formatINR(bounds.min)} to {formatINR(bounds.max)}.</p>}
+      {error && <p id={errorId} role="alert" className="mt-1.5 text-caption font-medium text-pink-600">{t.maybe(error)}</p>}
+      <Button type="submit" size="sm" variant="neutral" className="mt-3">{t('catalog.panel.applyPrice')}</Button>
+      {bounds && bounds.max > 0 && <p className="mt-2 text-caption text-brown-muted">{t('catalog.panel.range', { min: formatINR(bounds.min), max: formatINR(bounds.max) })}</p>}
     </form>
   );
 }
@@ -136,6 +140,7 @@ function PriceFilter({ min, max, bounds, onApply, idPrefix }) {
  * `hide` lists group ids that make no sense on the current page (e.g. "category" on a category page).
  */
 export default function FilterPanel({ facets, filters, hide = [], onToggle, onPrice, onInStock, idPrefix = 'f' }) {
+  const t = useT();
   if (!facets) return null;
   const sel = (key) => filters[key] ?? [];
   const show = (id) => !hide.includes(id);
@@ -145,58 +150,58 @@ export default function FilterPanel({ facets, filters, hide = [], onToggle, onPr
 
   return (
     <div>
-      <FilterGroup title="Availability" activeCount={filters.inStock ? 1 : 0}>
+      <FilterGroup title={t('catalog.panel.availability')} activeCount={filters.inStock ? 1 : 0}>
         <Checkbox
           id={`${idPrefix}-stock`}
           checked={!!filters.inStock}
           onChange={(e) => onInStock(e.target.checked)}
           label={
             <span className="flex w-full items-baseline justify-between gap-2 text-small">
-              <span>In stock only</span>
+              <span>{t('catalog.panel.inStockOnly')}</span>
               <span className="text-caption text-brown-muted">{facets.availability.inStock}</span>
             </span>
           }
         />
       </FilterGroup>
 
-      <FilterGroup title="Price" activeCount={priceActive ? 1 : 0}>
+      <FilterGroup title={t('catalog.panel.price')} activeCount={priceActive ? 1 : 0}>
         <PriceFilter key={priceKey} idPrefix={idPrefix} min={filters.min} max={filters.max} bounds={facets.price} onApply={onPrice} />
       </FilterGroup>
 
       {show('category') && facets.categories.length > 0 && (
-        <FilterGroup title="Category" activeCount={sel('category').length}>
-          <OptionList idPrefix={`${idPrefix}-cat`} options={facets.categories} selected={sel('category')} onToggle={(v) => onToggle('category', v)} />
+        <FilterGroup title={t('catalog.panel.category')} activeCount={sel('category').length}>
+          <OptionList group="category" idPrefix={`${idPrefix}-cat`} options={facets.categories} selected={sel('category')} onToggle={(v) => onToggle('category', v)} />
         </FilterGroup>
       )}
 
       {show('identity') && (
-        <FilterGroup title="Handmade, ODOP, GI and SHG" activeCount={sel('identity').length}>
-          <OptionList idPrefix={`${idPrefix}-id`} options={facets.identity} selected={sel('identity')} onToggle={(v) => onToggle('identity', v)} />
-          <p className="mt-2 text-caption text-brown-muted">Only verified claims are counted. Labels in this demo are samples.</p>
+        <FilterGroup title={t('catalog.panel.identity')} activeCount={sel('identity').length}>
+          <OptionList group="identity" idPrefix={`${idPrefix}-id`} options={facets.identity} selected={sel('identity')} onToggle={(v) => onToggle('identity', v)} />
+          <p className="mt-2 text-caption text-brown-muted">{t('catalog.panel.identityNote')}</p>
         </FilterGroup>
       )}
 
       {show('region') && facets.regions.length > 0 && (
-        <FilterGroup title="Region / state" activeCount={sel('region').length}>
-          <OptionList idPrefix={`${idPrefix}-reg`} options={facets.regions} selected={sel('region')} onToggle={(v) => onToggle('region', v)} />
+        <FilterGroup title={t('catalog.panel.region')} activeCount={sel('region').length}>
+          <OptionList group="region" idPrefix={`${idPrefix}-reg`} options={facets.regions} selected={sel('region')} onToggle={(v) => onToggle('region', v)} />
         </FilterGroup>
       )}
 
       {show('craft') && facets.crafts.length > 0 && (
-        <FilterGroup title="Craft type" activeCount={sel('craft').length} defaultOpen={false}>
-          <OptionList idPrefix={`${idPrefix}-craft`} options={facets.crafts} selected={sel('craft')} onToggle={(v) => onToggle('craft', v)} />
+        <FilterGroup title={t('catalog.panel.craft')} activeCount={sel('craft').length} defaultOpen={false}>
+          <OptionList group="craft" idPrefix={`${idPrefix}-craft`} options={facets.crafts} selected={sel('craft')} onToggle={(v) => onToggle('craft', v)} />
         </FilterGroup>
       )}
 
       {show('material') && facets.materials.length > 0 && (
-        <FilterGroup title="Material" activeCount={sel('material').length} defaultOpen={false}>
-          <OptionList idPrefix={`${idPrefix}-mat`} options={facets.materials} selected={sel('material')} onToggle={(v) => onToggle('material', v)} />
+        <FilterGroup title={t('catalog.panel.material')} activeCount={sel('material').length} defaultOpen={false}>
+          <OptionList group="material" idPrefix={`${idPrefix}-mat`} options={facets.materials} selected={sel('material')} onToggle={(v) => onToggle('material', v)} />
         </FilterGroup>
       )}
 
       {show('seller') && facets.sellers.length > 0 && (
-        <FilterGroup title="Seller / SHG" activeCount={sel('seller').length} defaultOpen={false}>
-          <OptionList idPrefix={`${idPrefix}-sel`} options={facets.sellers} selected={sel('seller')} onToggle={(v) => onToggle('seller', v)} />
+        <FilterGroup title={t('catalog.panel.seller')} activeCount={sel('seller').length} defaultOpen={false}>
+          <OptionList group="seller" idPrefix={`${idPrefix}-sel`} options={facets.sellers} selected={sel('seller')} onToggle={(v) => onToggle('seller', v)} />
         </FilterGroup>
       )}
     </div>
