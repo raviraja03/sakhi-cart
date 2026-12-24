@@ -11,8 +11,28 @@ import { startJobs } from './jobs/index.js';
 
 const SHUTDOWN_GRACE_MS = 10_000;
 
+// Network errors worth retrying at start-up: a database reached over the internet can drop for a few seconds.
+// Anything else (wrong password, unknown database) still fails at once.
+const RETRYABLE_CONNECT_CODES = new Set(['ETIMEDOUT', 'ECONNRESET', 'ECONNREFUSED', 'EHOSTUNREACH', 'ENETUNREACH', 'EAI_AGAIN']);
+const CONNECT_ATTEMPTS = 5;
+
+async function connectToDatabase() {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await sequelize.authenticate();
+      return;
+    } catch (err) {
+      const code = err?.parent?.code ?? err?.original?.code ?? err?.code;
+      if (!RETRYABLE_CONNECT_CODES.has(code) || attempt >= CONNECT_ATTEMPTS) throw err;
+      const waitMs = attempt * 2_000;
+      logger.warn({ code, attempt, nextAttemptInMs: waitMs }, 'database not reachable yet; retrying');
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+    }
+  }
+}
+
 async function start() {
-  await sequelize.authenticate(); // fail fast when PostgreSQL is unreachable
+  await connectToDatabase(); // a few retries on network errors, then fail when PostgreSQL stays unreachable
   const [[{ encoding }]] = await sequelize.query("SELECT current_setting('server_encoding') AS encoding");
   if (encoding !== 'UTF8') logger.error({ encoding }, 'The database is not UTF8: Hindi text and the rupee sign will fail to save. Recreate it with ENCODING UTF8.');
   const schema = await getSchemaStatus();

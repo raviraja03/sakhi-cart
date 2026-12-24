@@ -29,7 +29,9 @@ Requires Node.js 24 (production and CI use Node 24 LTS).
 
 ```bash
 npm install            # installs all workspaces from the repo root
-npm run dev            # storefront at http://localhost:5173
+npm run dev            # API :4000, storefront :5173 and admin :5175 together (Ctrl+C stops all)
+npm run dev -- api storefront   # only the apps named
+npm run storefront:dev # storefront only
 npm run build          # production build -> apps/storefront/dist
 npm run preview        # serve the production build
 npm run lint           # ESLint

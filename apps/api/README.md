@@ -37,7 +37,9 @@ With Docker instead: set `POSTGRES_PASSWORD` in a root `.env`, then `docker comp
 | `/api/v1/admin/*` | users, roles, seller approval, audit log |
 | `GET /api/v1/docs`, `/api/v1/openapi.json` | Swagger UI and the OpenAPI document |
 
-Create the first administrator (production bootstrap; the password comes from the environment, not the command line):
+Create the first administrator (production bootstrap; the password comes from the environment, not the command line).
+The database needs its roles first: on an empty database run `npm run db:seed:reference` (from the repository root) before this,
+or the script stops with "Unknown platform role".
 
 ```
 ADMIN_PASSWORD="<12+ characters>" npm run admin:create -w apps/api -- --email you@example.com --name "Your Name"
@@ -50,6 +52,7 @@ ADMIN_PASSWORD="<12+ characters>" npm run admin:create -w apps/api -- --email yo
 | `npm run db:migrate` / `db:migrate:status` | apply pending / list migrations (guarded by a PostgreSQL advisory lock) |
 | `npm run db:migrate:down` | revert the last migration (`-- --all` for every one; production needs `--confirm-production`) |
 | `npm run db:seed` / `db:seed:undo` | run / revert seeders (development samples run only when `NODE_ENV=development`) |
+| `npm run db:seed -- --reference-only` | roles, permissions and reference data only, for a real store's database: the sample-data seeders are neither run nor recorded, whatever `NODE_ENV` says, and message wording waits for approval |
 | `npm run db:models` | regenerate Sequelize models from the migrated schema |
 | `npm run db:check` | connect, print server version and time zone, list migrations |
 

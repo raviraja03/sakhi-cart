@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Usage: node database/cli.js <migrate|migrate:down|migrate:status|seed|seed:undo|check> [--all] [--confirm-production]
+//   seed --reference-only   roles, permissions and reference data only; never the demo-data seeders
 import { env } from '../src/config/env.js';
 import { sequelize } from '../src/db/sequelize.js';
-import { createMigrator, createSeeder, withMigrationLock } from './migrator.js';
+import { createMigrator, createSeeder, isDemoSeeder, withMigrationLock } from './migrator.js';
 
 const [command, ...flags] = process.argv.slice(2);
 const has = (flag) => flags.includes(flag);
@@ -38,6 +39,21 @@ const commands = {
     await status(createMigrator(), 'Migrations');
   },
   async seed() {
+    if (has('--reference-only')) {
+      // Roles, permissions and reference data only: the demo-data seeders are not run and are not recorded, whatever
+      // NODE_ENV says. For a real store's database (docs/PRODUCTION_DEPLOYMENT.md, "Seeding a real database").
+      const seeder = createSeeder({ referenceOnly: true });
+      const applied = await withMigrationLock(async () => {
+        const pending = (await seeder.pending()).map((m) => m.name);
+        const reference = [];
+        const demo = [];
+        for (const name of pending) ((await isDemoSeeder(name)) ? demo : reference).push(name);
+        if (demo.length) console.log(`Not run (demo data): ${demo.join(', ')}`);
+        return reference.length ? seeder.up({ migrations: reference }) : [];
+      });
+      console.log(applied.length ? `Seeded: ${applied.map((m) => m.name).join(', ')}` : 'Reference seeders are up to date.');
+      return;
+    }
     const applied = await withMigrationLock(() => createSeeder().up());
     console.log(applied.length ? `Seeded: ${applied.map((m) => m.name).join(', ')}` : 'Seeders are up to date.');
   },

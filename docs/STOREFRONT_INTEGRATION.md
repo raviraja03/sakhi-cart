@@ -111,7 +111,7 @@ npm run db:local                       # embedded PostgreSQL (leave running)
 npm run db:migrate && npm run db:seed  # development seeds include the Milestone 1 catalogue (seeder 007)
 npm run api:dev                        # http://localhost:4000
 # apps/storefront/.env.local: VITE_API_BASE_URL=/api/v1
-npm run dev                            # http://localhost:5173, proxies /api to the API
+npm run storefront:dev                 # http://localhost:5173, proxies /api to the API (npm run dev starts all apps)
 ```
 
 Seeder `007_demo_catalogue` (development only) imports the Milestone 1 catalogue from

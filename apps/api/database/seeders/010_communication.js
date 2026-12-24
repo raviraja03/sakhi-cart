@@ -28,7 +28,8 @@ export async function seedNotificationCatalog({ transaction }, { approve = !env.
 
 export async function up(context) {
   await syncRolesAndPermissions(context);
-  await seedNotificationCatalog(context);
+  // Reference-only seeding is for a real store: wording waits for approval, as in production.
+  await seedNotificationCatalog(context, context.referenceOnly ? { approve: false } : {});
 }
 
 export async function down({ transaction }) {

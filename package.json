@@ -7,7 +7,8 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w apps/storefront",
+    "dev": "node scripts/dev.mjs",
+    "storefront:dev": "npm run dev -w apps/storefront",
     "build": "npm run build -w apps/storefront",
     "preview": "npm run preview -w apps/storefront",
     "lint": "npm run lint -w apps/storefront && npm run lint -w apps/api && npm run lint -w apps/admin",
@@ -19,7 +20,8 @@
     "api:test": "npm run test -w apps/api",
     "db:local": "npm run db:local -w apps/api",
     "db:migrate": "npm run db:migrate -w apps/api",
-    "db:seed": "npm run db:seed -w apps/api",
+    "db:seed": "npm run db:seed -w apps/api --",
+    "db:seed:reference": "npm run db:seed -w apps/api -- --reference-only",
     "db:check": "npm run db:check -w apps/api",
     "admin:dev": "npm run dev -w apps/admin",
     "admin:build": "npm run build -w apps/admin",

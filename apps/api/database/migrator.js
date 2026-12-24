@@ -59,7 +59,18 @@ export function createMigrator() {
   });
 }
 
-export function createSeeder() {
+/** True when a seeder only runs in some environments: those are the sample/demo-data seeders (003, 006, 007, 008). */
+export async function isDemoSeeder(name) {
+  const seeder = await import(pathToFileURL(path.join(SEEDERS_DIR, name)).href);
+  return Array.isArray(seeder.environments);
+}
+
+/**
+ * referenceOnly: seeders get { referenceOnly: true } in their context, so a seeder can choose the production
+ * behaviour (010 seeds message wording as PENDING_APPROVAL instead of approving it). Which seeders run is
+ * decided by the caller (database/cli.js seed --reference-only).
+ */
+export function createSeeder({ referenceOnly = false } = {}) {
   return new Umzug({
     migrations: {
       glob: ['*.js', { cwd: SEEDERS_DIR }],
@@ -71,7 +82,7 @@ export function createSeeder() {
             logger.info({ seeder: name, nodeEnv: env.nodeEnv }, 'seeder skipped for this environment');
             return;
           }
-          await sequelize.transaction((transaction) => seeder.up({ sequelize, transaction, env, logger }));
+          await sequelize.transaction((transaction) => seeder.up({ sequelize, transaction, env, logger, referenceOnly }));
         },
         down: async () => {
           const seeder = await import(pathToFileURL(filePath).href);

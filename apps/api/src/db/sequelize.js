@@ -23,6 +23,10 @@ export function createSequelize(db = env.db, { statementTimeoutMs = 15_000 } = {
     pool: { max: db.poolMax, min: db.poolMin, acquire: 10_000, idle: 10_000 },
     dialectOptions: {
       application_name: 'sakhi-cart-api',
+      // TCP keep-alive: a connection dropped by the network (router, NAT, VPN) is detected instead of
+      // failing the next query with ECONNRESET. Matters when the database is reached over the internet.
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
       statement_timeout: statementTimeoutMs, // 0 disables (used by migrations)
       ...(db.ssl ? { ssl: { require: true, rejectUnauthorized: true } } : {}),
     },

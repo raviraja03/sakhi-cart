@@ -233,14 +233,15 @@ From the repository root on the build machine, with a clean, committed checkout 
 # 7.1 API and worker: tests, upload, install, backup, migrations, start under PM2, health check.
 deploy/api/deploy-api.sh deploy@your-server
 
-# 7.2 Create the first super admin. The password is typed at a hidden prompt and passed in the environment, so it is
+# 7.2 Reference data only (roles, permissions, categories, notification wording). Run this BEFORE 7.3: the super admin
+#     needs the SUPER_ADMIN role this creates. --reference-only never runs the sample-data seeders, whatever NODE_ENV is
+#     (in production they are skipped anyway); notification wording is seeded as PENDING_APPROVAL.
+ssh deploy@your-server 'cd /srv/sakhicart/api/current/apps/api && node database/cli.js seed --reference-only'
+
+# 7.3 Create the first super admin. The password is typed at a hidden prompt and passed in the environment, so it is
 #     not echoed, not in shell history and not in the process list. It must be 12+ characters (the script checks).
 ssh -t deploy@your-server 'cd /srv/sakhicart/api/current/apps/api && read -rsp "New admin password: " ADMIN_PASSWORD && echo && \
   ADMIN_PASSWORD="$ADMIN_PASSWORD" node scripts/create-admin.js --email you@YOUR.DOMAIN --name "Your Name"'
-
-# 7.3 Reference data only (roles, permissions, categories, notification wording). In production the seeders add
-#     NO sample sellers, products or orders.
-ssh deploy@your-server 'cd /srv/sakhicart/api/current/apps/api && node database/cli.js seed'
 
 # 7.4 Storefront (built against the API) and admin panel.
 cp apps/storefront/.env.production.example apps/storefront/.env.production   # set VITE_SITE_URL; VITE_API_BASE_URL=/api/v1

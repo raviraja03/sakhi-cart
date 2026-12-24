@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
+import { devApiTarget } from '../../scripts/dev-api-target.mjs';
 
 /**
  * Fills the __SITE_URL__ and __ROBOTS__ tokens in index.html from the build environment, so the static
@@ -47,7 +48,8 @@ export default defineConfig(({ mode }) => ({
   server: {
     port: 5173,
     // Same-origin API calls in development (set VITE_API_BASE_URL=/api/v1), so the refresh cookie is first-party.
-    proxy: { '/api': { target: process.env.VITE_DEV_API_TARGET || 'http://localhost:4000', changeOrigin: false } },
+    // Target: VITE_DEV_API_TARGET (environment or .env), else the PORT in apps/api/.env (scripts/dev-api-target.mjs).
+    proxy: { '/api': { target: devApiTarget(loadEnv(mode, envDir, 'VITE_')), changeOrigin: false } },
   },
   build: {
     sourcemap: false,
