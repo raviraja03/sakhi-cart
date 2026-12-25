@@ -1,4 +1,4 @@
-import { categories, collections, crafts, journal, policies, products, regions, sellers } from './demo/index.js';
+import { categories, collections, crafts, districts, journal, policies, products, regions, sellers } from './demo/index.js';
 
 /**
  * Every public, indexable path of the storefront, built from the same data the pages use so the sitemap
@@ -10,6 +10,7 @@ import { categories, collections, crafts, journal, policies, products, regions, 
 const fixed = [
   '/', '/shop', '/collections', '/handmade', '/odop', '/gi-tag', '/shg-products', '/meet-our-sakhis', '/about',
   '/our-mission', '/corporate-enquiry', '/become-a-seller', '/contact', '/faq', '/journal', '/image-credits',
+  '/districts',
 ];
 
 export function sitemapPaths() {
@@ -20,6 +21,8 @@ export function sitemapPaths() {
     ...sellers.map((s) => `/sellers/${s.slug}`),
     ...regions.map((r) => `/regions/${r.slug}`),
     ...crafts.map((c) => `/crafts/${c.slug}`),
+    // Only districts that have products (an empty district page is not worth indexing).
+    ...districts.filter((d) => products.some((p) => p.districtId === d.id)).map((d) => `/districts/${d.regionSlug}/${d.slug}`),
     ...products.map((p) => `/products/${p.slug}`),
     ...journal.map((j) => `/journal/${j.slug}`),
     ...policies.map((p) => `/${p.slug}`),

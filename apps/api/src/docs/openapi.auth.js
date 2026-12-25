@@ -111,6 +111,7 @@ export const authPaths = {
   '/admin/sellers/{id}/start-review': { post: secured('Admin', 'SUBMITTED to UNDER_REVIEW (sellers.review)') },
   '/admin/sellers/{id}/request-info': { post: secured('Admin', 'Ask the applicant for more information; reason required (sellers.review)') },
   '/admin/sellers/{id}/notes': { post: secured('Admin', 'Internal note, hidden from the applicant (sellers.review)') },
+  '/admin/sellers/{id}/district': { put: secured('Admin', 'Link the seller to a district of their state, or remove the link with null (sellers.review); audited') },
   '/admin/sellers/{id}/documents/{documentId}/review': { post: secured('Admin', 'Approve or reject one document (sellers.review); only while UNDER_REVIEW') },
   '/admin/sellers/{id}/documents/{documentId}/file': { get: secured('Admin', 'Open an uploaded document; audited (sellers.review)') },
   '/admin/sellers/{id}/approve': { post: secured('Admin', 'Approve and activate: only from UNDER_REVIEW with all required documents approved (sellers.approve)') },

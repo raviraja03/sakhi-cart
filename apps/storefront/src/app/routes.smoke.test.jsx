@@ -30,6 +30,8 @@ const pages = [
   ['/sellers/sunehri-dhaaga-collective', /sunehri/i],
   ['/regions/rajasthan', /rajasthan/i],
   ['/crafts/block-printing', /block printing/i],
+  ['/districts', /shop by district/i],
+  ['/districts/rajasthan/jaipur', /jaipur/i],
   ['/image-credits', /image credits/i],
   ['/cart', /cart/i],
   ['/wishlist', /wishlist/i],

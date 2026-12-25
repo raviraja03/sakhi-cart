@@ -1,5 +1,6 @@
 import { categories, crafts, regions } from './reference.js';
 import { sellers } from './sellers.js';
+import { districtIdFor, districts } from './districts.js';
 import { productRows } from './products.js';
 import { buildImage } from './images.js';
 import { demoRating } from './reviews.js';
@@ -58,6 +59,12 @@ export function buildProducts() {
       sellerSlug: seller.slug,
       sellerName: seller.displayName,
       sellerLocation: `${seller.district}, ${region.name}`,
+      districtId: districtIdFor(seller),
+      sellerDistrict: (() => {
+        const d = districts.find((x) => x.id === districtIdFor(seller));
+        const state = d && regions.find((r) => r.slug === d.regionSlug);
+        return d ? { slug: d.slug, name: d.name, nameHi: d.nameHi, state: { slug: d.regionSlug, name: state?.name ?? d.regionSlug } } : null;
+      })(),
       craftSlug,
       craftName: craft.name,
       craftDescription: craft.description,

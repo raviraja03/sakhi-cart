@@ -11,6 +11,7 @@ import IdentitySection from '../components/home/IdentitySection.jsx';
 import NewsletterSection from '../components/home/NewsletterSection.jsx';
 import { BestSellersSection, FestiveSection, NewArrivalsSection } from '../components/home/ProductSections.jsx';
 import RegionalSection from '../components/home/RegionalSection.jsx';
+import DistrictSection from '../components/home/DistrictSection.jsx';
 import SakhisSection from '../components/home/SakhisSection.jsx';
 import { HowItWorksSection, ImpactSection, JournalSection, MissionSection, TestimonialsSection } from '../components/home/StorySections.jsx';
 import { useHomepageCms } from '../hooks/queries.js';
@@ -23,6 +24,7 @@ const SECTIONS = {
   identity: IdentitySection,
   best_sellers: BestSellersSection,
   regional: RegionalSection,
+  districts: DistrictSection,
   sakhis: SakhisSection,
   new_arrivals: NewArrivalsSection,
   festive: FestiveSection,

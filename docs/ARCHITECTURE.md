@@ -28,7 +28,8 @@ apps/storefront/
       layout/              Header, Footer, MegaMenu, MobileNav, BottomNav, SearchBar, PageHeader, PageMeta
       product/             ProductCard, PriceBlock, ProvenanceBadges
       content/             CategoryCard (more in later phases)
-      home/                homepage sections, including HeroSection and the CMS banner carousel (HeroCarousel)
+      home/                homepage sections, including HeroSection, the CMS banner carousel (HeroCarousel) and DistrictSection
+      districts/           DistrictBrowser and DistrictTile (district search and grid, Phase 4)
     constants/             navigation data
     lib/                   cn, format (INR), provenance rules
     pages/                 route components (lazy-loaded)

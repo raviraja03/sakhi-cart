@@ -10,6 +10,7 @@ import QueryBoundary from '../../ui/QueryBoundary.jsx';
 import { Skeleton } from '../../ui/Skeleton.jsx';
 import { initials } from '../../../lib/text.js';
 import { useT } from '../../../i18n/useT.js';
+import { useSellerLocation } from '../../../hooks/useSellerLocation.js';
 
 /** Section wrapper with a consistent heading. */
 export function Section({ id, title, children, className }) {
@@ -32,7 +33,10 @@ export function SpecsTable({ product }) {
     [s('dimensions'), product.dimensions],
     [s('weight'), formatWeight(product.weightGrams)],
     [s('care'), product.careInstructions],
-    [s('origin'), <Link key="o" to={`/regions/${product.regionSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600 coarse:inline-block coarse:-my-3 coarse:py-3">{product.sellerLocation}</Link>],
+    // Origin is where the product comes from (its state), not where the seller lives.
+    [s('origin'), product.regionSlug
+      ? <Link key="o" to={`/regions/${product.regionSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600 coarse:inline-block coarse:-my-3 coarse:py-3">{t.taxonomy('region', product.regionSlug, product.regionName)}</Link>
+      : product.regionName || null],
     [s('madeBy'), <Link key="s" to={`/sellers/${product.sellerSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600 coarse:inline-block coarse:-my-3 coarse:py-3">{product.sellerName}</Link>],
     [s('sku'), product.sku],
   ].filter(([, value]) => value);
@@ -55,6 +59,7 @@ export function SpecsTable({ product }) {
  */
 export function ProvenanceSection({ product }) {
   const t = useT();
+  const location = useSellerLocation(product);
   const c = (k, vars) => t(`product.claims.${k}`, vars);
   const p = product.provenance;
   const items = [];
@@ -64,7 +69,7 @@ export function ProvenanceSection({ product }) {
     items.push({ key: 'not-handmade', icon: Info, tone: 'text-brown-muted', title: c('notHandmadeTitle'), text: c('notHandmadeText') });
   }
   if (isVerified(p.odop)) {
-    items.push({ key: 'odop', icon: MapPinned, tone: 'text-marigold-text', title: c('odopTitle'), text: c('odopText', { place: product.sellerLocation }) });
+    items.push({ key: 'odop', icon: MapPinned, tone: 'text-marigold-text', title: c('odopTitle'), text: c('odopText', { place: location }) });
   }
   if (isVerified(p.gi)) {
     items.push({ key: 'gi', icon: Tag, tone: 'text-pink', title: c('giTitle'), text: c('giText', { craft: product.craftName, region: product.regionName }) });
@@ -98,13 +103,14 @@ export function ProvenanceSection({ product }) {
 /** The seller's identity and story, linking to their storefront. */
 export function SellerCard({ seller, product }) {
   const t = useT();
+  const location = useSellerLocation(product);
   return (
     <aside aria-label={t('product.seller.label')} className="rounded-lg border border-line bg-white p-5 shadow-card">
       <div className="flex items-center gap-3">
         <span role="img" aria-label={t('product.seller.photoPlaceholder', { name: product.sellerName })} className="grid size-14 shrink-0 place-items-center rounded-full bg-ivory text-h4 font-semibold text-pink">{initials(product.sellerName)}</span>
         <div className="min-w-0">
           <h3 className="text-h4">{product.sellerName}</h3>
-          <p className="flex items-center gap-1 text-caption text-brown-muted"><MapPin className="size-3.5" aria-hidden="true" /> {product.sellerLocation}</p>
+          <p className="flex items-center gap-1 text-caption text-brown-muted"><MapPin className="size-3.5" aria-hidden="true" /> {location}</p>
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">

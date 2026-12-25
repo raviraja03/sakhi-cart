@@ -58,6 +58,8 @@ export const sellerDocumentParams = { documentId: uuid };
 export const decisionBody = z.object({ note: text(1000).optional() }).strict();
 export const reasonBody = z.object({ note: text(1000, 10) }).strict();
 export const noteBody = z.object({ note: text(1000, 3) }).strict();
+/** Links a seller to a district of the district master, or removes the link (null). */
+export const districtLinkBody = z.object({ districtId: uuid.nullable() }).strict();
 export const reviewDocumentBody = z
   .object({ decision: z.enum(['APPROVED', 'REJECTED']), note: text(500).optional() })
   .strict()

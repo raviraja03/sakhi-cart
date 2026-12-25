@@ -103,6 +103,55 @@ function Performance({ sellerId }) {
   );
 }
 
+/**
+ * The district the storefront lists this seller's products under (Phase 4, "Explore products by district"). It is
+ * linked automatically from the district and state the seller typed; when that text does not match the district list
+ * (a spelling the list does not know), a reviewer links it here. Only districts of the seller's state are offered.
+ */
+function StorefrontDistrict({ seller, canEdit }) {
+  const info = seller.district ?? { linked: null, options: [] };
+  const [choice, setChoice] = useState(info.linked?.id ?? '');
+  const save = useAction((districtId) => request(`/admin/sellers/${seller.id}/district`, { method: 'PUT', body: { districtId } }), {
+    success: (_r, districtId) => (districtId ? 'District linked. The storefront lists this seller under it.' : 'District link removed.'),
+    invalidate: [['seller', seller.id]],
+  });
+  const linked = info.linked;
+  const changed = (choice || null) !== (linked?.id ?? null);
+  return (
+    <Section title="Storefront district">
+      <p className="text-small">
+        {linked
+          ? <>Listed under <strong>{linked.name}</strong>{linked.nameHi ? ` (${linked.nameHi})` : ''}, {linked.state?.name}.</>
+          : <span className="text-brown-muted">Not linked: this seller&apos;s products do not appear on any district page.</span>}
+      </p>
+      <p className="mt-1 text-caption text-brown-muted">The seller wrote: {seller.profile.district || '—'}, {seller.profile.state || '—'}</p>
+      {info.source && (
+        <p className="mt-1 text-caption text-brown-muted">
+          {info.source === 'ADMIN'
+            ? 'Set by an admin: the seller editing their address will not change it.'
+            : 'Matched automatically from what the seller wrote. Saving a district here fixes it.'}
+        </p>
+      )}
+      {canEdit && (
+        info.options.length ? (
+          <div className="mt-3 flex flex-wrap items-end gap-2">
+            <div className="min-w-48 flex-1">
+              <Field label="District">{(f) => (
+                <Select value={choice} onChange={(e) => setChoice(e.target.value)} {...f}>
+                  <option value="">Not linked</option>
+                  {info.options.map((d) => <option key={d.id} value={d.id}>{d.name}{d.nameHi ? ` · ${d.nameHi}` : ''}</option>)}
+                </Select>
+              )}</Field>
+            </div>
+            <Button size="sm" disabled={!changed} loading={save.isPending} onClick={() => save.mutate(choice || null)}>Save district</Button>
+          </div>
+        ) : <p className="mt-2 text-caption text-brown-muted">No district list for this seller&apos;s state yet.</p>
+      )}
+      {save.error && <p role="alert" className="mt-2 text-small text-pink-600">{errorText(save.error)}</p>}
+    </Section>
+  );
+}
+
 function History({ events }) {
   return (
     <ol className="space-y-3 text-small">
@@ -172,6 +221,7 @@ export default function SellerDetailPage() {
           </Section>
         </div>
         <div className="space-y-5">
+          <StorefrontDistrict key={s.district?.linked?.id ?? 'none'} seller={s} canEdit={can('sellers.review')} />
           <Section title="Bank details">
             {s.bank ? <DetailList items={[['Bank', s.bank.bankName], ['Account holder', s.bank.accountHolderName], ['Account', s.bank.accountNumberMasked], ['IFSC', s.bank.ifsc], ['Verification', label(s.bank.verificationStatus)]]} /> : <p className="text-small text-brown-muted">Not provided yet.</p>}
           </Section>

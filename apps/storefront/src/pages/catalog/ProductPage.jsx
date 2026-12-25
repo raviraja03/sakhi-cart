@@ -27,6 +27,7 @@ import QuantityStepper from '../../components/ui/QuantityStepper.jsx';
 import ResourceNotFound from '../../components/ui/ResourceNotFound.jsx';
 import { Skeleton, TextSkeleton } from '../../components/ui/Skeleton.jsx';
 import { useToast } from '../../components/ui/toast/useToast.js';
+import { useSellerLocation } from '../../hooks/useSellerLocation.js';
 import { useT } from '../../i18n/useT.js';
 
 function PageSkeleton() {
@@ -73,6 +74,7 @@ export default function ProductPage() {
 
 function ProductView({ product }) {
   const t = useT();
+  const location = useSellerLocation(product);
   const toast = useToast();
   const { addToCart, toggleWishlist } = useShopActions();
   const wishlisted = useWishlistStore((s) => s.items.some((i) => i.productId === product.id));
@@ -141,7 +143,7 @@ function ProductView({ product }) {
             <div>
               <p className="text-small text-brown-muted">
                 {t.rich('product.byLink', { link: (s) => <Link to={`/sellers/${product.sellerSlug}`} className="font-medium text-pink underline underline-offset-4 hover:text-pink-600">{s}</Link> }, { name: product.sellerName })}
-                {' · '}{product.sellerLocation}
+                {' · '}{location}
               </p>
               <h1 className="mt-1 text-h1">{product.title}</h1>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -198,7 +200,7 @@ function ProductView({ product }) {
           <div className="min-w-0">
             <Section id="description" title={t('product.page.about')}>
               <p className="max-w-prose text-body text-ink">
-                {t('product.page.madeBy', { description: product.shortDescription, seller: product.sellerName, place: product.sellerLocation })}
+                {t('product.page.madeBy', { description: product.shortDescription, seller: product.sellerName, place: location })}
               </p>
             </Section>
             <Section id="craft" title={t('product.page.aboutCraft', { craft: product.craftName })}>

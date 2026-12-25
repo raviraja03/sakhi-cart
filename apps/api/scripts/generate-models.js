@@ -129,13 +129,16 @@ ${lines.join('\n').replace(/^ {6}/gm, '        ')}
     ),`;
 }
 
-function renderRelations({ fks }) {
+function renderRelations({ fks, columns }) {
   const name = (t) => pascal(singular(t));
+  const hasColumn = (table, column) => columns.some((c) => c.table_name === table && c.column_name === column);
   const out = [];
   for (const fk of fks) {
     if (fk.table_name === fk.ref_table && fk.column_name !== 'parent_id' && fk.column_name !== 'replaced_by') continue;
     // approved_by -> approvedByUser (an alias may not equal its own attribute name)
-    const asName = fk.column_name.endsWith('_id') ? camel(fk.column_name.slice(0, -3)) : camel(fk.column_name) + pascal(singular(fk.ref_table));
+    let asName = fk.column_name.endsWith('_id') ? camel(fk.column_name.slice(0, -3)) : camel(fk.column_name) + pascal(singular(fk.ref_table));
+    // sellers.district_id next to the free-text sellers.district -> districtRecord (an alias may not equal an attribute)
+    if (fk.column_name.endsWith('_id') && hasColumn(fk.table_name, fk.column_name.slice(0, -3))) asName += 'Record';
     const prefix = fk.column_name.replace(/_id$/, '');
     const natural = singular(fk.ref_table).endsWith(prefix) || fk.column_name === 'parent_id';
     const key = `{ name: '${camel(fk.column_name)}', field: '${fk.column_name}' }`;

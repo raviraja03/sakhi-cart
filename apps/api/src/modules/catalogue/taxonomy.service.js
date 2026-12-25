@@ -40,7 +40,8 @@ const KINDS = {
     usage: `SELECT (SELECT count(*)::int FROM products WHERE region_id = :id) AS products,
                    (SELECT count(*)::int FROM products WHERE region_id = :id AND status IN ('ACTIVE','OUT_OF_STOCK')) AS on_sale,
                    (SELECT count(*)::int FROM sellers WHERE region_id = :id) AS sellers,
-                   (SELECT count(*)::int FROM crafts WHERE primary_region_id = :id) AS crafts`,
+                   (SELECT count(*)::int FROM crafts WHERE primary_region_id = :id) AS crafts,
+                   (SELECT count(*)::int FROM districts WHERE region_id = :id) AS districts`,
   },
 };
 

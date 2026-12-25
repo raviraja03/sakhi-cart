@@ -66,6 +66,14 @@ export const routes = [
             lazy: page(() => import('../pages/catalog/PlacePages.jsx'), 'RegionPage'),
           },
           {
+            path: 'districts',
+            lazy: page(() => import('../pages/catalog/DistrictPages.jsx'), 'DistrictsIndexPage'),
+          },
+          {
+            path: 'districts/:state/:district',
+            lazy: page(() => import('../pages/catalog/DistrictPages.jsx'), 'DistrictPage'),
+          },
+          {
             path: 'crafts/:slug',
             lazy: page(() => import('../pages/catalog/PlacePages.jsx'), 'CraftPage'),
           },

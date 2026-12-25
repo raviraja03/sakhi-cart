@@ -17,6 +17,20 @@ export function define(sequelize) {
       },
       { tableName: 'regions', timestamps: true, createdAt: 'createdAt', updatedAt: 'updatedAt', underscored: true },
     ),
+    District: sequelize.define(
+      'District',
+      {
+        id: { type: DataTypes.UUID, field: 'id', primaryKey: true, defaultValue: DataTypes.UUIDV4, allowNull: false },
+        regionId: { type: DataTypes.UUID, field: 'region_id', allowNull: false },
+        slug: { type: DataTypes.TEXT, field: 'slug', allowNull: false },
+        name: { type: DataTypes.TEXT, field: 'name', allowNull: false },
+        nameHi: { type: DataTypes.TEXT, field: 'name_hi' },
+        aliases: { type: DataTypes.ARRAY(DataTypes.TEXT), field: 'aliases', defaultValue: [], allowNull: false },
+        sortOrder: { type: DataTypes.INTEGER, field: 'sort_order', defaultValue: 0, allowNull: false },
+        isActive: { type: DataTypes.BOOLEAN, field: 'is_active', defaultValue: true, allowNull: false },
+      },
+      { tableName: 'districts', timestamps: true, createdAt: 'createdAt', updatedAt: 'updatedAt', underscored: true },
+    ),
     Craft: sequelize.define(
       'Craft',
       {
@@ -64,6 +78,8 @@ export function define(sequelize) {
         reviewedBy: { type: DataTypes.UUID, field: 'reviewed_by' },
         reviewedAt: { type: DataTypes.DATE, field: 'reviewed_at' },
         reviewStartedAt: { type: DataTypes.DATE, field: 'review_started_at' },
+        districtId: { type: DataTypes.UUID, field: 'district_id' },
+        districtSource: { type: DataTypes.TEXT, field: 'district_source' },
       },
       { tableName: 'sellers', timestamps: true, createdAt: 'createdAt', updatedAt: 'updatedAt', underscored: true },
     ),

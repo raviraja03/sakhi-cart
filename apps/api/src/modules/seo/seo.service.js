@@ -4,6 +4,7 @@ import { env } from '../../config/env.js';
 import { sequelize } from '../../db/models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { publicPage } from '../backoffice/cms.service.js';
+import { getDistrict } from '../catalogue/districts.service.js';
 import * as pub from '../catalogue/public.service.js';
 import { searchProducts } from '../catalogue/search.service.js';
 
@@ -37,6 +38,7 @@ const STATIC_PAGES = {
   '/about': { title: 'About us', description: 'Why Sakhi Cart exists and how it works for women makers and their customers.' },
   '/our-mission': { title: 'Our mission', description: 'Fair access to markets for women entrepreneurs, Self Help Groups and artisans.' },
   '/journal': { title: 'Journal', description: 'Artisan stories, craft guides and care tips.' },
+  '/districts': { title: 'Shop by district', description: 'Browse handmade products by the district their women-led sellers come from, starting with Rajasthan.' },
   '/corporate-enquiry': { title: 'Corporate and bulk gifting', description: 'Handmade corporate gifts and bulk orders from women-led sellers.' },
   '/contact': { title: 'Contact us', description: 'Get in touch with the Sakhi Cart team.' },
   '/faq': { title: 'Frequently asked questions', description: 'Answers about orders, shipping, returns and selling on Sakhi Cart.' },
@@ -205,6 +207,16 @@ export async function describePage(path, site) {
       const items = await listed({ region: [r.slug] });
       return { status: 200, title: `Crafts of ${r.name}`, description: r.description || `Handmade products and makers from ${r.name}.`, path: clean, image: r.image?.url, jsonLd: [], summary: `<h1>Crafts of ${escapeHtml(r.name)}</h1>${productLinks(items)}` };
     }
+    if (kind === 'districts' && slug && sub && parts.length === 3) {
+      const d = await getDistrict(slug, sub);
+      const items = d.productCount ? await listed({ district: [d.id] }) : [];
+      const title = `Handmade products from ${d.name}, ${d.state.name}`;
+      return {
+        status: 200, title, description: `Shop handmade products from women-led sellers based in ${d.name} district, ${d.state.name}.`, path: clean,
+        jsonLd: [breadcrumbLd(site, [{ name: 'Home', path: '/' }, { name: 'Districts', path: '/districts' }, { name: d.name }])],
+        summary: `<h1>${escapeHtml(title)}</h1>${productLinks(items)}`,
+      };
+    }
     if (kind === 'journal' && slug && !sub) {
       const page = await publicPage(slug).catch((error) => { if (error.status === 404) return null; throw error; });
       // Built-in craft guides are not in the CMS; the app renders them. Without a CMS page the generic tags are used.
@@ -274,7 +286,7 @@ const PUBLIC = `FROM products p JOIN sellers s ON s.id = p.seller_id AND s.statu
 
 /** Every public storefront URL, with the last change where it is known. */
 export async function sitemapEntries() {
-  const [products, categories, sellers, collections, crafts, regions, pages] = await Promise.all([
+  const [products, categories, sellers, collections, crafts, regions, pages, districts] = await Promise.all([
     select(`SELECT p.slug, p.updated_at ${PUBLIC} ORDER BY p.slug`),
     select(`SELECT c.slug, pc.slug AS parent FROM categories c LEFT JOIN categories pc ON pc.id = c.parent_id
              WHERE c.is_active AND (pc.id IS NULL OR pc.is_active) ORDER BY coalesce(pc.sort_order, c.sort_order), c.sort_order, c.slug`),
@@ -286,6 +298,12 @@ export async function sitemapEntries() {
     select(`SELECT DISTINCT r.slug FROM regions r JOIN sellers s ON s.region_id = r.id AND s.status = 'ACTIVE'
              JOIN products p ON p.seller_id = s.id AND p.status IN ('ACTIVE','OUT_OF_STOCK') ORDER BY r.slug`),
     select("SELECT slug, published_at FROM cms_pages WHERE status = 'PUBLISHED' AND locale = 'en' AND page_type IN ('STORY','JOURNAL') ORDER BY slug"),
+    // Districts with products on sale only: an empty district page is not worth indexing.
+    select(`SELECT DISTINCT r.slug AS state, d.slug FROM districts d JOIN regions r ON r.id = d.region_id AND r.is_active
+             JOIN sellers s ON s.district_id = d.id AND s.status = 'ACTIVE'
+             JOIN products p ON p.seller_id = s.id AND p.status IN ('ACTIVE','OUT_OF_STOCK')
+             JOIN categories c ON c.id = p.category_id AND c.is_active LEFT JOIN categories pc ON pc.id = c.parent_id
+            WHERE d.is_active AND (pc.id IS NULL OR pc.is_active) ORDER BY 1, 2`),
   ]);
   return [
     ...Object.keys(STATIC_PAGES).map((path) => ({ path })),
@@ -295,6 +313,7 @@ export async function sitemapEntries() {
     ...sellers.map((s) => ({ path: `/sellers/${s.slug}` })),
     ...crafts.map((c) => ({ path: `/crafts/${c.slug}` })),
     ...regions.map((r) => ({ path: `/regions/${r.slug}` })),
+    ...districts.map((d) => ({ path: `/districts/${d.state}/${d.slug}` })),
     ...pages.map((p) => ({ path: `/journal/${p.slug}`, lastmod: p.published_at })),
   ];
 }

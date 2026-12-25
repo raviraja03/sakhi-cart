@@ -11,6 +11,7 @@ import Modal from '../ui/Modal.jsx';
 import QuantityStepper from '../ui/QuantityStepper.jsx';
 import { DemoRating } from './ProductCard.jsx';
 import PriceBlock from './PriceBlock.jsx';
+import { useSellerLocation } from '../../hooks/useSellerLocation.js';
 import ProvenanceBadges from './ProvenanceBadges.jsx';
 import VariantPicker from './VariantPicker.jsx';
 import { purchaseState, useVariantSelection } from './useVariantSelection.js';
@@ -21,6 +22,7 @@ import { useT } from '../../i18n/useT.js';
 
 function QuickViewBody({ product, onClose }) {
   const t = useT();
+  const location = useSellerLocation(product);
   const { addToCart, toggleWishlist } = useShopActions();
   const wishlisted = useWishlistStore((s) => s.items.some((i) => i.productId === product.id));
   const [qty, setQty] = useState(1);
@@ -48,7 +50,7 @@ function QuickViewBody({ product, onClose }) {
       <div className="flex flex-col gap-3">
         <p className="text-caption text-brown-muted">
           {t.rich('product.byLink', { link: (s) => <Link to={`/sellers/${product.sellerSlug}`} onClick={onClose} className="underline underline-offset-2 hover:text-pink">{s}</Link> }, { name: product.sellerName })}
-          {' · '}{product.sellerLocation ?? product.regionName}
+          {' · '}{location || product.regionName}
         </p>
         <DemoRating rating={product.rating} />
         <PriceBlock pricePaise={buy.pricePaise} comparePricePaise={buy.comparePricePaise} size="lg" />

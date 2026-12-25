@@ -2,6 +2,7 @@
 // UI code goes through the (mock) API so that Milestone 2 can swap in real endpoints.
 export { categories, crafts, regions } from './reference.js';
 export { sellers, groupTypeLabels } from './sellers.js';
+export { districts } from './districts.js';
 export { products, slugify } from './build.js';
 export { sampleReviews } from './reviews.js';
 export { allCredits } from './images.js';

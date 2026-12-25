@@ -14,8 +14,9 @@ import account from './account.js';
 import support from './support.js';
 import pages from './pages.js';
 import enquiry from './enquiry.js';
+import districts from './districts.js';
 
-const namespaces = { common, nav, shell, taxonomy, validation, home, product, catalog, cart, shop, account, support, pages, enquiry };
+const namespaces = { common, nav, shell, taxonomy, validation, home, product, catalog, cart, shop, account, support, pages, enquiry, districts };
 
 function build(lang) {
   return Object.fromEntries(Object.entries(namespaces).map(([name, ns]) => [name, ns[lang]]));

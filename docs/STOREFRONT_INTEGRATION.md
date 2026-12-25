@@ -34,6 +34,7 @@ What a live build still takes from `src/data`:
 | Best sellers, new arrivals, collections | `/collections`, `/catalogue/search?collection=…` | Rule or manual collections set up in the admin panel |
 | Product page | `/products/:slug`, `/products/:slug/related` | Real photos, variants with their own price and stock, seller, verified provenance |
 | Seller profiles, crafts, regions | `/sellers…`, `/crafts…`, `/regions…` | Only active, approved sellers |
+| Districts (homepage section, `/districts`, `/districts/:state/:district`) | `/districts`, `/districts/:state/:district`, `/catalogue/search?district=<id>` | District master from migration 0022; a product belongs to its seller's district. Counts use the storefront visibility rule. Unknown ids are 404. The homepage section reads its state from the section config and hides itself on a 404. Product rows carry `seller.districtRef` for the seller location |
 | Homepage banners, section order and visibility | `/cms/homepage` | Live `HOME_HERO` banners become the homepage carousel (`HeroCarousel`: Hindi or English text with fallback to the other language, separate phone image); with none, the standard hero shows. `ANNOUNCEMENT` banners fill the top strip |
 | Artisan stories and journal | `/cms/stories`, `/cms/journal`, `/cms/pages/:slug` | Shown first, then the built-in craft guides. A story about a seller links to that seller |
 | Impact figures | `/catalogue/stats` | Counted live. Nothing is estimated |

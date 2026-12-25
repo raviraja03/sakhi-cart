@@ -10,7 +10,7 @@ import { ok, okPaginated } from '../../utils/response.js';
 import * as applicant from './application.service.js';
 import { applicationOptions } from './application.view.js';
 import {
-  bankBody, decisionBody, documentParams, documentUploadBody, idParams, listApplicationsQuery, noteBody, reasonBody,
+  bankBody, decisionBody, districtLinkBody, documentParams, documentUploadBody, idParams, listApplicationsQuery, noteBody, reasonBody,
   reviewDocumentBody, updateApplicationBody, updateProfileBody,
 } from './onboarding.schemas.js';
 import * as review from './review.service.js';
@@ -100,6 +100,8 @@ adminOnboardingRouter.post('/admin/sellers/:id/request-info', requirePermission(
   ok(req, res, await review.requestInformation(req, req.valid.params.id, req.valid.body.note)));
 adminOnboardingRouter.post('/admin/sellers/:id/notes', requirePermission('sellers.review'), validate({ params: idParams, body: noteBody }), async (req, res) =>
   ok(req, res, await review.addInternalNote(req, req.valid.params.id, req.valid.body.note)));
+adminOnboardingRouter.put('/admin/sellers/:id/district', requirePermission('sellers.review'), validate({ params: idParams, body: districtLinkBody }), async (req, res) =>
+  ok(req, res, await review.setSellerDistrict(req, req.valid.params.id, req.valid.body.districtId)));
 adminOnboardingRouter.post('/admin/sellers/:id/documents/:documentId/review', requirePermission('sellers.review'), validate({ params: documentParams, body: reviewDocumentBody }), async (req, res) =>
   ok(req, res, await review.reviewDocument(req, req.valid.params.id, req.valid.params.documentId, req.valid.body)));
 adminOnboardingRouter.get('/admin/sellers/:id/documents/:documentId/file', requirePermission('sellers.review'), validate({ params: documentParams }), async (req, res) =>

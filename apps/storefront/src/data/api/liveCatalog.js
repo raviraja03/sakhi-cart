@@ -58,7 +58,12 @@ const claim = (verified, type) => ({ status: verified.includes(type) ? 'verified
 export function mapProduct(p) {
   const images = p.media?.length ? p.media.map((m) => mapImage(m, p.title)).filter(Boolean) : [mapImage(p.image, p.title)].filter(Boolean);
   const verified = p.verifiedClaims ?? [];
-  const location = [p.seller?.district ?? p.seller?.city, p.region?.name ?? p.seller?.state].filter(Boolean).join(', ');
+  // Seller location: the linked district from the district master when there is one, otherwise the seller's own text.
+  // The product's origin state stays separate (regionName / regionSlug).
+  const district = p.seller?.districtRef ?? null;
+  const location = district
+    ? [district.name, district.state?.name].filter(Boolean).join(', ')
+    : [p.seller?.district ?? p.seller?.city, p.seller?.state ?? p.region?.name].filter(Boolean).join(', ');
   return {
     id: p.id,
     slug: p.slug,
@@ -73,6 +78,7 @@ export function mapProduct(p) {
     sellerSlug: p.seller?.slug,
     sellerName: p.seller?.displayName,
     sellerLocation: location,
+    sellerDistrict: district,
     craftSlug: p.craft?.slug ?? null,
     craftName: p.craft?.name ?? null,
     craftDescription: p.craft?.description ?? null,
@@ -252,6 +258,11 @@ const mapRegion = (r) => ({
   art: artFor(r.crafts?.[0]?.slug),
   ...(r.sellers && { sellers: r.sellers.map(mapSeller) }),
 });
+// District master (Phase 4): names in English and Hindi, with counts that match the district listing.
+const mapDistrict = (d) => ({ id: d.id, slug: d.slug, name: d.name, nameHi: d.nameHi, state: d.state, productCount: d.productCount, sellerCount: d.sellerCount });
+export const listDistricts = async ({ state, q } = {}) => (await get('/districts', { state, q })).map(mapDistrict);
+export const getDistrict = async (state, slug) => mapDistrict(await get(`/districts/${encodeURIComponent(state)}/${encodeURIComponent(slug)}`));
+
 export const listRegions = async () => (await get('/regions')).map(mapRegion);
 export const getRegion = async (slug) => mapRegion(await get(`/regions/${encodeURIComponent(slug)}`));
 

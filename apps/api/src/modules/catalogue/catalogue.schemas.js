@@ -236,6 +236,7 @@ export const publicProductsQuery = z
     seller: many(slug).optional(),
     craft: many(slug).optional(),
     region: many(slug).optional(),
+    district: many(uuid).optional(), // district ids from GET /districts; validated against the master in the service
     material: many(z.string().trim().min(1).max(60)).optional(),
     identity: many(z.enum(['handmade', 'odop', 'gi', 'shg', 'gi-tag', 'shg-products'])).optional(),
     flags: many(z.enum(['new', 'bestSeller'])).optional(),
@@ -250,6 +251,11 @@ export const publicProductsQuery = z
   })
   .strict()
   .refine((q) => q.minPrice == null || q.maxPrice == null || q.minPrice <= q.maxPrice, { message: 'minPrice must not be greater than maxPrice.', path: ['minPrice'] });
+
+export const districtsQuery = z
+  .object({ state: slug.optional(), q: z.string().trim().min(1).max(60).optional() })
+  .strict();
+export const districtParams = { state: slug, district: slug };
 
 export const byIdsQuery = z
   .object({ ids: z.string().trim().max(50 * 37).transform((v) => v.split(',').map((s) => s.trim()).filter(Boolean)).pipe(z.array(uuid).max(50)) })

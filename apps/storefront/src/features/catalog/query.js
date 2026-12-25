@@ -25,6 +25,7 @@ export function filterProducts(products, f = {}) {
   const sellers = asArray(f.seller);
   const crafts = asArray(f.craft);
   const regions = asArray(f.region);
+  const districts = asArray(f.district);
   const identities = asArray(f.identity);
   const flags = asArray(f.flags);
   const materials = asArray(f.material).map((m) => m.toLowerCase());
@@ -36,6 +37,7 @@ export function filterProducts(products, f = {}) {
     if (sellers.length && !sellers.includes(p.sellerSlug)) return false;
     if (crafts.length && !crafts.includes(p.craftSlug)) return false;
     if (regions.length && !regions.includes(p.regionSlug)) return false;
+    if (districts.length && !districts.includes(p.districtId)) return false;
     if (identities.length && !identities.some((i) => matchesIdentity(p, i))) return false;
     if (flags.includes('new') && !p.isNew) return false;
     if (flags.includes('bestSeller') && !p.isBestSeller) return false;

@@ -1,11 +1,11 @@
 # Project progress
 
-Last updated: 25 December 2026 (client feedback, Phase 3: homepage banner carousel)
+Last updated: 25 December 2026 (client feedback, Phase 4: explore products by district)
 
 ## Client feedback implementation
 
 Six approved requirements, one phase at a time; each phase waits for approval before the next starts. Phase 1 is on
-branch `hindi-english-localization` (pushed), Phase 2 and Phase 3 are committed and pushed there. Nothing is committed,
+branch `hindi-english-localization` (pushed), Phase 2, Phase 3 and Phase 4 are committed and pushed there. Nothing is committed,
 migrated or deployed without approval.
 
 | Phase | Requirement | Status |
@@ -13,7 +13,7 @@ migrated or deployed without approval.
 | 1 | Hindi and English: Hindi by default, language menu at the top right, choice kept across pages and visits | Complete, pending review |
 | 2 | Mobile and tablet optimisation (app-like, bottom navigation) | Complete and verified on 20 emulated viewports, pending approval (real devices not yet tested) |
 | 3 | Homepage banner carousel from the existing CMS banners | Complete and approved; migration 0021 committed but not applied (needs separate approval) |
-| 4 | Explore products by district (Rajasthan first) | Not started |
+| 4 | Explore products by district (Rajasthan first) | Complete, review fixes applied; committed and pushed. Migration 0022 written and tested locally, not applied (needs separate approval). The homepage section ships hidden; open client decisions are listed in IMPLEMENTATION_NOTES.md |
 | 5 | GI tag authenticity: indicators, certificates, admin approval | Not started |
 | 6 | Seller registration: only name, mobile, district and state required | Not started |
 
@@ -33,6 +33,8 @@ unchanged. Details, files, test method and results: IMPLEMENTATION_NOTES.md ("Cl
 The final Phase 2 verification covered 20 viewports in Hindi and English (1,000 page renders, browser emulation). It found no overflow, layout shift, console error, real control overlap or bottom-bar problem. All 481 genuinely undersized touch controls were fixed; the remaining small items are decorative badges, links inside sentences, or WCAG exceptions. The phone and desktop functional regression and the 513 unit tests pass. The end-to-end suite and API-backed pages were not run, because the local API configuration points to the VPS database.
 
 Phase 3 turns the live homepage hero banners into a carousel. It supports swipe, buttons, dots and arrow keys, has no autoplay, respects reduced motion, and loads the first image with high priority and the rest lazily. Each banner has text in Hindi and English, with fallback to the other language, and an optional phone image. With no live banner, the standard hero stays. It needs migration 0021, which adds five nullable banner columns; it is written and tested but not applied, and waits for separate approval. The API changes are additive. Admins manage both languages and both images in Content > Homepage banners. Details, migration commands and test results: IMPLEMENTATION_NOTES.md ("Client feedback Phase 3").
+
+Phase 4 adds a district master: migration 0022 creates a `districts` table under the existing state records in `regions`, with the 41 current districts of Rajasthan in English and Hindi. It also links each seller to a district through `sellers.district_id`, filled from the district and state the seller typed (the text is kept as typed). A product belongs to its seller's district. The homepage gets an "Explore products by district" section (search, Hindi and English names, real product counts), plus `/districts` and `/districts/:state/:district` pages, which reuse the catalogue grid, filters, sorting and pagination. The API adds `GET /districts`, `GET /districts/:state/:district` and a validated `district=<id>` filter on catalogue search. Admins can link a seller whose spelling did not match (Sellers > seller > Storefront district); an admin link is never overwritten by automatic matching. The homepage section is added hidden, and an admin turns it on in Content > Homepage sections. Product pages show the linked district as the seller location. Details: IMPLEMENTATION_NOTES.md ("Client feedback Phase 4").
 
 ## Milestone 1: Premium client-demo customer website
 

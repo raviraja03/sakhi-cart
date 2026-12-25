@@ -28,7 +28,7 @@ const op = (tag, summary, path, { body = false, multipart = false, created = fal
   },
 });
 
-const filters = ['q', 'sort', 'page', 'pageSize', 'category', 'subcategory', 'seller', 'craft', 'region', 'material', 'identity', 'flags', 'tag', 'collection', 'inStock', 'featured', 'minPrice', 'maxPrice'];
+const filters = ['q', 'sort', 'page', 'pageSize', 'category', 'subcategory', 'seller', 'craft', 'region', 'district', 'material', 'identity', 'flags', 'tag', 'collection', 'inStock', 'featured', 'minPrice', 'maxPrice'];
 
 export const catalogueTags = [
   { name: 'Seller catalogue', description: 'A seller\'s own products, variants, photographs, provenance claims and stock. Everything is scoped to the seller in the token.' },
@@ -53,6 +53,11 @@ export const cataloguePaths = {
   '/crafts/{slug}': pub('One craft with its sellers', '/crafts/{slug}'),
   '/regions': pub('Regions that have products', '/regions'),
   '/regions/{slug}': pub('One region with its crafts and sellers', '/regions/{slug}'),
+  '/districts': pub('Active districts with product and seller counts (state=slug, q=text in English or Hindi)', '/districts', {
+    query: ['state', 'q'],
+    description: 'From the district master (migration 0022). Counts use the storefront visibility rule, so they match the district listing. An unknown state is a 404. Filter products with `district=<id>` on /catalogue/search or /products; an unknown district id is a 404.',
+  }),
+  '/districts/{state}/{district}': pub('One district by state and district slug, with counts', '/districts/{state}/{district}'),
   '/sellers': pub('Public seller profiles', '/sellers', { query: ['region', 'craft', 'groupType', 'limit'] }),
   '/sellers/{slug}': pub('One public seller profile', '/sellers/{slug}'),
 

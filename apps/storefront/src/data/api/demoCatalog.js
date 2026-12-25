@@ -5,7 +5,7 @@
  * product data.
  */
 import {
-  categories, collections, crafts, groupTypeLabels, products, regions, sellers, announcements,
+  categories, collections, crafts, districts, groupTypeLabels, products, regions, sellers, announcements,
   missionPillars, howItWorks, testimonials, journal, impactCopy, sampleReviews, allCredits,
 } from '../demo/index.js';
 import { DEFAULT_PAGE_SIZE, buildFacets, filterProducts, paginate, sortProducts } from '../../features/catalog/query.js';
@@ -46,6 +46,10 @@ function keepSelectedOptions(facets, filters) {
  */
 function runQuery(params = {}) {
   const { q, sort, page, pageSize, collection: collectionSlug, scope = {}, ...filters } = params;
+  // Same contract as the API: a district filter must name real districts.
+  for (const id of [...[].concat(scope.district ?? []), ...[].concat(filters.district ?? [])]) {
+    if (!districts.some((d) => d.id === id)) throw notFound('District');
+  }
   let scopeFilters = { ...scope };
   let collectionSort;
   if (collectionSlug) {
@@ -192,6 +196,37 @@ export const listRegions = () =>
       .filter((r) => r.productCount > 0)
       .sort((a, b) => b.productCount - a.productCount),
   );
+
+// ---- Districts (Phase 4) ---------------------------------------------------------------------------
+
+/** A district with the counts the API gives: demo products and sellers located there. */
+function withDistrictStats(d) {
+  const here = products.filter((p) => p.districtId === d.id);
+  const region = regions.find((r) => r.slug === d.regionSlug);
+  return {
+    id: d.id, slug: d.slug, name: d.name, nameHi: d.nameHi,
+    state: { slug: d.regionSlug, name: region?.name ?? d.regionSlug },
+    productCount: here.length,
+    sellerCount: new Set(here.map((p) => p.sellerId)).size,
+  };
+}
+
+export const listDistricts = ({ state, q } = {}) =>
+  respond(() => {
+    if (state && !regions.some((r) => r.slug === state)) throw notFound('State');
+    const term = q?.trim().toLowerCase();
+    return districts
+      .filter((d) => !state || d.regionSlug === state)
+      .filter((d) => !term || d.name.toLowerCase().includes(term) || d.nameHi.includes(term))
+      .map(withDistrictStats);
+  });
+
+export const getDistrict = (state, slug) =>
+  respond(() => {
+    const d = districts.find((x) => x.regionSlug === state && x.slug === slug);
+    if (!d) throw notFound('District');
+    return withDistrictStats(d);
+  });
 
 export const searchSuggestions = (query) =>
   respond(() => buildSuggestions({ query, products, categories, crafts, sellers }), { delay: 80 });

@@ -1,4 +1,4 @@
-import { Op } from 'sequelize';
+import { Op, QueryTypes } from 'sequelize';
 import { models, sequelize } from '../../db/models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { toLimitOffset } from '../../utils/pagination.js';
@@ -35,14 +35,39 @@ export async function listApplications(query) {
   return { items: rows.map(toListItem), total: count };
 }
 
+/**
+ * The storefront district of a seller (Phase 4): the linked district, the free text the seller typed, and the districts
+ * of the seller's state an administrator may choose from. The state is the seller's region when set, otherwise the
+ * state name they chose.
+ */
+async function districtLink(id) {
+  const [seller] = await sequelize.query(
+    `SELECT s.district_id, s.district_source, d.slug, d.name, d.name_hi, dr.slug AS state_slug, dr.name AS state_name,
+            coalesce(s.region_id, (SELECT r.id FROM regions r WHERE lower(r.name) = lower(btrim(s.state)) LIMIT 1)) AS state_region_id
+       FROM sellers s LEFT JOIN districts d ON d.id = s.district_id LEFT JOIN regions dr ON dr.id = d.region_id
+      WHERE s.id = :id`,
+    { replacements: { id }, type: QueryTypes.SELECT },
+  );
+  const options = seller?.state_region_id
+    ? await sequelize.query('SELECT id, name, name_hi FROM districts WHERE region_id = :region AND is_active ORDER BY sort_order, name', { replacements: { region: seller.state_region_id }, type: QueryTypes.SELECT })
+    : [];
+  return {
+    source: seller?.district_source ?? null, // 'AUTO' (matched from the seller's text), 'ADMIN' (set here) or null
+    linked: seller?.district_id ? { id: seller.district_id, slug: seller.slug, name: seller.name, nameHi: seller.name_hi, state: { slug: seller.state_slug, name: seller.state_name } } : null,
+    options: options.map((d) => ({ id: d.id, name: d.name, nameHi: d.name_hi })),
+  };
+}
+
 export async function getApplicationForAdmin(id) {
   const view = await buildApplicationView(id, { admin: true });
+  const district = await districtLink(id);
   const members = await models.SellerUser.findAll({
     where: { sellerId: id },
     include: [{ model: models.User, as: 'user', attributes: ['id', 'fullName', 'email', 'phone', 'status'] }],
   });
   return {
     ...view,
+    district,
     members: members.map((m) => ({ userId: m.userId, role: m.role, isActive: m.isActive, fullName: m.user.fullName, email: m.user.email, phone: m.user.phone, userStatus: m.user.status })),
   };
 }
@@ -189,6 +214,32 @@ export async function addInternalNote(req, id, note) {
     await locked(id, transaction);
     await models.SellerVerificationEvent.create({ sellerId: id, kind: 'NOTE', note, visibleToSeller: false, actorUserId: req.auth.userId }, { transaction });
     await recordAudit(req, { action: 'seller_application.note', entityType: 'seller', entityId: id, after: { length: note.length } }, { transaction });
+  });
+  return getApplicationForAdmin(id);
+}
+
+/**
+ * An administrator links a seller to a district (or removes the link) when the seller's free-text district did not
+ * match automatically. The district must belong to the seller's state, so location fields never disagree. The seller's
+ * own text is kept as typed. Audited.
+ */
+export async function setSellerDistrict(req, id, districtId) {
+  await sequelize.transaction(async (transaction) => {
+    const seller = await locked(id, transaction);
+    if (districtId) {
+      const [match] = await sequelize.query(
+        `SELECT d.id FROM districts d JOIN regions r ON r.id = d.region_id
+          WHERE d.id = :districtId AND d.is_active AND r.is_active
+            AND (r.id = :regionId OR (CAST(:regionId AS uuid) IS NULL AND lower(r.name) = lower(btrim(CAST(:state AS text)))))`,
+        { replacements: { districtId, regionId: seller.regionId ?? null, state: seller.state ?? null }, type: QueryTypes.SELECT, transaction },
+      );
+      if (!match) throw ApiError.validation({ districtId: "Choose a district of the seller's state." });
+    }
+    const before = { districtId: seller.districtId ?? null, source: seller.districtSource ?? null };
+    if (before.districtId === districtId && before.source === 'ADMIN') return;
+    // ADMIN also when unlinking: an explicit "no district" that automatic matching must not undo.
+    await seller.update({ districtId, districtSource: 'ADMIN' }, { transaction });
+    await recordAudit(req, { action: 'seller.district_link', entityType: 'seller', entityId: id, before, after: { districtId, source: 'ADMIN' } }, { transaction });
   });
   return getApplicationForAdmin(id);
 }

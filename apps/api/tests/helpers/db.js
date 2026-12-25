@@ -4,7 +4,7 @@ import { createMigrator, createSeeder, withMigrationLock } from '../../database/
 import { env } from '../../src/config/env.js';
 import { seedNotificationCatalog } from '../../database/seeders/010_communication.js';
 
-const REFERENCE_TABLES = ['roles', 'permissions', 'role_permissions', 'categories', 'regions', 'crafts', 'system_settings'];
+const REFERENCE_TABLES = ['roles', 'permissions', 'role_permissions', 'categories', 'regions', 'districts', 'crafts', 'system_settings'];
 
 export function assertTestDatabase() {
   const name = new URL(buildConnectionUrl()).pathname.slice(1);

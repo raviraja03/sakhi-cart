@@ -7,7 +7,8 @@ import { rows } from './shared.js';
  * Public catalogue search and listing, done in PostgreSQL:
  *  - Text: weighted full-text search (`search_vector`, GIN index) with prefix matching, ranked by ts_rank_cd. When nothing
  *    matches, a trigram fallback (`search_text`, GIN gin_trgm_ops index) finds misspellings ("madhubni", "bandhni").
- *  - Filters: category / subcategory / seller / craft / region / material / identity (VERIFIED claims only) / stock / price.
+ *  - Filters: category / subcategory / seller / craft / region / district (seller location; ids validated against the
+ *    district master) / material / identity (VERIFIED claims only) / stock / price.
  *    Values within a group are OR-ed, groups are AND-ed.
  *  - Facets are DISJUNCTIVE: each group is counted with every filter except its own, so the numbers say what selecting an
  *    option would give and a group's other options stay visible.
@@ -27,6 +28,17 @@ const IDENTITY_TYPES = { handmade: 'HANDMADE', odop: 'ODOP', gi: 'GI', 'gi-tag':
 const verifiedClaim = (typeParam) =>
   `EXISTS (SELECT 1 FROM product_provenance pv WHERE pv.product_id = p.id AND pv.verification_status = 'VERIFIED' AND pv.provenance_type = ${typeParam})`;
 
+/** Throws 404 unless every id names an active district of an active state. Ids come from the client: never trusted. */
+export async function assertDistricts(ids) {
+  const unique = [...new Set(ids)];
+  if (!unique.length) return;
+  const [{ count }] = await rows(
+    'SELECT count(*)::int AS count FROM districts d JOIN regions r ON r.id = d.region_id AND r.is_active WHERE d.is_active AND d.id IN (:ids)',
+    { ids: unique },
+  );
+  if (count !== unique.length) throw ApiError.notFound('District not found.');
+}
+
 const asList = (v) => (v === undefined || v === null || v === '' ? [] : [].concat(v));
 
 /** Text search terms: letters and digits only (so tsquery syntax cannot be injected), at most 8 words. */
@@ -44,6 +56,7 @@ function groupCondition(group, filters, bind) {
     case 'seller': return values.length ? `s.slug IN (${bind(values)})` : null;
     case 'craft': return values.length ? `cr.slug IN (${bind(values)})` : null;
     case 'region': return values.length ? `r.slug IN (${bind(values)})` : null;
+    case 'district': return values.length ? `s.district_id IN (${bind(values)})` : null;
     case 'material': return values.length ? `p.materials && ARRAY[${bind(values.map((m) => m.toLowerCase()))}]::text[]` : null;
     case 'identity': {
       const types = [...new Set(values.map((v) => IDENTITY_TYPES[v]).filter(Boolean))];
@@ -68,7 +81,7 @@ function groupCondition(group, filters, bind) {
   }
 }
 
-const FILTER_GROUPS = ['category', 'subcategory', 'seller', 'craft', 'region', 'material', 'identity', 'inStock', 'price', 'flags', 'tag'];
+const FILTER_GROUPS = ['category', 'subcategory', 'seller', 'craft', 'region', 'district', 'material', 'identity', 'inStock', 'price', 'flags', 'tag'];
 
 /** Collects bind values; an array placeholder expands to a list ('a', 'b'), usable in IN (...) and ARRAY[...]. */
 class Binder {
@@ -107,6 +120,8 @@ export const LIST_COLUMNS = `
   c.slug AS category_slug, c.name AS category_name, pc.slug AS parent_slug, pc.name AS parent_name,
   s.id AS seller_id, s.slug AS seller_slug, s.display_name AS seller_name, s.city AS seller_city, s.district AS seller_district, s.state AS seller_state, s.seller_type,
   cr.slug AS craft_slug, cr.name AS craft_name, r.slug AS region_slug, r.name AS region_name,
+  (SELECT json_build_object('slug', sd.slug, 'name', sd.name, 'nameHi', sd.name_hi, 'state', json_build_object('slug', sdr.slug, 'name', sdr.name))
+     FROM districts sd JOIN regions sdr ON sdr.id = sd.region_id AND sdr.is_active WHERE sd.id = s.district_id AND sd.is_active) AS seller_district_ref,
   (SELECT json_build_object('key', m.object_key, 'small', m.small_key, 'width', m.width, 'height', m.height, 'alt', m.alt_text, 'credit', m.credit, 'licence', m.licence)
      FROM product_media m WHERE m.product_id = p.id ORDER BY m.is_primary DESC, m.sort_order, m.created_at LIMIT 1) AS image,
   (SELECT coalesce(array_agg(pv.provenance_type ORDER BY pv.provenance_type), '{}') FROM product_provenance pv
@@ -145,7 +160,8 @@ export function toListItem(row) {
     leadTimeDays: row.lead_time_days,
     category: top,
     subcategory: row.parent_slug ? { slug: row.category_slug, name: row.category_name } : null,
-    seller: { id: row.seller_id, slug: row.seller_slug, displayName: row.seller_name, city: row.seller_city, district: row.seller_district, state: row.seller_state, sellerType: row.seller_type },
+    // districtRef: the seller's linked district from the master (null when not linked); district stays the seller's text.
+    seller: { id: row.seller_id, slug: row.seller_slug, displayName: row.seller_name, city: row.seller_city, district: row.seller_district, state: row.seller_state, sellerType: row.seller_type, districtRef: row.seller_district_ref ?? null },
     craft: row.craft_slug ? { slug: row.craft_slug, name: row.craft_name } : null,
     region: row.region_slug ? { slug: row.region_slug, name: row.region_name } : null,
     materials: row.materials,
@@ -198,7 +214,7 @@ function correctedQuery(terms, texts) {
 
 /**
  * params: q, sort, page, pageSize, collection (slug), scope (fixed filters of the page, e.g. { category } or { seller }),
- * ids, featured, facets (default true), and the user filters (category, subcategory, seller, craft, region, material,
+ * ids, featured, facets (default true), and the user filters (category, subcategory, seller, craft, region, district, material,
  * identity, inStock, minPrice, maxPrice, flags, tag).
  */
 export async function searchProducts(params) {
@@ -214,6 +230,9 @@ export async function searchProducts(params) {
     collectionSort = found.sort;
     manualId = found.manualId ?? null;
   }
+  // A district filter must name real districts: an unknown or inactive id is a 404, never an empty list.
+  const districtIds = [...asList(scopeFilters.district), ...asList(userFilters.district)];
+  if (districtIds.length) await assertDistricts(districtIds);
   const terms = searchTerms(q);
   if (q && !terms.length) return emptyResult({ page, pageSize, q, sort: 'relevance' });
 

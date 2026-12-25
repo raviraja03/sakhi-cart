@@ -59,6 +59,8 @@ export function applyGeneratedRelations(m) {
   m.Craft.belongsTo(m.Region, { foreignKey: { name: 'primaryRegionId', field: 'primary_region_id' }, as: 'primaryRegion' });
   m.CustomerProfile.belongsTo(m.User, { foreignKey: { name: 'userId', field: 'user_id' }, as: 'user' });
   m.User.hasOne(m.CustomerProfile, { foreignKey: { name: 'userId', field: 'user_id' }, as: 'customerProfile' });
+  m.District.belongsTo(m.Region, { foreignKey: { name: 'regionId', field: 'region_id' }, as: 'region' });
+  m.Region.hasMany(m.District, { foreignKey: { name: 'regionId', field: 'region_id' }, as: 'districts' });
   m.Enquiry.belongsTo(m.User, { foreignKey: { name: 'assignedTo', field: 'assigned_to' }, as: 'assignedToUser' });
   m.EnquiryNote.belongsTo(m.User, { foreignKey: { name: 'authorUserId', field: 'author_user_id' }, as: 'authorUser' });
   m.EnquiryNote.belongsTo(m.Enquiry, { foreignKey: { name: 'enquiryId', field: 'enquiry_id' }, as: 'enquiry' });
@@ -207,6 +209,8 @@ export function applyGeneratedRelations(m) {
   m.SellerVerificationEvent.belongsTo(m.Seller, { foreignKey: { name: 'sellerId', field: 'seller_id' }, as: 'seller' });
   m.Seller.hasMany(m.SellerVerificationEvent, { foreignKey: { name: 'sellerId', field: 'seller_id' }, as: 'sellerVerificationEvents' });
   m.Seller.belongsTo(m.User, { foreignKey: { name: 'approvedBy', field: 'approved_by' }, as: 'approvedByUser' });
+  m.Seller.belongsTo(m.District, { foreignKey: { name: 'districtId', field: 'district_id' }, as: 'districtRecord' });
+  m.District.hasMany(m.Seller, { foreignKey: { name: 'districtId', field: 'district_id' }, as: 'sellers' });
   m.Seller.belongsTo(m.Region, { foreignKey: { name: 'regionId', field: 'region_id' }, as: 'region' });
   m.Region.hasMany(m.Seller, { foreignKey: { name: 'regionId', field: 'region_id' }, as: 'sellers' });
   m.Seller.belongsTo(m.User, { foreignKey: { name: 'reviewedBy', field: 'reviewed_by' }, as: 'reviewedByUser' });

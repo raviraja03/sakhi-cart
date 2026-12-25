@@ -557,6 +557,149 @@ use 34-39% of the screen and desktops 47-63%.
    reverts just this migration. Production refuses it without `--confirm-production`, and the deployment guide prefers
    a code rollback, because the schema change is additive.
 
+### Client feedback Phase 4: explore products by district
+
+Status: implemented on branch `hindi-english-localization`, with the review fixes; committed and pushed. Migration 0022 is written and was
+applied only to the throwaway local databases (`sakhi_cart_test`, `sakhi_cart_e2e` on 127.0.0.1:55432). It is not
+applied to any real database.
+
+**Audit (before any change).**
+- States: `regions` (0002, `region_type` and `sort_order` from 0011). This is the state master; nothing duplicates it.
+- Districts: there was no master. `sellers.district` is free text from onboarding (length check only), next to
+  `sellers.state` (an enum of names from `utils/india.js`) and `sellers.region_id`.
+- Products link to sellers (`products.seller_id`). `products.region_id` is the origin state; products have no district.
+- What the storefront shows: `PUBLIC_FROM` / `PUBLIC_WHERE` in `search.service.js` (product ACTIVE or OUT_OF_STOCK,
+  seller ACTIVE, category and parent category active).
+- Reusable: `searchProducts` (parameterized filters, facets, pagination, no N+1), `CatalogListing` on the
+  storefront, the `homepage_sections` table for section order, and the admin seller detail page.
+- A migration was necessary: listing districts or filtering by one is impossible without a master, short of
+  inventing data.
+
+**Decision: a product's district is its seller's location.** Products have no district of their own, and the
+seller's location is the existing relationship. If the client later wants a per-product origin district, that is a
+separate change.
+
+**Migration 0022_districts.sql**
+- `districts` (id, region_id → regions, slug unique within its state, name, name_hi, aliases, sort_order,
+  is_active). It holds the 41 current districts of Rajasthan, following the December 2024 reorganisation; **the client
+  should confirm the list and the Hindi spellings**. The Rajasthan region row is inserted only if missing
+  (`ON CONFLICT DO NOTHING`), because migrations run before the reference seeder.
+- `sellers.district_id` (nullable, `ON DELETE SET NULL`), with the partial index `sellers_district_idx`.
+- `sellers.district_source` (`AUTO` or `ADMIN`, null when unlinked): who set `district_id`.
+- `sakhi_district_key()` and `sakhi_match_district()`: they match text against the district name, its Hindi name
+  and listed spellings within the seller's state. The text is NFC-normalised; case, spaces, punctuation, the nukta,
+  chandrabindu (read as anusvara) and the words district, dist., distt., zila, zilla, jila and ज़िला/जिला are
+  ignored. An ambiguous match links nothing. The seller's own text is never changed.
+- Trigger `sellers_district_link`: fills `district_id` (source `AUTO`) when a seller is created or their district,
+  state or region changes. It never touches a link an admin set (source `ADMIN`), including an explicit "not
+  linked", and a write that sets `district_id` itself is taken as an admin link.
+- Existing rows: the only write fills the new column for sellers whose text matches. The `updated_at` trigger is
+  paused for that statement, and no existing value changes.
+- Adds the `districts` homepage section row after `regional`, **hidden** (`is_visible = false`), with config
+  `{"state": "rajasthan"}`. Existing sections and their order are untouched. An admin turns it on in Content >
+  Homepage sections; nothing turns it on automatically.
+- Down: removes all of the above (it keeps the Rajasthan region row). The migrations test reverts every migration and
+  re-applies it.
+- Models were regenerated from the migrated local database: `District` and `Seller.districtId`. The generator now
+  names the association `districtRecord`, because `district` is already an attribute of Seller.
+
+**API**
+- `GET /districts?state=&q=`: active districts with `productCount` and `sellerCount`, computed with the
+  storefront visibility rule, so they match the listing. Counts are computed per listed district (a lateral
+  subquery on `s.district_id`), so one district never costs a count of all of them. `q` searches English, Hindi and
+  the listed spellings. An unknown state returns 404. Cached for 60 s, and rate-limited like search.
+- `GET /districts/:state/:district`: one district. An unknown district, or a district under the wrong state,
+  returns 404.
+- `district=<uuid>` (repeatable) on `/catalogue/search` and `/products`: filters on `s.district_id`. Ids are
+  checked against the master first: an unknown or inactive id returns 404, and a name instead of an id returns 400.
+  The filter combines with every other filter and with text search.
+- `PUT /admin/sellers/:id/district` (`sellers.review`, audited as `seller.district_link`): links a seller to a
+  district of their own state, or unlinks with `null`; either way the source becomes `ADMIN`.
+  `GET /admin/sellers/:id` now includes `district: { source, linked, options }`.
+- Product rows (`/catalogue/search`, `/products`, `/products/by-ids`, product detail) carry
+  `seller.districtRef` (slug, name, nameHi, state) when the seller has an active linked district, else null.
+- Deleting a region that has districts returns the existing 409 `IN_USE` with `details.districts`; nothing cascades.
+- SEO: `/districts` and district pages get server-rendered metadata. The sitemap lists districts that have products.
+
+**Storefront**
+- `DistrictSection` (homepage key `districts`): a block-print panel and a searchable grid of Rajasthan districts.
+  Districts with products come first; the grid shows 8 tiles below lg and 12 from lg (done in CSS), with "Show all
+  41". A tile shows the name in the visitor's language, the other language under it (each with its `lang`
+  attribute), and the product count or "No products yet". The state comes from the section config (Rajasthan only as
+  a fallback). The section hides itself if the state has no districts or is not in the catalogue (404); other
+  failures show the usual error with a retry.
+- The search box's `aria-controls` always points at an element: the list, or the "no match" message (`role=status`)
+  that takes its id.
+- `/districts` lists every district, grouped by state.
+- `/districts/:state/:district` has breadcrumbs, the district name in both languages, an intro, product and seller
+  counts, and a "Change district" select. It reuses `CatalogListing` (grid, filters with the bottom-sheet drawer on
+  mobile, sorting, pagination) scoped to the district id from the API. A district with no products shows an empty
+  state with links onward. An unknown district shows the not-found page.
+- Seller location (PDP seller card and "by" line, the ODOP note, quick view): the linked district and its state in
+  the visitor's language when the seller is linked, otherwise the seller's own text. The PDP "Origin" row now shows
+  the product's origin state, which can differ from where the seller lives. No product schema change.
+- Product card, cart, wishlist and checkout are unchanged.
+- Demo build: `data/demo/districts.js` mirrors the master's Rajasthan rows, for the offline demo only. The API build
+  never includes it.
+- i18n: the new `districts` namespace (Hindi and English, same keys); `common.notFound.*.district`.
+
+**Admin.** Sellers > seller > "Storefront district" shows the linked district, what the seller typed and whether the
+link was matched automatically or set by an admin. With `sellers.review`, it offers the districts of the seller's
+state.
+
+**Testing.** All tests ran on the local embedded PostgreSQL only; `apps/api/.env` was never used.
+- API: 371/371 after the review fixes, including 27 district tests (`tests/districts.test.js`): master data, linking, list and detail,
+  counts against the visibility rule, search, invalid and unknown ids, pagination, the admin link and its permissions.
+- Storefront: 544/544, including 12 tests in `pages/catalog/Districts.test.jsx`, 6 in
+  `components/home/DistrictSection.test.jsx` (config state, 404 hides, real errors, aria-controls, seller location)
+  and 2 new smoke routes.
+- Admin: 52/52, including 2 district tests (also checking the AUTO/ADMIN source line).
+- E2E: 14/14, including `05-districts.spec.mjs` (the section ships hidden and an admin turns it on, homepage to district flow, counts checked against the
+  database, empty and unknown districts, API validation, axe on the district pages).
+- Responsive checks in Edge emulation (not real devices) at 320, 375, 390, 430, 640, 768, 1024, 1280 and 1440 px, in
+  Hindi and English, on the homepage section, `/districts`, a district with products and an empty district:
+  - no horizontal overflow and no console errors;
+  - every tile and control at least 44 px tall on touch screens, and no truncated names;
+  - the section does not overlap the hero or sit under the header, and the footer stays clear of the bottom
+    navigation;
+  - the filter drawer opens and closes on mobile;
+  - Hindi names render in Noto Sans Devanagari.
+
+  A first run found names cut short at 320–375 px and a clipped search hint. Both were fixed: the icon is hidden
+  below 480 px, names wrap to two lines, and the hint is shorter.
+
+**Review fixes (after the Phase 4 review).** Section hidden on migrate; 404 for the highlighted state
+hides the section; NFC and suffix normalisation with `district_source` so admin links are never overwritten; per-
+district counts and the search rate limiter on `GET /districts`; districts count as region usage; linked district
+for the seller location; valid `aria-controls` with an announced empty state. New non-controversial spelling aliases:
+चितौड़गढ़, चित्तोड़गढ़ (Chittorgarh), चुरू (Churu), धोलपुर (Dholpur), झुंझुनू (Jhunjhunu), करोली (Karauli),
+कोटपुतली-बहरोड़ (Kotputli-Behror), गंगानगर (Sri Ganganagar). The district list itself is unchanged.
+
+**Open for the client (not decided in code):**
+- The district list: 41 districts after the December 2024 reorganisation. Confirm it.
+- The nine abolished districts (Anupgarh, Dudu, Gangapur City, Jaipur Rural, Jodhpur Rural, Kekri, Neem Ka Thana,
+  Sanchore, Shahpura) are not mapped to their new districts. Sellers who write them stay unlinked until an admin
+  links them, or the client says how they map.
+- Jalore or Jalor as the English name (both spellings already match).
+- The Hindi spelling of Salumbar (currently सलूंबर; the English "Salumber" already matches).
+
+**Applying migration 0022 (only after approval, never from a workstation with `apps/api/.env`):**
+1. Take a backup. `node database/cli.js migrate:status` should show `0022_districts` pending, after `0021` if that
+   is not applied yet.
+2. `node database/cli.js migrate`. Then list the sellers left unlinked
+   (`SELECT id, display_name, district, state FROM sellers WHERE district_id IS NULL AND district IS NOT NULL`) and
+   link them in the admin panel, or add their spelling to `districts.aliases` in a follow-up migration.
+   When the client is ready, turn on "Explore products by district" in Content > Homepage sections.
+3. Deploy the API before the storefront and the admin panel. Older frontends work with the new API.
+4. Rollback: `node database/cli.js migrate:down` reverts 0022 alone; the change is additive.
+
+**Known limitations**
+- Only Rajasthan has districts. Other states need a migration (and the same backfill `UPDATE`) to add theirs.
+- There is no admin screen to edit the district master itself; changes go through migrations.
+- Sellers whose spelling does not match stay unlinked until an admin links them. Seller onboarding still asks for
+  district as free text; a district dropdown belongs to Phase 6 (simplified registration).
+- The Hindi wording and the district list need review by the client.
+
 ## Hindi and English (client feedback, Phase 1)
 
 Goal: the storefront opens in Hindi, a language menu at the top right switches to English, and the choice is kept
@@ -650,9 +793,7 @@ when moving between pages and on the next visit.
 - Phase 3 (banner carousel): the `banners` table (migration 0008) already has placements; the storefront reads
   `HOME_HERO` and `ANNOUNCEMENT`. A carousel can use several `HOME_HERO` rows ordered by their sort field, with the
   current static hero as the fallback. Banner text is CMS content (limitation 1 above).
-- Phase 4 (districts): `sellers.district` is free text; `regions` holds states and union territories
-  (`region_type` STATE / UT / ZONE). District browsing needs a districts table or a controlled list, and a
-  backfill of existing free-text values; this is a database change that needs approval.
+- Phase 4 (districts): done; see "Client feedback Phase 4" (migration 0022, not applied).
 - Phase 5 (GI verification): GI claims with evidence and an independent verification guard already exist
   (migration 0011, catalogue module). The phase should build on them rather than add a parallel flow.
 - Phase 6 (seller registration): the onboarding schema currently requires more than name, mobile, district and

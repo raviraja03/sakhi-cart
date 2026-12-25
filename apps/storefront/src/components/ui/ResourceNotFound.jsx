@@ -9,7 +9,7 @@ import { useT } from '../../i18n/useT.js';
 /** Shown when a slug in the URL does not match anything (e.g. /category/nonsense). */
 export default function ResourceNotFound({ what = 'page', backTo = '/shop', backLabel }) {
   const t = useT();
-  const kind = ['page', 'product', 'category', 'subcategory', 'collection', 'seller', 'region', 'craft', 'order', 'article', 'story', 'policy'].includes(what) ? what : 'page';
+  const kind = ['page', 'product', 'category', 'subcategory', 'collection', 'seller', 'region', 'district', 'craft', 'order', 'article', 'story', 'policy'].includes(what) ? what : 'page';
   return (
     <section className="container-page py-section-sm">
       <PageMeta title={t(`common.notFound.metaTitle.${kind}`)} noindex />

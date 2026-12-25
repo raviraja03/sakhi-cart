@@ -45,4 +45,35 @@ describe('sellers module', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Reject application' }));
     await waitFor(() => expect(calls.find((c) => c.key === 'POST /admin/sellers/s1/reject')?.body).toEqual({ note: 'Documents are for a different group.' }));
   });
+
+  it('links an unmatched seller to a district of their state for the storefront (Phase 4)', async () => {
+    const options = [{ id: 'dj', name: 'Jaipur', nameHi: 'जयपुर' }, { id: 'du', name: 'Udaipur', nameHi: 'उदयपुर' }];
+    let linked = null;
+    const calls = mockApi({
+      'GET /admin/sellers/s1': () => ({ data: seller({ profile: { ...seller().profile, district: 'Jaipur Outskirts' }, district: { source: linked ? 'ADMIN' : null, linked, options } }) }),
+      'PUT /admin/sellers/s1/district': (_u, init) => {
+        const body = JSON.parse(init.body);
+        linked = body.districtId ? { id: 'dj', slug: 'jaipur', name: 'Jaipur', nameHi: 'जयपुर', state: { slug: 'rajasthan', name: 'Rajasthan' } } : null;
+        return { data: seller({ district: { source: 'ADMIN', linked, options } }) };
+      },
+    });
+    detail(['sellers.view', 'sellers.review']);
+    expect(await screen.findByText(/Not linked: this seller's products do not appear on any district page/)).toBeInTheDocument();
+    expect(screen.getByText('The seller wrote: Jaipur Outskirts, Rajasthan')).toBeInTheDocument();
+    const save = screen.getByRole('button', { name: 'Save district' });
+    expect(save).toBeDisabled();
+    await userEvent.selectOptions(screen.getByLabelText('District'), 'dj');
+    await userEvent.click(save);
+    await waitFor(() => expect(calls.find((c) => c.key === 'PUT /admin/sellers/s1/district')?.body).toEqual({ districtId: 'dj' }));
+    expect(await screen.findByText(/Listed under/)).toHaveTextContent('Listed under Jaipur (जयपुर), Rajasthan.');
+    expect(await screen.findByText(/Set by an admin/)).toBeInTheDocument();
+  });
+
+  it('shows the district read-only without sellers.review', async () => {
+    mockApi({ 'GET /admin/sellers/s1': () => ({ data: seller({ district: { source: 'AUTO', linked: { id: 'dj', name: 'Jaipur', nameHi: 'जयपुर', state: { name: 'Rajasthan' } }, options: [] } }) }) });
+    detail(['sellers.view']);
+    expect(await screen.findByText(/Listed under/)).toBeInTheDocument();
+    expect(screen.getByText(/Matched automatically from what the seller wrote/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save district' })).not.toBeInTheDocument();
+  });
 });

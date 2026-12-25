@@ -19,6 +19,8 @@ export const keys = {
   seller: (slug) => ['seller', slug],
   crafts: ['crafts'],
   regions: ['regions'],
+  districts: (params) => ['districts', params ?? {}],
+  district: (state, slug) => ['district', state, slug],
   suggestions: (q) => ['suggestions', q],
   homeContent: ['home-content'],
   impact: ['impact'],
@@ -35,6 +37,9 @@ export const useCollection = (slug) => useQuery({ queryKey: keys.collection(slug
 export const useSellers = (params) => useQuery({ queryKey: keys.sellers(params), queryFn: () => catalog.listSellers(params) });
 export const useSeller = (slug) => useQuery({ queryKey: keys.seller(slug), queryFn: () => catalog.getSeller(slug), enabled: !!slug });
 export const useCrafts = () => useQuery({ queryKey: keys.crafts, queryFn: catalog.listCrafts });
+export const useDistricts = (params) => useQuery({ queryKey: keys.districts(params), queryFn: () => catalog.listDistricts(params), staleTime: 60_000 });
+export const useDistrict = (state, slug) =>
+  useQuery({ queryKey: keys.district(state, slug), queryFn: () => catalog.getDistrict(state, slug), enabled: !!state && !!slug });
 export const useRegions = () => useQuery({ queryKey: keys.regions, queryFn: catalog.listRegions });
 export const useHomeContent = () => useQuery({ queryKey: keys.homeContent, queryFn: catalog.getHomeContent });
 export const useImpactSummary = () => useQuery({ queryKey: keys.impact, queryFn: catalog.getImpactSummary });

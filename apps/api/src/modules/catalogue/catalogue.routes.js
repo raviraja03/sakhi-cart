@@ -9,6 +9,7 @@ import { created, ok, okPaginated } from '../../utils/response.js';
 import * as s from './catalogue.schemas.js';
 import * as claims from './claims.service.js';
 import * as collections from './collections.service.js';
+import * as districts from './districts.service.js';
 import * as inventory from './inventory.service.js';
 import * as moderation from './moderation.service.js';
 import * as pub from './public.service.js';
@@ -83,6 +84,9 @@ publicCatalogueRouter.get('/crafts', cache(60), async (req, res) => ok(req, res,
 publicCatalogueRouter.get('/crafts/:slug', validate({ params: s.slugParams }), cache(60), async (req, res) => ok(req, res, await pub.getCraft(req.valid.params.slug)));
 publicCatalogueRouter.get('/regions', cache(60), async (req, res) => ok(req, res, await pub.listRegions()));
 publicCatalogueRouter.get('/regions/:slug', validate({ params: s.slugParams }), cache(60), async (req, res) => ok(req, res, await pub.getRegion(req.valid.params.slug)));
+publicCatalogueRouter.get('/districts', searchLimiter, validate({ query: s.districtsQuery }), cache(60), async (req, res) => ok(req, res, await districts.listDistricts(req.valid.query)));
+publicCatalogueRouter.get('/districts/:state/:district', validate({ params: s.districtParams }), cache(60), async (req, res) =>
+  ok(req, res, await districts.getDistrict(req.valid.params.state, req.valid.params.district)));
 publicCatalogueRouter.get('/sellers', validate({ query: s.sellersQuery }), cache(60), async (req, res) => ok(req, res, await pub.listSellers(req.valid.query)));
 publicCatalogueRouter.get('/sellers/:slug', validate({ params: s.slugParams }), cache(60), async (req, res) => ok(req, res, await pub.getSeller(req.valid.params.slug)));
 
