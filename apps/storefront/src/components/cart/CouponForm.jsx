@@ -41,7 +41,7 @@ export default function CouponForm({ couponCode, evaluation, coupons = [], subto
   return (
     <section aria-labelledby="coupon-title">
       <h2 id="coupon-title" className="flex items-center gap-2 text-small font-semibold text-brown">
-        <TicketPercent className="size-4 text-pink" aria-hidden="true" /> {t('cart.coupon.title')} <span className="rounded-sm bg-gold-50 px-1.5 py-0.5 text-[11px] font-medium text-marigold-text">{t('cart.coupon.demo')}</span>
+        <TicketPercent className="size-4 text-pink" aria-hidden="true" /> {t('cart.coupon.title')} <span className="rounded-sm bg-gold-50 px-1.5 py-0.5 text-caption font-medium text-marigold-text">{t('cart.coupon.demo')}</span>
       </h2>
 
       {hasCode ? (
@@ -52,7 +52,7 @@ export default function CouponForm({ couponCode, evaluation, coupons = [], subto
             ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             : <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}
           <p className="min-w-0 flex-1">{couponMessage(t, evaluation)}</p>
-          <button type="button" onClick={() => { onRemove(); setLiveMessage(t('cart.coupon.removed')); }} aria-label={t('cart.coupon.remove', { code: couponCode })} className="-m-1 grid size-8 shrink-0 place-items-center rounded hover:bg-black/5">
+          <button type="button" onClick={() => { onRemove(); setLiveMessage(t('cart.coupon.removed')); }} aria-label={t('cart.coupon.remove', { code: couponCode })} className="-m-1 grid size-8 shrink-0 place-items-center rounded hover:bg-black/5 coarse:-m-2 coarse:size-11">
             <X className="size-4" aria-hidden="true" />
           </button>
         </div>
@@ -90,7 +90,7 @@ export default function CouponForm({ couponCode, evaluation, coupons = [], subto
                   type="button"
                   title={c.description}
                   onClick={() => { setValue(c.code); setError(''); }}
-                  className="min-h-8 rounded-full border border-dashed border-brown/40 px-3 text-caption font-medium text-brown hover:border-pink hover:text-pink"
+                  className="min-h-8 coarse:min-h-tap rounded-full border border-dashed border-brown/40 px-3 text-caption font-medium text-brown hover:border-pink hover:text-pink"
                 >
                   {c.code}
                 </button>

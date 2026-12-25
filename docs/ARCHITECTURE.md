@@ -25,7 +25,7 @@ apps/storefront/
     assets/brand/          optimised logo derivatives
     components/
       ui/                  primitives: Button, forms, Badge, Modal, Drawer, Toast, Skeleton, states
-      layout/              Header, Footer, MegaMenu, MobileNav, SearchBar, PageHeader, PageMeta
+      layout/              Header, Footer, MegaMenu, MobileNav, BottomNav, SearchBar, PageHeader, PageMeta
       product/             ProductCard, PriceBlock, ProvenanceBadges
       content/             CategoryCard (more in later phases)
     constants/             navigation data
@@ -53,7 +53,10 @@ to real `/api/v1` calls.
 reads it for swatches.
 
 Breakpoints (mobile-first): xs 480, sm 640, md 768, lg 1024, xl 1280, 2xl 1536. The desktop header and
-navigation row appear at `lg`; below that a drawer is used.
+navigation row appear at `lg`; below that the menu drawer and the bottom navigation bar (`BottomNav`: Home,
+Categories sheet, Wishlist, Account, Cart) are used. A fixed bottom bar registers with `useBottomBar(name)`, which
+sets `<html data-bottom-bar>`; `styles/index.css` turns that into `--bottom-nav-h`, which pads the page and lifts the
+toasts. `.rail-mobile` turns a grid into a horizontal swipe row below `md`.
 
 Device variants (plugins in `tailwind.config.js`, so they never interfere with the width breakpoints):
 `coarse:` applies on touch screens (`pointer: coarse`) and is how controls reach the 44px tap target without

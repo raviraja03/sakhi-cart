@@ -3,7 +3,7 @@ import { cn } from '../../lib/cn.js';
 import { pageWindow } from '../../lib/pagination.js';
 import { useT } from '../../i18n/useT.js';
 
-const base = 'inline-flex size-10 items-center justify-center rounded-md border text-small font-medium transition-colors';
+const base = 'inline-flex size-10 coarse:size-11 items-center justify-center rounded-md border text-small font-medium transition-colors';
 
 export default function Pagination({ page, pageCount, onChange, className }) {
   const t = useT();

@@ -23,7 +23,8 @@ const navLinkClass = ({ isActive }) =>
 /**
  * Reusable site header with LIVE cart and wishlist counts.
  *
- *  < lg : menu, square logo, search toggle, language, wishlist, cart  (+ drawer navigation)
+ *  < lg : menu, square logo, search toggle, language, account, cart  (+ drawer navigation; wishlist, categories and
+ *          the rest are in the bottom navigation, BottomNav.jsx)
  *  ≥ lg : wide logo, search, language / account / wishlist / cart, nav row with mega-menu
  *
  * The cart icon opens the mini-cart drawer rather than navigating away.
@@ -46,14 +47,15 @@ export default function Header() {
     navigate(to);
   };
 
+  // Landscape phones (short:) are too short for a sticky header and the bottom bar together: there it scrolls away.
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-white">
+    <header className="sticky top-0 z-40 border-b border-line bg-white short:static">
       <div className="container-page flex min-h-16 items-center gap-2 py-2 lg:min-h-0 lg:gap-6 lg:py-2.5">
         <IconButton icon={Menu} label={t('nav.openMenu')} className="lg:hidden" onClick={() => setMenuOpen(true)} />
 
         <Link to="/" aria-label={t('nav.homeLabel')} className="shrink-0 rounded">
-          <Logo variant="square" priority className="h-12 rounded-md lg:hidden" />
-          <Logo variant="wide" priority className="hidden h-[88px] lg:block" />
+          <Logo variant="square" priority sizes="48px" className="h-11 rounded-md xs:h-12 lg:hidden" />
+          <Logo variant="wide" priority sizes="132px" className="hidden h-[88px] lg:block" />
         </Link>
 
         <SearchBar id="header-search" onSearch={handleSearch} onNavigate={handleNavigate} className="mx-4 hidden max-w-2xl flex-1 lg:block" />
@@ -67,8 +69,8 @@ export default function Header() {
             onClick={() => setSearchOpen((o) => !o)}
           />
           <LanguageSwitcher />
-          <IconButton as={Link} to="/account" icon={UserRound} label={t('nav.account')} className="hidden sm:inline-flex" />
-          <IconButton as={Link} to="/wishlist" icon={Heart} label={t('nav.wishlist')} count={wishlistCount} />
+          <IconButton as={Link} to="/account" icon={UserRound} label={t('nav.account')} />
+          <IconButton as={Link} to="/wishlist" icon={Heart} label={t('nav.wishlist')} count={wishlistCount} className="hidden lg:inline-flex" />
           <IconButton icon={ShoppingBag} label={t('nav.cart')} count={cartCount} aria-haspopup="dialog" onClick={() => setCartOpen(true)} />
         </div>
       </div>
@@ -98,7 +100,7 @@ export default function Header() {
           </ul>
           <Link
             to="/become-a-seller"
-            className="inline-flex min-h-9 items-center rounded-md border border-leaf px-4 text-small font-medium text-leaf transition-colors hover:bg-leaf hover:text-white"
+            className="inline-flex min-h-9 coarse:min-h-tap items-center rounded-md border border-leaf px-4 text-small font-medium text-leaf transition-colors hover:bg-leaf hover:text-white"
           >
             {t('nav.becomeSeller')}
           </Link>

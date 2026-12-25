@@ -22,7 +22,8 @@ export function CollectionPage() {
   const query = useCollection(slug);
   const others = useCollections();
 
-  if (query.isPending) return <HeaderSkeleton />;
+  // Wait for the chip row too, so it does not push the listing down when it arrives.
+  if (query.isPending || others.isPending) return <HeaderSkeleton />;
   if (query.isError) {
     return query.error?.status === 404
       ? <ResourceNotFound what="collection" backTo="/collections" backLabel={t('catalog.collection.all')} />

@@ -25,12 +25,12 @@ export default function SakhisSection() {
           <QueryBoundary
             query={query}
             errorTitle={t('common.loadError.sellers')}
-            skeleton={<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-96 rounded-lg" />)}</div>}
+            skeleton={<div className="rail-mobile grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-96 rounded-lg" />)}</div>}
             isEmpty={(d) => d.length === 0}
             empty={<EmptyState icon={Users} title={t('home.sakhis.empty')} />}
           >
             {(sellers) => (
-              <Reveal as="ul" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <Reveal as="ul" className="rail-mobile grid gap-5 [--rail-item:78%] sm:grid-cols-2 lg:grid-cols-4">
                 {sellers.map((s) => <li key={s.id}><SakhiCard seller={s} /></li>)}
               </Reveal>
             )}

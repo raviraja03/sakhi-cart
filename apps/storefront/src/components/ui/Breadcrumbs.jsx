@@ -9,7 +9,7 @@ export default function Breadcrumbs({ items, className }) {
   const t = useT();
   return (
     <nav aria-label={t('common.breadcrumb')} className={className}>
-      <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-brown-muted">
+      <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-small coarse:gap-y-6 text-brown-muted">
         {items.map((item, i) => {
           const last = i === items.length - 1;
           return (
@@ -20,7 +20,7 @@ export default function Breadcrumbs({ items, className }) {
                     {item.label}
                   </span>
                 ) : (
-                  <Link to={item.to} className="rounded-sm underline-offset-4 hover:text-pink hover:underline">
+                  <Link to={item.to} className="rounded-sm underline-offset-4 hover:text-pink hover:underline coarse:-mx-1 coarse:-my-3 coarse:inline-block coarse:px-1 coarse:py-3">
                     {item.label}
                   </Link>
                 )}

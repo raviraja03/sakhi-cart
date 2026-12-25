@@ -17,6 +17,15 @@ export default {
     primary: 'Primary',
     mobile: 'Mobile',
     footer: 'Footer',
+    bottom: {
+      label: 'Quick navigation',
+      home: 'Home',
+      categories: 'Categories',
+      categoriesTitle: 'Shop by category',
+      wishlist: 'Wishlist',
+      account: 'Account',
+      cart: 'Cart',
+    },
     becomeSeller: 'Become a Seller',
     language: {
       label: 'Language',
@@ -106,6 +115,15 @@ export default {
     primary: 'मुख्य',
     mobile: 'मोबाइल',
     footer: 'फ़ुटर',
+    bottom: {
+      label: 'त्वरित नेविगेशन',
+      home: 'होम',
+      categories: 'श्रेणियाँ',
+      categoriesTitle: 'श्रेणी के अनुसार खरीदें',
+      wishlist: 'विशलिस्ट',
+      account: 'खाता',
+      cart: 'कार्ट',
+    },
     becomeSeller: 'विक्रेता बनें',
     language: {
       label: 'भाषा',

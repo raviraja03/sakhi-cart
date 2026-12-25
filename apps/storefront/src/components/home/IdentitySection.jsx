@@ -29,7 +29,7 @@ export default function IdentitySection() {
         description={t('home.identity.body')}
         align="center"
       />
-      <Reveal as="ul" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+      <Reveal as="ul" className="rail-mobile grid gap-4 [--rail-item:72%] sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
         {identities.map(({ key, to, icon: Icon, art, accent, hover }) => (
           <li key={key}>
             <Link

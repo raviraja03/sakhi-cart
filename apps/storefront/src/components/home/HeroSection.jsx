@@ -25,7 +25,7 @@ function ArchPhoto({ src, srcSet, focus }) {
 function HeroComposition({ centre }) {
   const t = useT();
   return (
-    <div className="relative mx-auto aspect-[5/6] w-full max-w-[34rem]" aria-hidden="true">
+    <div className="relative mx-auto aspect-[5/6] w-full max-w-[17rem] xs:max-w-[20rem] sm:max-w-[28rem] lg:max-w-[34rem]" aria-hidden="true">
       {/* soft backdrop shapes */}
       <div className="absolute -right-4 top-6 size-[78%] rounded-full bg-pink-50" />
       <div className="absolute left-2 top-0 size-[46%] rounded-full border-2 border-dashed border-gold/70" />
@@ -70,30 +70,30 @@ export default function HeroSection({ banner = null }) {
   return (
     <section aria-labelledby="hero-title" className="relative overflow-hidden bg-ivory">
       <div className="motif-dots pointer-events-none absolute inset-y-0 left-0 hidden w-1/3 opacity-[0.12] lg:block" aria-hidden="true" />
-      <div className="container-page relative grid items-center gap-10 py-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-8 lg:py-16">
+      <div className="container-page relative grid items-center gap-6 py-6 sm:gap-10 sm:py-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-8 lg:py-16">
         <div>
           <p className="flex items-center gap-2 text-eyebrow uppercase text-pink">
             <span className="h-px w-8 bg-pink" aria-hidden="true" />
             {banner?.title ?? t('home.hero.eyebrow')}
           </p>
-          <h1 id="hero-title" className="mt-4 text-display">
+          <h1 id="hero-title" className="mt-3 text-display sm:mt-4">
             {t.rich('home.hero.titleLine1', { pink: (s) => <span className="text-pink">{s}</span> })}
             <br />
             {t.rich('home.hero.titleLine2', { leaf: (s) => <span className="text-leaf">{s}</span> })}
           </h1>
-          <p className="mt-5 max-w-prose text-body-lg text-brown-muted">
+          <p className="mt-4 max-w-prose text-body text-brown-muted sm:mt-5 sm:text-body-lg">
             {banner?.subtitle || t('home.hero.body')}
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap gap-3 sm:mt-8">
             {link && !isInternal(link)
               ? <Button as="a" href={link} size="lg" rightIcon={ArrowRight}>{t('home.hero.shopNow')}</Button>
               : <Button as={Link} to={link ?? '/shop'} size="lg" rightIcon={ArrowRight}>{t('home.hero.shopNow')}</Button>}
             <Button as={Link} to="/meet-our-sakhis" size="lg" variant="neutral">{t('home.hero.exploreSakhis')}</Button>
           </div>
-          <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2" aria-label={t('home.hero.browseByIdentity')}>
+          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-0 sm:mt-8 sm:gap-y-2" aria-label={t('home.hero.browseByIdentity')}>
             {chips.map(({ to, labelKey, icon: Icon, tone }) => (
               <li key={to}>
-                <Link to={to} className="group inline-flex min-h-9 items-center gap-1.5 text-small font-medium text-brown hover:text-pink">
+                <Link to={to} className="group inline-flex min-h-9 items-center gap-1.5 text-small font-medium text-brown hover:text-pink coarse:min-h-tap">
                   <Icon className={`size-4 ${tone}`} aria-hidden="true" />
                   <span className="underline-offset-4 group-hover:underline">{t(labelKey)}</span>
                 </Link>

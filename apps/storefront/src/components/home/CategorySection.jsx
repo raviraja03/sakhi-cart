@@ -25,12 +25,12 @@ export default function CategorySection() {
       <QueryBoundary
         query={query}
         errorTitle={t('common.loadError.categories')}
-        skeleton={<ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{Array.from({ length: 8 }, (_, i) => <li key={i}><CategoryCardSkeleton /></li>)}</ul>}
+        skeleton={<ul className="rail-mobile grid grid-cols-2 gap-3 [--rail-item:40%] md:grid-cols-4 md:gap-5">{Array.from({ length: 8 }, (_, i) => <li key={i}><CategoryCardSkeleton /></li>)}</ul>}
         isEmpty={(d) => d.length === 0}
         empty={<EmptyState icon={LayoutGrid} title={t('home.categories.empty')} action={<Button as={Link} to="/shop">{t('home.categories.shopAll')}</Button>} />}
       >
         {(categories) => (
-          <Reveal as="ul" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+          <Reveal as="ul" className="rail-mobile grid grid-cols-2 gap-3 [--rail-item:40%] md:grid-cols-4 md:gap-5">
             {categories.map((c) => (
               <li key={c.slug}>
                 <CategoryCard category={{ name: t.taxonomy('category', c.slug, c.name), to: `/category/${c.slug}`, image: c.image, art: c.art, count: c.productCount }} />

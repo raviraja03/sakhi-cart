@@ -78,7 +78,7 @@ export default function OrderConfirmationPage() {
           {t.rich('shop.confirmation.noticeBody', { b: (s) => <strong>{s}</strong> })}
         </DemoNotice>
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
           <div className="min-w-0 space-y-6">
             <Panel title={t('shop.confirmation.items', { count: totals.itemCount })}>
               <ul className="divide-y divide-line">
@@ -86,7 +86,7 @@ export default function OrderConfirmationPage() {
                   <li key={`${i.productId}-${i.variantLabel}`} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                     <LineThumb product={products.get(i.productId)} className="size-16" />
                     <div className="min-w-0 flex-1">
-                      <Link to={`/products/${i.slug}`} className="line-clamp-2 font-medium text-brown hover:text-pink">{i.title}</Link>
+                      <Link to={`/products/${i.slug}`} className="block font-medium text-brown hover:text-pink coarse:-my-3 coarse:py-3"><span className="line-clamp-2">{i.title}</span></Link>
                       <p className="text-caption text-brown-muted">{t('shop.by', { name: i.sellerName })}{i.variantLabel ? ` · ${i.variantLabel}` : ''} · {t('shop.qty', { count: i.quantity })}</p>
                     </div>
                     <p className="font-medium text-brown">{formatINR(i.linePaise)}</p>

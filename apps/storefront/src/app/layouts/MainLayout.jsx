@@ -1,5 +1,6 @@
 import { Outlet, ScrollRestoration, useNavigation } from 'react-router-dom';
 import AnnouncementBar from '../../components/layout/AnnouncementBar.jsx';
+import BottomNav from '../../components/layout/BottomNav.jsx';
 import Footer from '../../components/layout/Footer.jsx';
 import Header from '../../components/layout/Header.jsx';
 import QuickViewProvider from '../../components/product/QuickViewProvider.jsx';
@@ -7,7 +8,29 @@ import { liveData } from '../../data/api/source.js';
 import ShopSync from '../../features/shop/ShopSync.jsx';
 import { useT } from '../../i18n/useT.js';
 
-/** Public storefront shell: skip link, announcement, header, page outlet, footer. */
+/**
+ * Scroll restoration. React Router gives the entry of every full page load the same key ("default"), so by default the
+ * position saved for one page was restored on the next full load of ANY page in the tab (opening a link after scrolling
+ * a product page jumped the new page down: a large layout shift). Those entries are keyed by URL instead, and a fresh
+ * visit (not a reload or Back/Forward) forgets the URL's old position before the router reads it, so it starts at the
+ * top. In-app navigation keeps the per-entry keys (Back restores the position).
+ */
+const SCROLL_STORAGE_KEY = 'sakhi-cart-scroll';
+const scrollKey = (location) => (location.key === 'default' ? location.pathname + location.search : location.key);
+if (typeof window !== 'undefined') {
+  try {
+    const navType = performance.getEntriesByType?.('navigation')[0]?.type;
+    if (navType === 'navigate') {
+      const saved = JSON.parse(sessionStorage.getItem(SCROLL_STORAGE_KEY) || '{}');
+      delete saved[window.location.pathname + window.location.search];
+      sessionStorage.setItem(SCROLL_STORAGE_KEY, JSON.stringify(saved));
+    }
+  } catch {
+    // Storage blocked: the router then cannot restore positions either.
+  }
+}
+
+/** Public storefront shell: skip link, announcement, header, page outlet, footer, mobile bottom navigation. */
 export default function MainLayout() {
   const t = useT();
   const navigation = useNavigation();
@@ -15,7 +38,7 @@ export default function MainLayout() {
 
   return (
     <QuickViewProvider>
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col pb-[var(--bottom-nav-h)]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-md focus:bg-pink focus:px-4 focus:py-2 focus:text-white"
@@ -37,7 +60,8 @@ export default function MainLayout() {
         <Outlet />
       </main>
       <Footer />
-      <ScrollRestoration />
+      <BottomNav />
+      <ScrollRestoration getKey={scrollKey} storageKey={SCROLL_STORAGE_KEY} />
     </div>
     </QuickViewProvider>
   );

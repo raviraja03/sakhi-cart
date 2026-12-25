@@ -14,7 +14,7 @@ const SHOW_INITIALLY = 6;
 function FilterGroup({ title, activeCount = 0, defaultOpen = true, children }) {
   return (
     <details open={defaultOpen} className="group border-b border-line py-4 first:pt-0">
-      <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between rounded text-small font-semibold text-brown [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-9 coarse:min-h-tap cursor-pointer list-none items-center justify-between rounded text-small font-semibold text-brown [&::-webkit-details-marker]:hidden">
         <span>
           {title}
           {activeCount > 0 && <span className="ml-2 rounded-full bg-pink px-1.5 py-0.5 text-[11px] text-white">{activeCount}</span>}
@@ -34,13 +34,15 @@ function OptionList({ idPrefix, group, options, selected, onToggle }) {
   const visible = expanded ? options : options.filter((o, i) => i < SHOW_INITIALLY || selected.includes(o.value));
   return (
     <div>
-      <ul className="space-y-1.5">
+      {/* Touch screens: each option's label (its tap target) is a 44px-tall row. */}
+      <ul className="space-y-1.5 coarse:space-y-0">
         {visible.map((o) => {
           const isSelected = selected.includes(o.value);
           const empty = o.count === 0 && !isSelected;
           return (
             <li key={o.value} className={cn(empty && 'opacity-50')}>
               <Checkbox
+                className="coarse:[&>span:first-child]:mt-3 coarse:[&_label]:py-3"
                 id={`${idPrefix}-${o.value}`}
                 checked={isSelected}
                 disabled={empty}
@@ -57,7 +59,7 @@ function OptionList({ idPrefix, group, options, selected, onToggle }) {
         })}
       </ul>
       {options.length > SHOW_INITIALLY && (
-        <button type="button" onClick={() => setExpanded((e) => !e)} className="mt-2 rounded text-caption font-medium text-pink underline underline-offset-4 hover:text-pink-600">
+        <button type="button" onClick={() => setExpanded((e) => !e)} className="mt-2 rounded text-caption font-medium text-pink underline underline-offset-4 hover:text-pink-600 coarse:min-h-tap">
           {expanded ? t('catalog.panel.showFewer') : t('catalog.panel.showAll', { count: options.length })}
         </button>
       )}
@@ -109,7 +111,7 @@ function PriceFilter({ min, max, bounds, onApply, idPrefix }) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => { setMinText(p.min ?? ''); setMaxText(p.max ?? ''); setError(''); onApply(p.min, p.max); }}
-                className={cn('min-h-8 rounded-full border px-3 text-caption transition-colors', on ? 'border-pink bg-pink-50 font-medium text-pink-600' : 'border-brown/25 text-brown hover:bg-brown-50')}
+                className={cn('min-h-8 coarse:min-h-tap rounded-full border px-3 text-caption transition-colors', on ? 'border-pink bg-pink-50 font-medium text-pink-600' : 'border-brown/25 text-brown hover:bg-brown-50')}
               >
                 {t(`catalog.panel.presets.${p.id}`)}
               </button>

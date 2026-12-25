@@ -75,7 +75,7 @@ function TrackForm() {
               {orders.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-small">
                   <span><strong className="text-brown">{o.number}</strong> <span className="text-brown-muted">· {formatDateTime(o.placedAt)}</span></span>
-                  <Link to={`/order-confirmation/${o.id}`} className="font-medium text-pink underline-offset-4 hover:underline">{t('pages.track.viewShort')}</Link>
+                  <Link to={`/order-confirmation/${o.id}`} className="font-medium text-pink underline-offset-4 hover:underline coarse:-mx-2 coarse:inline-flex coarse:min-h-tap coarse:items-center coarse:px-2">{t('pages.track.viewShort')}</Link>
                 </li>
               ))}
             </ul>

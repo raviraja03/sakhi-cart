@@ -1,17 +1,18 @@
 # Project progress
 
-Last updated: 24 December 2026 (client feedback, Phase 1: Hindi and English)
+Last updated: 25 December 2026 (client feedback: Phase 2 final verification, Phase 3 plan)
 
 ## Client feedback implementation
 
-Six approved requirements, one phase at a time; each phase waits for approval before the next starts. Branch:
-`mobile-tablet-responsive`. Nothing is committed, migrated or deployed without approval.
+Six approved requirements, one phase at a time; each phase waits for approval before the next starts. Phase 1 is on
+branch `hindi-english-localization` (pushed); Phase 2 is uncommitted on the same branch. Nothing is committed,
+migrated or deployed without approval.
 
 | Phase | Requirement | Status |
 |---|---|---|
 | 1 | Hindi and English: Hindi by default, language menu at the top right, choice kept across pages and visits | Complete, pending review |
-| 2 | Mobile and tablet optimisation (app-like, bottom navigation) | Stage 1 audit and Stage 2 foundation done earlier on this branch; rest not started |
-| 3 | Homepage banner carousel from the existing CMS banners | Not started |
+| 2 | Mobile and tablet optimisation (app-like, bottom navigation) | Complete and verified on 20 emulated viewports, pending approval (real devices not yet tested) |
+| 3 | Homepage banner carousel from the existing CMS banners | Planned, not started: technical plan written, awaiting approval |
 | 4 | Explore products by district (Rajasthan first) | Not started |
 | 5 | GI tag authenticity: indicators, certificates, admin approval | Not started |
 | 6 | Seller registration: only name, mobile, district and state required | Not started |
@@ -22,6 +23,16 @@ error states, and the names of the seeded categories, regions and crafts. Conten
 the CMS (product names and descriptions, seller stories, banners, CMS pages, FAQ answers, policy text, API messages)
 stays in the language it was written in; translating it needs database changes and is proposed in
 IMPLEMENTATION_NOTES.md ("Hindi and English"). The seller portal and the admin panel stay in English.
+
+Phase 2 makes the customer storefront app-like below 1024px: a bottom navigation bar (Home, Categories sheet,
+Wishlist, Account, Cart, with counts), a simpler mobile header, a much shorter homepage (swipe rows), filters in a
+bottom sheet, a swipeable product gallery, a cart total and checkout link at the top of the cart, a collapsible footer,
+44px touch targets, and fixes for a scroll-restoration layout shift and a cart overflow at 360px. Desktop is
+unchanged. Details, files, test method and results: IMPLEMENTATION_NOTES.md ("Client feedback Phase 2").
+
+The final Phase 2 verification covered 20 viewports in Hindi and English (1,000 page renders, browser emulation). It found no overflow, layout shift, console error, real control overlap or bottom-bar problem. All 481 genuinely undersized touch controls were fixed; the remaining small items are decorative badges, links inside sentences, or WCAG exceptions. The phone and desktop functional regression and the 513 unit tests pass. The end-to-end suite and API-backed pages were not run, because the local API configuration points to the VPS database.
+
+The Phase 3 carousel plan (IMPLEMENTATION_NOTES.md, "Client feedback Phase 3 plan") needs no database or API change for the carousel itself. A phone-specific banner image and Hindi banner text would each need approval for an API or database change.
 
 ## Milestone 1: Premium client-demo customer website
 

@@ -229,6 +229,247 @@ Left for later stages (page-specific): remaining layout shift on checkout (form 
 quote arrives), the account page, and a font-swap shift in the homepage hero; footer links and chips at 32-40px; the
 product-card "View details" link (74x17); the support attachment picker (14px).
 
+### Client feedback Phase 2: app-like mobile and tablet storefront
+
+Scope: the customer storefront only (`apps/storefront`). No API, database, environment, payment, order, stock,
+pricing or coupon logic changed; the seller portal pages share some primitives (`Button`, `Pagination`,
+`Breadcrumbs`, `PageHeader`, `Checkbox`) and only get the larger touch-screen tap areas from them (on touch screens a
+checkbox label gains 10px above and below; nothing changes with a mouse).
+
+**Breakpoints** (unchanged, mobile-first): `xs` 480, `sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536.
+Phones are below `sm`, tablets `sm`-`lg`, desktop from `lg`. Device variants: `coarse:` (touch) and `short:`
+(landscape phones, at most 540px tall). The phone/tablet layout (bottom navigation, filter sheet, mobile header) is
+used below `lg`; from `lg` the desktop header, nav row and filter sidebar are unchanged. A touch tablet in landscape
+(1024px) gets the desktop layout with 44px tap areas.
+
+**Mobile bottom navigation** (`components/layout/BottomNav.jsx`, rules in `bottomNavRoutes.js`): Home, Categories,
+Wishlist (with count), Account, Cart (with count), below `lg`. Links go to the existing routes (`/`, `/wishlist`,
+`/account`, `/cart`); there is no categories route, so Categories opens a bottom sheet with Shop All, the categories
+from `useNavCategories` (live list with the API, built-in list otherwise) and the four identity pages. The current
+item has `aria-current="page"`, a pink colour, a heavier icon and a top bar; counts are part of the accessible names
+("Cart, 2 items"). Items are 44px+ tall, the bar pads for the home indicator (`safe-area-inset-bottom`) and the
+side insets, and labels are in Hindi or English with the rest of the site. It is not shown on the product page (its
+purchase bar takes the place), checkout, the seller portal or `/admin`. In landscape phones it is a 48px row with
+icon and label side by side.
+
+**Reserved bottom space** (`hooks/useBottomBar.js`, `styles/index.css`): a fixed bottom bar declares itself with
+`useBottomBar(name)`, which sets `<html data-bottom-bar>`; the CSS turns that into `--bottom-nav-h` (bottom nav 3.75rem,
+landscape 3rem, product purchase bar 4.5rem, plus the safe area; 0 from `lg`). The layout pads the page by it and
+toasts sit above it, so nothing is hidden behind a bar. The product page's bar previously covered the end of the
+footer; it no longer does.
+
+**Mobile header**: menu, logo, search, language, account, cart (with count; opens the mini cart). Wishlist moved to
+the bottom bar below `lg`; account is now shown on all phones (it was hidden below 640px). The logo is 44px below
+480px so all six controls fit at 320px. In landscape phones the header is not sticky.
+
+**Homepage** (phones): compact hero (smaller art, tighter spacing; no slider, that is Phase 3); categories, identity
+labels, regional treasures, Sakhis, testimonials and journal are horizontal swipe rows with snapping and a peek of
+the next card (`.rail-mobile` in `styles/index.css`, skeletons match), from `md` they are the original grids; new
+arrivals shows 4 products (all 8 from `md`, "View all" leads to the rest); smaller mission art; section headings
+one size smaller below `sm`. Height on a 390px phone: about 24 screens -> about 15.
+
+**Footer** (phones): the five link groups are collapsible (button with `aria-expanded`), so the footer is five
+headings instead of about two screens of links; from `sm` it is unchanged.
+
+**Catalogue**: 2 columns on phones, 3 on tablets, sidebar + 3 on desktop (unchanged). Below `lg` the filters open in
+a bottom sheet (was a left drawer) titled with the number of active filters, with Clear all and "Show N products";
+filter and sort logic, URL parameters and the instant apply are unchanged. The Filters button and sort select share a
+full-width row on phones. Filter options, chips, "show all" and pagination are 44px on touch screens.
+
+**Product page**: the gallery changes slide on a horizontal swipe (40px, mostly horizontal; vertical scrolling stays
+native through `touch-action: pan-y`), shows a "2 / 4" counter, has 44px arrows on touch screens and a scrolling
+thumbnail row. The sticky purchase bar is unchanged in function; its height is reserved and it pads for the home
+indicator. Variant, stock and cart calculations are unchanged.
+
+**Cart and checkout**: phones and tablets get the total and a Checkout link at the top of the cart (same total and
+link as the summary below; disabled in the same way when an item is unavailable). The cart, checkout, order
+confirmation and order details grids no longer let a wide summary widen the page (the cart overflowed by 12px at
+360px). No payment, order, pricing, stock or coupon logic changed.
+
+**Other pages**: `PageHeader` (account, auth, cart, checkout, info, policy pages) is tighter on phones; FAQ, policy,
+contact and product-detail links and chips are 44px on touch screens.
+
+**Product cards**: wishlist and add-to-cart are 44px on touch screens; quick view is an icon-only 44px button on
+phones; quick view is always visible on touch tablets (it only appeared on hover, which touch screens cannot do) and
+now also appears on keyboard focus on desktop.
+
+**Layout shift fix (scroll restoration)**: React Router gives every full page load the key "default", so the scroll
+position saved on one page was restored on the next full load of any page in the tab (for example after opening a
+link on a scrolled product page), which the audit measured as CLS up to 0.9. `MainLayout` now keys those entries by
+URL, uses its own storage key and forgets the position of a fresh (non-reload) visit, so a reload keeps its place and
+a new visit starts at the top; Back/Forward inside the app is unchanged.
+
+**Files**: new `components/layout/BottomNav.jsx`, `bottomNavRoutes.js`, `BottomNav.test.jsx`, `hooks/useBottomBar.js`.
+Changed: `app/layouts/MainLayout.jsx`, `styles/index.css`, `i18n/messages/nav.js` and `shop.js` (new keys in both
+languages), layout (`Header`, `Footer`, `AnnouncementBar`, `PageHeader`, `SectionHeading`, `SearchBar`), UI
+(`Breadcrumbs`, `Pagination`, `ToastProvider`), product (`ProductCard`, `pdp/ProductGallery`, `pdp/ProductSections`),
+catalogue (`CatalogListing`, `FilterPanel`, `ResultsToolbar`, `ActiveFilters`, `ChipLinks`), cart (`CartLine`,
+`CouponForm`), the homepage sections, and the pages `ProductPage`, `CartPage`, `CheckoutPage`, `LiveCheckoutPage`,
+`OrderConfirmationPage`, `OrderDetailsPage`, `ContactPage`, `FaqPage`, `PolicyPage`.
+
+**How it was tested**: the local `apps/api/.env` points to the VPS database, so no API was started and the E2E suite
+(which starts the API) was not run. The storefront was built without a `.env` (demo catalogue, no API calls) and
+served with `vite preview`; a Playwright script drove Microsoft Edge with device emulation (touch and mobile viewport
+below 1024px) in Hindi and English. This is emulation only: no real phone or tablet, Safari or Firefox was tested.
+Measured per page: horizontal overflow, page height, tap targets (44px on touch, 24px with a mouse; inline links in
+running text, checkboxes with a label and links stretched over a card are exempt), inputs under 16px, text under 12px,
+fixed bottom bars, CLS (unwindowed sum of shifts) and console errors.
+
+**Final verification (20 viewports).** Viewports: 320x640, 360x760, 375x812, 390x844, 414x896, 430x932,
+600x960, 768x1024, 820x1180, 912x1368, 1024x1366, 1024x768, 1180x820, 1280x800, 1366x768, 1440x900, 1920x1080,
+844x390, 932x430 and 667x375 (landscape phones), each in Hindi and English. Touch emulation and device pixel ratio 2 are
+used below 1024px wide and on the 1024x1366 tablet. Pages: home, shop, a category, a subcategory, a collection,
+ODOP, GI tag, search, two product pages (one with variants), wishlist, cart, checkout, an order confirmation placed
+through the demo checkout, the demo order page, account, sign-in, About, Meet Our Sakhis, FAQ, Contact, corporate
+enquiry, refund policy, journal and track order. 40 combinations, 1,000 page renders.
+
+| Check | Result |
+|---|---|
+| Horizontal overflow; elements outside the viewport; clipped text | 0; 0; 0 |
+| Overlapping controls | 0 real overlaps (the 350 hits are the header search button, which sits inside the search box by design) |
+| Bottom navigation: shown where expected, items at least 44px, labels not cut off | 0 failures |
+| Fixed bars overlapping each other or covering content | 0 |
+| Product page purchase bar: present below 1024px, absent from 1024px | 0 failures |
+| Filter sheet (182 checks: bottom sheet, height, scroll lock, buttons, URL and count update, Escape, focus return) | 0 failures |
+| Product card alignment in rows | 0 misaligned |
+| Layout shift (CLS above 0.1) on load and after scrolling | 0 |
+| Console errors | 0 |
+| Inputs under 16px on touch screens (iOS zoom) | 0 |
+| Broken or distorted images | 0 |
+
+Fixed during this verification:
+- A long "Visit ... store" button on the product page now wraps.
+- The bottom navigation gives "Categories" enough room at 320px.
+- Breadcrumbs that wrap get enough row gap for their touch areas.
+- The product-page shipping link no longer reaches into the next accordion.
+- The collection page waits for its chip row before showing, which removes its layout shift (was 0.17-0.23).
+- The 11px "Demo" chip on the cart is now 12px.
+
+**Touch targets.** Each control below the size guideline was put in one of four groups. The earlier figure of
+1,060 came from a 5-viewport audit run before the last fixes. The totals below cover all 1,000 renders, so they
+count every occurrence on every page and viewport.
+1. Interactive controls needing improvement: 481 found and fixed, 0 left. Fixed:
+   - checkbox and radio labels in checkout, consent boxes and filters (the label gets a 44px touch height);
+   - the wishlist remove button and item links;
+   - item links on the cart and the order confirmation;
+   - the account and track-order "View" links;
+   - the product rating link and "See all FAQs";
+   - variant options and the coupon remove button.
+
+   One "Subscribe" button is declared 44px (`min-h-11`) but measures a fraction under; it was left unchanged.
+2. Decorative or non-interactive: 1,702 11px count badges on icons. They are `aria-hidden`, and the count is part
+   of the control's accessible name. They are not targets and were not enlarged.
+3. Small text that is not a standalone control: 1,152 links inside running text (sentences in policies, forms and
+   FAQs). WCAG 2.5.8 exempts inline links, and enlarging them would break the text's line spacing.
+4. Exceptions under WCAG 2.5.8:
+   - 1,581 stretched links, where the whole product or category card is the target;
+   - 1,258 checkboxes whose label is the larger equivalent target;
+   - 915 full-height links at least 24px wide, such as a one-word breadcrumb.
+
+No text was made larger only to pass the measurement.
+
+**Images.** No image is distorted.
+- 46 renders show a product photo smaller than its slot at device pixel ratio 2. The demo photos are 703-937px
+  wide; live uploads are 1600px, so live product pages are not affected.
+- 20 renders load a larger file than needed for the demo hero photo, which has no small version.
+
+Both come from the bundled demo images, not from the layout.
+
+**Functional regression:** phone 390x844 and desktop 1366x768, demo build, all passing, no console errors.
+- Language: Hindi is the default; switching to English works; the choice survives navigation and a reload.
+- Bottom navigation: links, active state and the categories sheet.
+- Browsing: filter sheet, sort, page 2 and the product page.
+- Variants: an option must be chosen before adding to the cart.
+- Wishlist: heart, count, wishlist page and remove.
+- Cart: quantity, the SAKHI10 coupon (Rs 398, then Rs 697, then Rs 637.20) and remove.
+- Checkout: validation flags 8 fields; a demo order is placed.
+- Desktop: header row, mega menu, filter sidebar, mini cart, and no bottom bars.
+
+**Tests and build:** 513 unit tests pass (506 existing + 7 new for the bottom navigation). ESLint reports 0
+errors and the one existing warning. The production build passes.
+
+Page height on a 390px phone in Hindi, measured in screens:
+
+| Page | Before | After |
+|---|---|---|
+| Homepage | 23.9 | 15.2 |
+| Meet Our Sakhis | 10.1 | 9.4 |
+| Product page | 8.1 | 7.3 |
+| About | 7.2 | 6.3 |
+| Shop | 6.0 | 5.2 |
+
+**Limitations and open items**
+- Testing used emulation only, in Microsoft Edge (Chromium). No real phone or tablet, and no Safari or Firefox,
+  was tested. Real-device checks (iOS Safari safe areas and address bar, Android Chrome) are still needed.
+- The end-to-end suite was not run: it starts the API with `apps/api/.env`, which points to the VPS database.
+- API-backed pages were not rendered: the live catalogue, the signed-in account and order details
+  (`/account/orders/:id` needs sign-in and the API), notifications, support and live checkout. They share their
+  layout components with the demo pages that were tested.
+- Homepage content from the demo data or the CMS (how it works, mission, testimonials, announcement messages)
+  stays in its source language, as documented for Phase 1.
+- Phones keep the "View details" link on product cards (a duplicate of the card link), so nothing is removed.
+- On phones, live checkout keeps its order summary (which lists every item) after the form; the place-order button
+  shows the total.
+
+### Client feedback Phase 3 plan: homepage banner carousel (not implemented, awaiting approval)
+
+**What the CMS already has** (inspected, no changes made):
+- Table `banners` (migration 0008): `placement` (`HOME_HERO`, `HOME_STRIP`, `CATEGORY`, `ANNOUNCEMENT`), `title`
+  (required), `subtitle`, `image_key`, `mobile_image_key`, `alt_text`, `link_url`, `sort_order`, `starts_at`,
+  `ends_at`, `is_active`; index on (placement, is_active, sort_order). There is no language column.
+- Admin: Content > Banners (`apps/admin/src/modules/cms/Banners.jsx`) creates, edits, orders, schedules, turns
+  on and off and deletes banners, and uploads an image (`POST /admin/banners/:id/image`). Any number of
+  `HOME_HERO` banners can exist already.
+- Images go through the product image pipeline: WebP, fitted inside 1600px (`imageUrl`) and 600px
+  (`imageSmallUrl`), never cropped or enlarged.
+- Public API: `GET /cms/homepage` returns `{ sections, banners }`. Only live banners (active and inside their
+  schedule) are returned, sorted by `sort_order`, each with `title`, `subtitle`, `altText`, `linkUrl`,
+  `imageUrl` and `imageSmallUrl`.
+- Storefront: `HomePage` uses only the first `HOME_HERO` banner (`banners.find(...)`) and passes it to
+  `HeroSection`, which puts its title, subtitle, link and image into the existing hero.
+
+**Verdict: no database or API change is needed for the carousel itself.** Multiple banners, their order,
+scheduling, admin control and both image sizes already exist.
+
+**Proposed storefront work** (apps/storefront only):
+1. `HomePage` passes every live `HOME_HERO` banner, in API order. With 0 banners (and in demo mode, which makes
+   no API calls) the current hero is shown unchanged. With 1 banner it is a single slide with no controls.
+2. New `components/home/HeroCarousel.jsx`:
+   - Swipe: a CSS scroll-snap track (`overflow-x-auto snap-x snap-mandatory`, one slide per view). The browser's
+     own scrolling gives momentum and vertical page scroll on phones; no library is needed.
+   - Keyboard: previous and next buttons, plus Left and Right arrow keys while focus is in the carousel.
+     Hidden slides are `inert`, so Tab only reaches the visible slide's link.
+   - Pagination: one dot button per slide (44px tap area on touch screens), `aria-current` on the active dot,
+     named "Slide 2 of 4" in English and the Hindi equivalent.
+   - Semantics: `<section aria-roledescription="carousel">` with a translated label; each slide
+     `role="group" aria-roledescription="slide"`; a polite live region announces the slide only after a user action.
+   - Motion: no autoplay by default. If the client wants autoplay, it pauses on hover, focus and touch, has a
+     visible pause button, and never runs when `prefers-reduced-motion: reduce` is set. Reduced motion also
+     switches the smooth slide scroll to an instant jump.
+   - Images: a `<picture>`/`<img>` with `srcSet="imageSmallUrl 600w, imageUrl 1600w"` and
+     `sizes="100vw"` (capped by the container width on desktop). The first slide is `loading="eager"` with
+     `fetchPriority="high"`; the others are `loading="lazy"` and `decoding="async"`. Every slide has a fixed
+     aspect ratio (for example 4:5 on phones, 16:7 from `md`) with `object-cover`, so nothing shifts while images
+     load (CLS 0). `alt` comes from `altText`, falling back to the title.
+   - Text over images: title, subtitle and the link button on a gradient scrim for contrast; long Hindi titles
+     wrap (no truncation).
+3. Translations: all carousel controls and labels go in `i18n/messages/home.js` (English and Hindi). Banner text
+   itself is shown as the admin typed it, because banners have one language only (same as Phase 1).
+4. Tests: unit tests for 0, 1 and several banners, dots, arrows, arrow keys, `inert` slides, reduced motion and
+   Hindi labels; then the 20-viewport audit (overflow, CLS, tap targets, image sizes) in both languages.
+
+**Optional items that would need approval because they change the API or database:**
+- Phone-specific banner image: `mobile_image_key` exists in the table and the model, but the admin form and the
+  API do not use it. Adding it would mean an additive API change (one new upload option in admin, two extra
+  optional fields such as `mobileImageUrl` in the public response). Without it, the carousel crops the one image
+  with `object-cover`, so admins should keep the main subject in the centre; a short note in the admin form can say so.
+- Banner text in both languages: needs new columns (for example `title_hi`, `subtitle_hi`, `alt_text_hi`) or a
+  translation table, a migration and admin fields. This is the same content-translation question left open in Phase 1.
+
+**Testing limitation to decide:** demo mode never calls the API, so it shows no CMS banners. Testing the carousel
+in the browser needs either an isolated local API with its own test database (never the VPS), or clearly labelled
+demo slides that appear only in demo mode, never in live mode.
+
 ## Hindi and English (client feedback, Phase 1)
 
 Goal: the storefront opens in Hindi, a language menu at the top right switches to English, and the choice is kept

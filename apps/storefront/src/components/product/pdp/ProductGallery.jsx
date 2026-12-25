@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
 import { cn } from '../../../lib/cn.js';
@@ -7,7 +7,8 @@ import Modal from '../../ui/Modal.jsx';
 import { useT } from '../../../i18n/useT.js';
 
 /**
- * Product gallery: main image, thumbnails, previous / next (buttons and arrow keys) and a zoom lightbox.
+ * Product gallery: main image, thumbnails, previous / next (buttons, arrow keys and a sideways swipe on touch screens)
+ * and a zoom lightbox.
  *
  * Slides are the product's real photos plus one generated "craft pattern" illustration, which is labelled as
  * an illustration. Credits are shown under the photo because the images are CC BY / CC BY-SA licensed.
@@ -22,6 +23,22 @@ export default function ProductGallery({ product }) {
   const multiple = slides.length > 1;
 
   const go = (delta) => setIndex((i) => (i + delta + slides.length) % slides.length);
+  // Swipe: a mostly horizontal drag of at least 40px changes the slide. touch-action: pan-y leaves vertical scrolling to
+  // the browser, so the page still scrolls when the drag starts on the image.
+  const swipe = useRef(null);
+  const onTouchStart = (e) => {
+    const p = e.touches[0];
+    swipe.current = e.touches.length === 1 ? { x: p.clientX, y: p.clientY } : null;
+  };
+  const onTouchEnd = (e) => {
+    const start = swipe.current;
+    swipe.current = null;
+    if (!start || !multiple) return;
+    const p = e.changedTouches[0];
+    const dx = p.clientX - start.x;
+    const dy = p.clientY - start.y;
+    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+  };
   const onKeyDown = (e) => {
     if (!multiple) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
@@ -34,7 +51,7 @@ export default function ProductGallery({ product }) {
   return (
     <div className="space-y-3" role="group" aria-roledescription="carousel" aria-label={t('product.gallery.images', { title: product.title })} onKeyDown={onKeyDown}>
       <div className="relative overflow-hidden rounded-lg bg-brown-50 shadow-card">
-        <div className="aspect-[4/5]">
+        <div className="aspect-[4/5] touch-pan-y" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           {isPhoto ? (
             <img
               key={current.src}
@@ -66,20 +83,24 @@ export default function ProductGallery({ product }) {
 
         {multiple && (
           <>
-            <button type="button" onClick={() => go(-1)} aria-label={t('product.gallery.previous')} className="absolute left-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/95 text-brown shadow-card hover:bg-brown hover:text-ivory">
+            <button type="button" onClick={() => go(-1)} aria-label={t('product.gallery.previous')} className="absolute left-3 top-1/2 grid size-10 -translate-y-1/2 coarse:size-11 place-items-center rounded-full bg-white/95 text-brown shadow-card hover:bg-brown hover:text-ivory">
               <ChevronLeft className="size-5" aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => go(1)} aria-label={t('product.gallery.next')} className="absolute right-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/95 text-brown shadow-card hover:bg-brown hover:text-ivory">
+            <button type="button" onClick={() => go(1)} aria-label={t('product.gallery.next')} className="absolute right-3 top-1/2 grid size-10 -translate-y-1/2 coarse:size-11 place-items-center rounded-full bg-white/95 text-brown shadow-card hover:bg-brown hover:text-ivory">
               <ChevronRight className="size-5" aria-hidden="true" />
             </button>
+            {/* Position for sighted users (screen readers get it from the thumbnail buttons). */}
+            <span aria-hidden="true" className="absolute bottom-3 left-3 rounded-full bg-brown/75 px-2.5 py-0.5 text-caption font-medium tabular-nums text-ivory">
+              {index + 1} / {slides.length}
+            </span>
           </>
         )}
       </div>
 
       {multiple && (
-        <ul className="flex gap-2" aria-label={t('product.gallery.thumbnails')}>
+        <ul className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 py-0.5" aria-label={t('product.gallery.thumbnails')}>
           {slides.map((s, i) => (
-            <li key={s.kind === 'photo' ? s.src : 'art'}>
+            <li key={s.kind === 'photo' ? s.src : 'art'} className="shrink-0">
               <button
                 type="button"
                 onClick={() => setIndex(i)}
@@ -88,7 +109,7 @@ export default function ProductGallery({ product }) {
                 className={cn('block size-16 overflow-hidden rounded-md border-2 transition-colors sm:size-20', i === index ? 'border-pink' : 'border-transparent hover:border-brown/40')}
               >
                 {s.kind === 'photo' ? (
-                  <img src={s.src} alt="" loading="lazy" style={s.focus ? { objectPosition: s.focus } : undefined} className="size-full object-cover" />
+                  <img src={s.src} srcSet={s.srcSet} sizes="80px" alt="" loading="lazy" style={s.focus ? { objectPosition: s.focus } : undefined} className="size-full object-cover" />
                 ) : (
                   <CraftArt pattern={s.art.pattern} palette={s.art.palette} decorative framed={false} />
                 )}

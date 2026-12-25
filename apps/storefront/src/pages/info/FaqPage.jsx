@@ -22,7 +22,7 @@ function FaqList({ groups }) {
       <nav aria-label={t('pages.faq.topics')} className="mb-8">
         <ul className="flex flex-wrap gap-2">
           {groups.map((g) => (
-            <li key={g.id}><a href={`#group-${g.id}`} className="inline-flex min-h-9 items-center rounded-full border border-brown/25 px-3.5 text-small text-brown hover:border-pink hover:text-pink">{g.title}</a></li>
+            <li key={g.id}><a href={`#group-${g.id}`} className="inline-flex min-h-9 coarse:min-h-tap items-center rounded-full border border-brown/25 px-3.5 text-small text-brown hover:border-pink hover:text-pink">{g.title}</a></li>
           ))}
         </ul>
       </nav>

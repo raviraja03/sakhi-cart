@@ -20,7 +20,7 @@ function RegionCard({ region, large }) {
     >
       <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-105">
         {region.image?.src ? (
-          <img src={region.image.src} srcSet={region.image.srcSet} sizes={large ? '50vw' : '25vw'} alt="" loading="lazy" decoding="async" style={region.image.focus ? { objectPosition: region.image.focus } : undefined} className="size-full object-cover" />
+          <img src={region.image.src} srcSet={region.image.srcSet} sizes={large ? '(min-width: 1024px) 50vw, (min-width: 640px) 50vw, 80vw' : '(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 80vw'} alt="" loading="lazy" decoding="async" style={region.image.focus ? { objectPosition: region.image.focus } : undefined} className="size-full object-cover" />
         ) : (
           <CraftArt pattern={region.art.pattern} palette={region.art.palette} scale={large ? 1.5 : 1.1} decorative />
         )}
@@ -53,11 +53,11 @@ export default function RegionalSection() {
       <QueryBoundary
         query={query}
         errorTitle={t('common.loadError.regions')}
-        skeleton={<div className="grid gap-4 lg:grid-cols-4"><Skeleton className="min-h-72 rounded-lg lg:col-span-2 lg:row-span-2" />{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="min-h-44 rounded-lg" />)}</div>}
+        skeleton={<div className="rail-mobile grid gap-4 [--rail-item:80%] lg:grid-cols-4"><Skeleton className="min-h-72 rounded-lg lg:col-span-2 lg:row-span-2" />{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="min-h-44 rounded-lg" />)}</div>}
         isEmpty={(d) => d.length === 0}
       >
         {(regions) => (
-          <Reveal className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+          <Reveal className="rail-mobile grid gap-3 [--rail-item:80%] sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
             {regions.slice(0, 5).map((r, i) => <RegionCard key={r.slug} region={r} large={i === 0} />)}
           </Reveal>
         )}

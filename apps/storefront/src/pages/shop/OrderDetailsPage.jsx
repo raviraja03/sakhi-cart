@@ -119,7 +119,7 @@ function OrderView({ id }) {
   const totals = { ...totalsFromServer({ itemCount: order.sellers.flatMap((g) => g.items).filter((i) => i.status !== 'CANCELLED').reduce((n, i) => n + i.quantity, 0), subtotalMinor: order.totals.subtotalMinor, discountMinor: order.totals.discountMinor, shippingMinor: order.totals.shippingMinor, totalMinor: order.totals.totalMinor }, null), taxIncludedPaise: order.totals.taxIncludedMinor };
 
   return (
-    <div className="container-page grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
+    <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
       <div className="min-w-0 space-y-6">
         {justPlaced && order.paymentStatus === 'PAID' && (
           <div role="status" className="flex gap-3 rounded-lg border border-leaf/30 bg-leaf-50 p-4 text-small text-leaf-600">

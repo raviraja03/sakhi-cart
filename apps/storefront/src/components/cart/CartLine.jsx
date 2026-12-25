@@ -18,7 +18,7 @@ export default function CartLine({ line, product, onQuantity, onRemove }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <Link to={`/products/${line.slug}`} className="line-clamp-2 text-body font-medium text-brown hover:text-pink">{line.title}</Link>
+            <Link to={`/products/${line.slug}`} className="block text-body font-medium text-brown hover:text-pink coarse:-my-3 coarse:py-3"><span className="line-clamp-2">{line.title}</span></Link>
             <p className="text-caption text-brown-muted">{t('cart.line.by', { name: line.sellerName })}</p>
             {line.variantLabel && <p className="mt-1 text-small font-medium text-brown">{line.variantLabel}</p>}
           </div>
@@ -26,7 +26,7 @@ export default function CartLine({ line, product, onQuantity, onRemove }) {
             type="button"
             onClick={() => onRemove(line)}
             aria-label={t('cart.line.remove', { title: `${line.title}${line.variantLabel ? ` (${line.variantLabel})` : ''}` })}
-            className="-mr-2 grid size-10 shrink-0 place-items-center rounded text-brown-muted hover:bg-brown-50 hover:text-pink"
+            className="-mr-2 grid size-10 coarse:size-11 shrink-0 place-items-center rounded text-brown-muted hover:bg-brown-50 hover:text-pink"
           >
             <Trash2 className="size-[18px]" aria-hidden="true" />
           </button>

@@ -108,7 +108,7 @@ export default function SearchBar({ onSearch, onNavigate, autoFocus = false, cla
           aria-describedby={error ? `${id}-error` : undefined}
           className="min-h-11 w-full rounded-md border border-brown/25 bg-white pl-10 pr-24 text-body text-ink placeholder:text-brown-muted/70 hover:border-brown/45 focus:border-pink focus:outline-none focus:ring-2 focus:ring-pink/30 aria-[invalid=true]:border-pink-600 [&::-webkit-search-cancel-button]:hidden"
         />
-        <button type="submit" className="absolute right-1 top-1 grid min-h-9 place-items-center rounded bg-pink px-4 text-small font-medium text-white transition-colors hover:bg-pink-600">
+        <button type="submit" className="absolute right-1 top-1 grid min-h-9 coarse:min-h-tap coarse:top-0.5 place-items-center rounded bg-pink px-4 text-small font-medium text-white transition-colors hover:bg-pink-600">
           {t('shell.search.button')}
         </button>
       </div>

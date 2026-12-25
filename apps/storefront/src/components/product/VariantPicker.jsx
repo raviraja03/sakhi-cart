@@ -30,7 +30,7 @@ export default function VariantPicker({ variants, selection, onChange, error, id
                   <label
                     htmlFor={id}
                     className={cn(
-                      'inline-flex min-h-10 cursor-pointer items-center rounded-md border border-brown/30 bg-white px-4 text-small text-brown transition-colors',
+                      'inline-flex min-h-10 cursor-pointer items-center rounded-md border border-brown/30 bg-white px-4 text-small text-brown transition-colors coarse:min-h-tap',
                       'hover:border-brown peer-checked:border-pink peer-checked:bg-pink-50 peer-checked:font-medium peer-checked:text-pink-600',
                       'peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-pink',
                     )}

@@ -15,7 +15,7 @@ export default function ChipLinks({ items, current, label, className }) {
                 to={item.to}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-small transition-colors',
+                  'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-small transition-colors coarse:min-h-tap',
                   active ? 'border-pink bg-pink text-white' : 'border-brown/25 bg-white text-brown hover:border-pink hover:text-pink',
                 )}
               >

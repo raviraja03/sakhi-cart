@@ -137,7 +137,7 @@ export default function CheckoutPage() {
           {t.rich('shop.checkout.demoNoticeBody', { b: (s) => <strong>{s}</strong> })}
         </DemoNotice>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
+        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="min-w-0 space-y-6" aria-label={t('shop.checkout.formLabel')}>
             {problem && (
               <div role="alert" className="flex gap-3 rounded-lg border border-pink/40 bg-pink-50 p-4 text-small text-pink-600">
@@ -209,7 +209,7 @@ export default function CheckoutPage() {
                 <ul className="space-y-3">
                   {paymentMethods.map((m) => (
                     <li key={m.id} className="rounded-md border border-line p-3 has-[:checked]:border-pink has-[:checked]:bg-pink-50">
-                      <Checkbox type="radio" value={m.id} label={<span className="font-medium">{m.label} <span className="ml-1 rounded-sm bg-gold-50 px-1.5 py-0.5 text-[11px] font-medium text-marigold-text">{t('shop.checkout.demo')}</span></span>} description={m.note} {...register('paymentMethod')} />
+                      <Checkbox type="radio" value={m.id} label={<span className="font-medium">{m.label} <span className="ml-1 rounded-sm bg-gold-50 px-1.5 py-0.5 text-caption font-medium text-marigold-text">{t('shop.checkout.demo')}</span></span>} description={m.note} {...register('paymentMethod')} />
                     </li>
                   ))}
                 </ul>
@@ -254,7 +254,7 @@ export default function CheckoutPage() {
           <aside aria-label={t('shop.checkout.summary')} className="space-y-4 self-start rounded-lg border border-line bg-white p-5 shadow-card lg:sticky lg:top-44">
             <div className="flex items-baseline justify-between">
               <h2 className="text-h3">{t('shop.checkout.summary')}</h2>
-              <Link to="/cart" className="text-small font-medium text-pink underline underline-offset-4 hover:text-pink-600">{t('shop.checkout.editCart')}</Link>
+              <Link to="/cart" className="text-small font-medium text-pink underline underline-offset-4 hover:text-pink-600 coarse:inline-flex coarse:min-h-tap coarse:items-center">{t('shop.checkout.editCart')}</Link>
             </div>
             <OrderSummary totals={totals} couponCode={totals.coupon.status === 'applied' ? totals.coupon.code : ''} />
           </aside>

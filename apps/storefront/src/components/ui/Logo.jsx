@@ -12,6 +12,9 @@ import { useT } from '../../i18n/useT.js';
  *
  *  variant="wide"   — horizontal lock-up (about 3:2): desktop header, footer, About
  *  variant="square" — app-icon version (1:1): mobile header, compact placements
+ *
+ * Pass `sizes` (the rendered width): without it the browser assumes the full viewport width and downloads the
+ * largest file, even for a 48px header logo or one that is hidden by CSS.
  */
 const sources = {
   wide: { src: logoWide, srcSet: `${logoWideSm} 640w, ${logoWide} 1200w`, width: 1200, height: 803 },

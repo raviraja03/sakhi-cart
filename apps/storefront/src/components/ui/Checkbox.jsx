@@ -16,7 +16,7 @@ export default function Checkbox({ label, description, type = 'checkbox', classN
   const isRadio = type === 'radio';
   return (
     <div className={cn('flex items-start gap-3', className)}>
-      <span className="relative mt-0.5 grid size-5 shrink-0 place-items-center">
+      <span className="relative mt-0.5 grid size-5 coarse:mt-3 shrink-0 place-items-center">
         <input
           id={id}
           type={type}
@@ -35,7 +35,7 @@ export default function Checkbox({ label, description, type = 'checkbox', classN
         )}
       </span>
       <div className="min-w-0 flex-1">
-        <label htmlFor={id} className="block cursor-pointer text-body leading-snug text-ink">{label}</label>
+        <label htmlFor={id} className="block cursor-pointer text-body leading-snug text-ink coarse:py-2.5">{label}</label>
         {description && <p id={descId} className="text-caption text-brown-muted">{description}</p>}
       </div>
     </div>

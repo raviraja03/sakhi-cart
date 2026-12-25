@@ -156,7 +156,7 @@ function Checkout() {
   const totals = q ? { ...totalsFromServer({ itemCount: q.items.filter((i) => i.buyable).reduce((n, i) => n + i.quantity, 0), subtotalMinor: q.pricing.subtotalMinor, discountMinor: q.pricing.discountMinor, shippingMinor: q.pricing.shippingMinor, shippingWaived: q.pricing.shippingWaived, freeShippingFromMinor: q.pricing.freeShippingFromMinor, totalMinor: q.pricing.totalMinor }, q.coupon), taxIncludedPaise: q.pricing.taxIncludedMinor, shippingNote: q.shipping?.serviceable ? t('shop.live.delivery', { min: q.shipping.estimatedDays.min, max: q.shipping.estimatedDays.max }) : undefined } : null;
 
   return (
-    <div className="container-page grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
+    <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
       <div className="min-w-0 space-y-6">
         {problem && (
           <div role="alert" className="flex gap-3 rounded-lg border border-pink/40 bg-pink-50 p-4 text-small text-pink-600">

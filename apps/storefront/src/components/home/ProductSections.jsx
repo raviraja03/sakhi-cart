@@ -72,7 +72,7 @@ export function NewArrivalsSection({ config }) {
         isEmpty={(d) => d.items.length === 0}
         empty={emptyProducts}
       >
-        {(data) => <Reveal><ProductGrid products={data.items} /></Reveal>}
+        {(data) => <Reveal><ProductGrid products={data.items} className="max-md:[&>li:nth-child(n+5)]:hidden" /></Reveal>}
       </QueryBoundary>
     </section>
   );
@@ -104,13 +104,13 @@ export function FestiveSection({ config }) {
               <ul className="mt-6 flex flex-wrap gap-2">
                 {giftingLinks.map((l) => (
                   <li key={l.to}>
-                    <Link to={l.to} className="inline-flex min-h-10 items-center rounded-full border border-white/50 px-4 text-small font-medium text-white transition-colors hover:bg-white hover:text-pink">
+                    <Link to={l.to} className="inline-flex min-h-10 items-center rounded-full border border-white/50 px-4 coarse:min-h-tap text-small font-medium text-white transition-colors hover:bg-white hover:text-pink">
                       {t(l.labelKey)}
                     </Link>
                   </li>
                 ))}
               </ul>
-              <Link to={`/collections/${collection}`} className="group mt-6 inline-flex items-center gap-1.5 text-small font-semibold text-gold underline-offset-4 hover:underline">
+              <Link to={`/collections/${collection}`} className="group mt-6 inline-flex items-center gap-1.5 text-small font-semibold text-gold coarse:min-h-tap underline-offset-4 hover:underline">
                 {t('home.festive.explore')} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
               </Link>
             </div>

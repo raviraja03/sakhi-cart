@@ -79,7 +79,7 @@ function Overview() {
                   <p className="font-medium text-brown">{o.number}</p>
                   <p className="text-small text-brown-muted">{formatDateTime(o.placedAt)} · {formatINR(o.totals.totalPaise)} · {t('enquiry.account.notCollected')}</p>
                 </div>
-                <Link to={`/order-confirmation/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline">{t('enquiry.account.view')}</Link>
+                <Link to={`/order-confirmation/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline coarse:-mx-2 coarse:inline-flex coarse:min-h-tap coarse:items-center coarse:px-2">{t('enquiry.account.view')}</Link>
               </li>
             ))}
           </ul>
@@ -124,7 +124,7 @@ function LiveOrders() {
                         {formatDateTime(o.placedAt ?? o.createdAt)} · {formatINR(o.totalMinor)} · {t.or(`enquiry.account.status.${o.status}`, o.status)}
                       </p>
                     </div>
-                    <Link to={`/account/orders/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline">{t('enquiry.account.view')}</Link>
+                    <Link to={`/account/orders/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline coarse:-mx-2 coarse:inline-flex coarse:min-h-tap coarse:items-center coarse:px-2">{t('enquiry.account.view')}</Link>
                   </li>
                 ))}
               </ul>
@@ -142,7 +142,7 @@ function LiveOrders() {
                   <p className="font-medium text-brown">{o.number}</p>
                   <p className="text-small text-brown-muted">{formatDateTime(o.placedAt)} · {formatINR(o.totals.totalPaise)} · {t('enquiry.account.notCollected')}</p>
                 </div>
-                <Link to={`/order-confirmation/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline">{t('enquiry.account.view')}</Link>
+                <Link to={`/order-confirmation/${o.id}`} className="text-small font-medium text-pink underline-offset-4 hover:underline coarse:-mx-2 coarse:inline-flex coarse:min-h-tap coarse:items-center coarse:px-2">{t('enquiry.account.view')}</Link>
               </li>
             ))}
           </ul>

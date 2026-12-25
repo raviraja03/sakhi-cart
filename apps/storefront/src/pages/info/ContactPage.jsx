@@ -85,8 +85,8 @@ function Details() {
   if (query.isError) return <p role="alert" className="rounded-lg border border-line bg-white p-5 text-small text-brown-muted">{t('enquiry.contact.detailsError')} <button type="button" className="text-pink underline underline-offset-4" onClick={() => query.refetch()}>{t('common.tryAgain')}</button></p>;
   const c = query.data;
   const rows = [
-    { icon: Mail, label: t('enquiry.contact.email2'), value: <a href={`mailto:${c.email}`} className="text-pink underline underline-offset-4">{c.email}</a> },
-    { icon: Mail, label: t('enquiry.contact.corporate'), value: <a href={`mailto:${c.corporateEmail}`} className="text-pink underline underline-offset-4">{c.corporateEmail}</a> },
+    { icon: Mail, label: t('enquiry.contact.email2'), value: <a href={`mailto:${c.email}`} className="text-pink underline underline-offset-4 coarse:inline-block coarse:-my-3 coarse:py-3">{c.email}</a> },
+    { icon: Mail, label: t('enquiry.contact.corporate'), value: <a href={`mailto:${c.corporateEmail}`} className="text-pink underline underline-offset-4 coarse:inline-block coarse:-my-3 coarse:py-3">{c.corporateEmail}</a> },
     { icon: Phone, label: t('enquiry.contact.phone'), value: <>{c.phone} <span className="text-brown-muted">({c.phoneNote})</span></> },
     { icon: Clock, label: t('enquiry.contact.hours'), value: c.hours },
     { icon: MapPin, label: t('enquiry.contact.address'), value: c.address.map((l) => <span key={l} className="block">{l}</span>) },
@@ -121,10 +121,10 @@ function FaqShortcuts() {
       <h2 id="shortcuts-title" className="flex items-center gap-2 text-h4"><HelpCircle className="size-5 text-marigold-text" aria-hidden="true" /> {t('enquiry.contact.quick')}</h2>
       <ul className="mt-3 space-y-1">
         {query.data.shortcuts.map((s) => (
-          <li key={s.id}><Link to={`/faq#${s.id}`} className="inline-flex min-h-9 items-center text-small text-brown underline-offset-4 hover:text-pink hover:underline">{s.q}</Link></li>
+          <li key={s.id}><Link to={`/faq#${s.id}`} className="inline-flex min-h-9 coarse:min-h-tap items-center text-small text-brown underline-offset-4 hover:text-pink hover:underline">{s.q}</Link></li>
         ))}
       </ul>
-      <Link to="/faq" className="mt-3 inline-flex text-small font-semibold text-pink underline-offset-4 hover:underline">{t('enquiry.contact.allFaqs')}</Link>
+      <Link to="/faq" className="mt-3 inline-flex text-small font-semibold text-pink underline-offset-4 hover:underline coarse:min-h-tap coarse:items-center">{t('enquiry.contact.allFaqs')}</Link>
     </section>
   );
 }

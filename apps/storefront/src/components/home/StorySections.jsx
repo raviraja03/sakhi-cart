@@ -22,13 +22,13 @@ export function MissionSection() {
   const query = useHomeContent();
   return (
     <section aria-labelledby="mission-title" className="container-page pt-section">
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16">
-        <Reveal className="relative mx-auto w-full max-w-md" aria-hidden="true">
+      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16">
+        <Reveal className="relative mx-auto w-full max-w-[15rem] xs:max-w-xs sm:max-w-md" aria-hidden="true">
           <ArchFrame className="aspect-[4/5] w-full shadow-lift" ringClassName="ring-leaf">
             <CraftArt pattern="blockprint" palette="saffron" scale={1.4} decorative />
           </ArchFrame>
           <div className="absolute -bottom-6 -right-2 w-[46%] rounded-lg bg-white p-2 shadow-lift sm:-right-6">
-            <Logo variant="square" className="h-auto w-full rounded-md" />
+            <Logo variant="square" sizes="(min-width: 640px) 12rem, 7rem" className="h-auto w-full rounded-md" />
           </div>
         </Reveal>
 
@@ -62,7 +62,7 @@ export function MissionSection() {
               </ul>
             )}
           </QueryBoundary>
-          <Link to="/about" className="group mt-7 inline-flex items-center gap-1.5 text-small font-semibold text-pink underline-offset-4 hover:underline">
+          <Link to="/about" className="group mt-7 inline-flex items-center gap-1.5 text-small font-semibold text-pink underline-offset-4 hover:underline coarse:min-h-tap">
             {t('home.mission.readStory')} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
           </Link>
         </Reveal>
@@ -91,7 +91,7 @@ export function HowItWorksSection() {
         skeleton={<div className="grid gap-6 md:grid-cols-5">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-36 rounded-lg" />)}</div>}
       >
         {(content) => (
-          <Reveal as="ol" className="relative grid gap-8 md:grid-cols-5 md:gap-4">
+          <Reveal as="ol" className="relative grid gap-5 sm:gap-8 md:grid-cols-5 md:gap-4">
             {/* connector line behind the step circles (desktop) */}
             <span className="absolute left-[10%] right-[10%] top-8 hidden border-t-2 border-dashed border-gold md:block" aria-hidden="true" />
             {content.howItWorks.map((step, i) => {
@@ -213,10 +213,10 @@ export function TestimonialsSection() {
       <QueryBoundary
         query={query}
         errorTitle={t('common.loadError.testimonials')}
-        skeleton={<div className="grid gap-5 md:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-56 rounded-lg" />)}</div>}
+        skeleton={<div className="rail-mobile grid gap-5 [--rail-item:85%] md:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-56 rounded-lg" />)}</div>}
       >
         {(content) => (
-          <Reveal as="ul" className="grid gap-5 md:grid-cols-3">
+          <Reveal as="ul" className="rail-mobile grid gap-5 [--rail-item:85%] md:grid-cols-3">
             {content.testimonials.map((item) => (
               <li key={item.id}>
                 <figure className="relative flex h-full flex-col rounded-lg border border-line bg-white p-6 shadow-card">
@@ -254,10 +254,10 @@ export function JournalSection() {
       <QueryBoundary
         query={query}
         errorTitle={t('common.loadError.stories')}
-        skeleton={<div className="grid gap-5 md:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-80 rounded-lg" />)}</div>}
+        skeleton={<div className="rail-mobile grid gap-5 [--rail-item:80%] md:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-80 rounded-lg" />)}</div>}
       >
         {(content) => (
-          <Reveal as="ul" className="grid gap-5 md:grid-cols-3">
+          <Reveal as="ul" className="rail-mobile grid gap-5 [--rail-item:80%] md:grid-cols-3">
             {content.journal.map((post) => (
               <li key={post.slug}><JournalCard post={post} /></li>
             ))}

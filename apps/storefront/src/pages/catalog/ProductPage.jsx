@@ -6,6 +6,7 @@ import { useRecentStore } from '../../features/recent/recentStore.js';
 import { useShopActions } from '../../features/shop/useShopActions.js';
 import { useWishlistStore } from '../../features/wishlist/wishlistStore.js';
 import { useProduct, useSeller } from '../../hooks/queries.js';
+import { useBottomBar } from '../../hooks/useBottomBar.js';
 import StructuredData from '../../components/layout/StructuredData.jsx';
 import { breadcrumbStructuredData, productStructuredData } from '../../lib/structuredData.js';
 import PageMeta from '../../components/layout/PageMeta.jsx';
@@ -85,6 +86,7 @@ function ProductView({ product }) {
   const [buyNowOpen, setBuyNowOpen] = useState(false);
   const outOfStock = max === 0;
   const st = stock[buy.stockStatus];
+  useBottomBar('product');
 
   // Record the visit for "Recently viewed".
   useEffect(() => { visit(product.id); }, [visit, product.id]);
@@ -127,7 +129,7 @@ function ProductView({ product }) {
       <PageMeta title={product.title} description={product.shortDescription || product.description} image={product.images?.[0]?.src} type="product" />
       <StructuredData data={[productStructuredData(product), breadcrumbStructuredData(crumbs)]} />
 
-      <div className="container-page pb-24 pt-6 lg:pb-10">
+      <div className="container-page pb-10 pt-6">
         <Breadcrumbs className="mb-6" items={crumbs} />
 
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
@@ -143,7 +145,7 @@ function ProductView({ product }) {
               </p>
               <h1 className="mt-1 text-h1">{product.title}</h1>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                {product.rating && <a href="#reviews" className="rounded hover:text-pink"><DemoRating rating={product.rating} className="text-small" /></a>}
+                {product.rating && <a href="#reviews" className="rounded hover:text-pink coarse:inline-flex coarse:min-h-tap coarse:items-center"><DemoRating rating={product.rating} className="text-small" /></a>}
                 <span className="text-caption text-brown-muted">{t('product.page.sku', { sku: buy.skuCode })}</span>
               </div>
             </div>
@@ -201,7 +203,7 @@ function ProductView({ product }) {
             </Section>
             <Section id="craft" title={t('product.page.aboutCraft', { craft: product.craftName })}>
               <p className="max-w-prose text-body text-ink">{product.craftDescription}</p>
-              <Link to={`/crafts/${product.craftSlug}`} className="mt-3 inline-block text-small font-medium text-pink underline underline-offset-4 hover:text-pink-600">
+              <Link to={`/crafts/${product.craftSlug}`} className="mt-3 inline-block text-small font-medium text-pink underline underline-offset-4 hover:text-pink-600 coarse:py-3">
                 {t('product.page.moreFrom', { craft: product.craftName })}
               </Link>
             </Section>
@@ -227,8 +229,9 @@ function ProductView({ product }) {
       <RelatedProducts slug={product.slug} />
       <RecentlyViewed currentId={product.id} />
 
-      {/* Mobile purchase bar: keeps the main action in reach while scrolling. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white p-3 shadow-overlay lg:hidden">
+      {/* Mobile purchase bar: keeps the main action in reach while scrolling. It takes the place of the bottom
+          navigation on this page, and its height is reserved (useBottomBar) so it never covers the page or footer. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white p-3 pb-safe-3 shadow-overlay lg:hidden">
         <div className="mx-auto flex max-w-xl items-center gap-3">
           <div className="min-w-0">
             <p className="truncate text-caption text-brown-muted">{product.title}</p>

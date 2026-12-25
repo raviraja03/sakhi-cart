@@ -34,7 +34,7 @@ function Toast({ toast, onDismiss }) {
         type="button"
         onClick={() => onDismiss(toast.id)}
         aria-label={t('common.dismissNotification')}
-        className="-m-1 grid size-8 shrink-0 place-items-center rounded text-brown-muted hover:bg-brown-50"
+        className="-m-1 grid size-8 shrink-0 place-items-center rounded coarse:-m-2 coarse:size-11 text-brown-muted hover:bg-brown-50"
       >
         <X className="size-4" aria-hidden="true" />
       </button>
@@ -71,7 +71,7 @@ export default function ToastProvider({ children }) {
       <div
         role="region"
         aria-label={t('common.notifications')}
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-[100] mx-auto flex w-full max-w-sm flex-col gap-2 p-4 sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-4 sm:mx-0"
+        className="pointer-events-none fixed inset-x-0 bottom-[var(--bottom-nav-h)] z-[100] mx-auto flex w-full max-w-sm flex-col gap-2 p-4 sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-4 sm:mx-0"
       >
         {toasts.map((t) => (
           <Toast key={t.id} toast={t} onDismiss={dismiss} />

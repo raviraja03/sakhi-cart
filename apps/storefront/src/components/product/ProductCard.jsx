@@ -79,7 +79,7 @@ export default function ProductCard({ product, wishlisted = false, onToggleWishl
             onClick={() => onToggleWishlist(product)}
             aria-pressed={wishlisted}
             aria-label={wishlisted ? t('product.removeFromWishlist', { title }) : t('product.addToWishlist', { title })}
-            className="absolute right-2 top-2 z-10 grid size-10 place-items-center rounded-full bg-white/95 text-brown shadow-card transition-all hover:scale-105 hover:text-pink"
+            className="absolute right-2 top-2 z-10 grid size-10 place-items-center rounded-full coarse:size-11 bg-white/95 text-brown shadow-card transition-all hover:scale-105 hover:text-pink"
           >
             <Heart className={cn('size-5 transition-colors', wishlisted && 'fill-pink text-pink')} aria-hidden="true" />
           </button>
@@ -90,10 +90,10 @@ export default function ProductCard({ product, wishlisted = false, onToggleWishl
             type="button"
             onClick={() => onQuickView(product)}
             aria-label={t('product.quickViewOf', { title })}
-            className="absolute bottom-2 right-2 z-10 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white/95 px-3 text-caption font-medium text-brown shadow-card transition-all hover:bg-brown hover:text-ivory focus-visible:opacity-100 md:translate-y-1 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100"
+            className="absolute bottom-2 right-2 z-10 inline-flex size-11 items-center justify-center gap-1.5 rounded-full bg-white/95 text-caption sm:size-auto sm:min-h-9 sm:px-3 coarse:sm:min-h-tap font-medium text-brown shadow-card transition-all hover:bg-brown hover:text-ivory focus-visible:opacity-100 md:[@media(hover:hover)]:translate-y-1 md:[@media(hover:hover)]:opacity-0 md:[@media(hover:hover)]:group-hover:translate-y-0 md:[@media(hover:hover)]:group-hover:opacity-100 md:[@media(hover:hover)]:group-focus-within:translate-y-0 md:[@media(hover:hover)]:group-focus-within:opacity-100"
           >
-            <Eye className="size-4" aria-hidden="true" />
-            {t('product.quickView')}
+            <Eye className="size-5 sm:size-4" aria-hidden="true" />
+            <span className="hidden sm:inline">{t('product.quickView')}</span>
           </button>
         )}
 
@@ -115,7 +115,7 @@ export default function ProductCard({ product, wishlisted = false, onToggleWishl
         <ProvenanceBadges provenance={provenance} max={2} className="mt-1 flex flex-wrap gap-1.5" />
         {stockStatus === 'low_stock' && <p className="text-caption font-medium text-marigold-text">{t('product.stock.low_stock')}</p>}
         {stockStatus === 'made_to_order' && <p className="text-caption text-brown-muted">{t('product.stock.made_to_order')}</p>}
-        <Link to={href} aria-label={t('product.viewDetailsOf', { title })} className="relative z-10 mt-0.5 w-fit rounded-sm text-caption font-medium text-pink underline underline-offset-4 hover:text-pink-600">
+        <Link to={href} aria-label={t('product.viewDetailsOf', { title })} className="relative z-10 mt-0.5 w-fit rounded-sm text-caption font-medium text-pink underline underline-offset-4 hover:text-pink-600 coarse:-my-3.5 coarse:py-3.5">
           {t('product.viewDetails')}
         </Link>
       </div>
@@ -124,7 +124,7 @@ export default function ProductCard({ product, wishlisted = false, onToggleWishl
         <button
           type="button"
           onClick={() => onAddToCart(product)}
-          className="relative z-10 mt-3 inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md border border-pink px-3 text-small font-medium text-pink transition-colors hover:bg-pink hover:text-white"
+          className="relative z-10 mt-3 inline-flex min-h-10 shrink-0 items-center coarse:min-h-tap justify-center gap-2 rounded-md border border-pink px-3 text-small font-medium text-pink transition-colors hover:bg-pink hover:text-white"
         >
           <ShoppingBag className="size-4" aria-hidden="true" />
           {t('product.addToCart')}

@@ -43,7 +43,7 @@ function WishlistCard({ item, product, onMove, onChoose, onRemove }) {
           type="button"
           onClick={() => onRemove(item)}
           aria-label={t('shop.wishlist.remove', { title })}
-          className="absolute right-2 top-2 grid size-10 place-items-center rounded-full bg-white/95 text-pink shadow-card hover:bg-pink hover:text-white"
+          className="absolute right-2 top-2 grid size-10 place-items-center coarse:size-11 rounded-full bg-white/95 text-pink shadow-card hover:bg-pink hover:text-white"
         >
           <Heart className="size-5 fill-current" aria-hidden="true" />
         </button>
@@ -53,7 +53,7 @@ function WishlistCard({ item, product, onMove, onChoose, onRemove }) {
       <div className="mt-3 flex flex-1 flex-col gap-1">
         <p className="truncate text-caption text-brown-muted">{t('shop.by', { name: item.sellerName })}</p>
         <h3 className="text-body font-medium leading-snug text-brown">
-          <Link to={href} className="line-clamp-2 hover:text-pink">{title}</Link>
+          <Link to={href} className="block hover:text-pink coarse:-my-3 coarse:py-3"><span className="line-clamp-2">{title}</span></Link>
         </h3>
         {product && <DemoRating rating={product.rating} />}
         <PriceBlock pricePaise={product?.pricePaise ?? item.pricePaise} comparePricePaise={product?.comparePricePaise ?? item.comparePricePaise} />

@@ -36,7 +36,7 @@ export default function MobileNav({ open, onClose, onSearch, onNavigate, onOpenC
     <Drawer open={open} onClose={onClose} side="left" title={t('nav.menu')}>
       <div className="-mx-1 space-y-4">
         <div className="flex items-center gap-3 px-1">
-          <Logo variant="square" className="h-14 rounded-md" />
+          <Logo variant="square" sizes="56px" className="h-14 rounded-md" />
           <p className="text-small text-brown-muted">{t('nav.tagline')}</p>
         </div>
 

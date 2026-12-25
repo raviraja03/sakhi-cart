@@ -45,9 +45,9 @@ function PolicyPage({ slug }) {
               <p className="text-eyebrow uppercase text-pink">{t('pages.policy.onThisPage')}</p>
               <ul className="mt-3 space-y-1 border-l border-line">
                 {policy.sections.map((s) => (
-                  <li key={s.id}><a href={`#${s.id}`} className="-ml-px block min-h-8 border-l-2 border-transparent py-1 pl-3 text-small text-brown-muted hover:border-pink hover:text-pink">{s.heading}</a></li>
+                  <li key={s.id}><a href={`#${s.id}`} className="-ml-px block min-h-8 coarse:min-h-tap coarse:py-2.5 border-l-2 border-transparent py-1 pl-3 text-small text-brown-muted hover:border-pink hover:text-pink">{s.heading}</a></li>
                 ))}
-                {!policy.published && <li><a href="#decisions" className="-ml-px block min-h-8 border-l-2 border-transparent py-1 pl-3 text-small text-brown-muted hover:border-pink hover:text-pink">{t('pages.policy.undecided')}</a></li>}
+                {!policy.published && <li><a href="#decisions" className="-ml-px block min-h-8 coarse:min-h-tap coarse:py-2.5 border-l-2 border-transparent py-1 pl-3 text-small text-brown-muted hover:border-pink hover:text-pink">{t('pages.policy.undecided')}</a></li>}
               </ul>
             </nav>
 
@@ -78,7 +78,7 @@ function PolicyPage({ slug }) {
                 <h2 id="related-h" className="text-h4">{t('pages.policy.otherPolicies')}</h2>
                 <ul className="mt-3 flex flex-wrap gap-2">
                   {policy.related.map((r) => (
-                    <li key={r.to}><Link to={r.to} className="inline-flex min-h-9 items-center rounded-full border border-brown/25 px-3.5 text-small text-brown hover:border-pink hover:text-pink">{r.title}</Link></li>
+                    <li key={r.to}><Link to={r.to} className="inline-flex min-h-9 coarse:min-h-tap items-center rounded-full border border-brown/25 px-3.5 text-small text-brown hover:border-pink hover:text-pink">{r.title}</Link></li>
                   ))}
                 </ul>
                 <p className="mt-4 text-small text-brown-muted">{t.rich('pages.policy.questions', { faq: (s) => <Link to="/faq" className="text-pink underline underline-offset-4">{s}</Link>, contact: (s) => <Link to="/contact" className="text-pink underline underline-offset-4">{s}</Link> })}</p>

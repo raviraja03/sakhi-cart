@@ -16,7 +16,7 @@ import NoResults from './NoResults.jsx';
 import ResultsToolbar from './ResultsToolbar.jsx';
 import { useT } from '../../i18n/useT.js';
 
-const GRID = 'grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-5';
+const GRID = 'grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-y-8 md:grid-cols-3 md:gap-x-5';
 
 export function ProductGridSkeleton({ count = 12 }) {
   const t = useT();
@@ -125,11 +125,13 @@ export default function CatalogListing({ scope, collection, hide = [], pageSize 
         </div>
       </div>
 
+      {/* Below lg the filters open in a bottom sheet (thumb reach). Choices apply at once, as in the sidebar; the footer
+          button shows the result count and closes the sheet. */}
       <Drawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        side="left"
-        title={t('catalog.filters')}
+        side="bottom"
+        title={hasFilters ? t('catalog.filtersCount', { count: params.activeCount }) : t('catalog.filters')}
         footer={
           <div className="grid grid-cols-[auto_1fr] gap-2">
             <Button variant="ghost" onClick={params.clearAll} disabled={!hasFilters}>{t('common.clearAll')}</Button>

@@ -125,8 +125,20 @@ export default function CartPage() {
         breadcrumbs={[{ label: t('nav.home'), to: '/' }, { label: t('shop.crumbs.cart') }]}
       />
 
-      <div className="container-page grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
+      <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
         <div className="min-w-0 space-y-5">
+          {/* Phones and tablets: the total and the checkout link at the top, so they need not scroll past every item and
+              the coupon form. Same total and same link as the summary below (which stays the full breakdown). */}
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-white p-4 shadow-card lg:hidden">
+            <div className="min-w-0">
+              <p className="text-caption text-brown-muted">{t('shop.cart.quickTotal', { items: t('common.items', { count: totals.itemCount }) })}</p>
+              <p className="text-h4 font-semibold text-brown">{formatINR(totals.totalPaise)}</p>
+            </div>
+            <Button as={Link} to="/checkout" rightIcon={ArrowRight} className="shrink-0" aria-disabled={unavailable.length > 0 || undefined} onClick={(e) => unavailable.length > 0 && e.preventDefault()}>
+              {t('shop.cart.quickCheckout')}
+            </Button>
+          </div>
+
           {liveData ? (
             <p className="flex items-start gap-2 text-small text-brown-muted">
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

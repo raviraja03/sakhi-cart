@@ -26,14 +26,14 @@ export function SpecsTable({ product }) {
   const t = useT();
   const s = (k) => t(`product.specs.${k}`);
   const rows = [
-    [s('craft'), <Link key="c" to={`/crafts/${product.craftSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600">{product.craftName}</Link>],
+    [s('craft'), <Link key="c" to={`/crafts/${product.craftSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600 coarse:inline-block coarse:-my-3 coarse:py-3">{product.craftName}</Link>],
     [s('materials'), product.materials.join(', ') || null],
     [s('colour'), product.colour],
     [s('dimensions'), product.dimensions],
     [s('weight'), formatWeight(product.weightGrams)],
     [s('care'), product.careInstructions],
-    [s('origin'), <Link key="o" to={`/regions/${product.regionSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600">{product.sellerLocation}</Link>],
-    [s('madeBy'), <Link key="s" to={`/sellers/${product.sellerSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600">{product.sellerName}</Link>],
+    [s('origin'), <Link key="o" to={`/regions/${product.regionSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600 coarse:inline-block coarse:-my-3 coarse:py-3">{product.sellerLocation}</Link>],
+    [s('madeBy'), <Link key="s" to={`/sellers/${product.sellerSlug}`} className="text-pink underline underline-offset-4 hover:text-pink-600 coarse:inline-block coarse:-my-3 coarse:py-3">{product.sellerName}</Link>],
     [s('sku'), product.sku],
   ].filter(([, value]) => value);
 
@@ -113,7 +113,7 @@ export function SellerCard({ seller, product }) {
       </div>
       {seller?.tagline && <p className="mt-3 text-small font-medium text-brown">{seller.tagline}</p>}
       {seller?.story && <p className="mt-2 text-small text-brown-muted">{seller.story}</p>}
-      <Button as={Link} to={`/sellers/${product.sellerSlug}`} variant="secondary" size="sm" className="mt-4" fullWidth>
+      <Button as={Link} to={`/sellers/${product.sellerSlug}`} variant="secondary" size="sm" className="mt-4 h-auto !whitespace-normal py-2 text-center" fullWidth>
         {t('product.seller.visit', { name: product.sellerName })}
       </Button>
     </aside>
@@ -146,15 +146,15 @@ export function ShippingReturns({ product }) {
         {product.stockStatus === 'made_to_order' && (
           <p className="mt-2 font-medium text-brown">{product.leadTimeDays ? s('madeToOrderDays', { count: product.leadTimeDays }) : s('madeToOrder')}</p>
         )}
-        <p className="mt-2"><Link to="/shipping-policy" className="text-pink underline underline-offset-4">{s('shippingPolicy')}</Link></p>
+        <p className="mt-2"><Link to="/shipping-policy" className="text-pink underline underline-offset-4 coarse:inline-flex coarse:min-h-tap coarse:items-center">{s('shippingPolicy')}</Link></p>
       </Disclosure>
       <Disclosure icon={Undo2} title={s('returnsTitle')}>
         <p>{s('returnsBody')}</p>
         <p className="mt-2">{s('returnsPending')}</p>
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-          <Link to="/returns-and-exchange" className="text-pink underline underline-offset-4">{s('returnsLink')}</Link>
-          <Link to="/refund-policy" className="text-pink underline underline-offset-4">{s('refundsLink')}</Link>
-          <Link to="/cancellation-policy" className="text-pink underline underline-offset-4">{s('cancellationLink')}</Link>
+          <Link to="/returns-and-exchange" className="text-pink underline underline-offset-4 coarse:inline-block coarse:-my-3 coarse:py-3">{s('returnsLink')}</Link>
+          <Link to="/refund-policy" className="text-pink underline underline-offset-4 coarse:inline-block coarse:-my-3 coarse:py-3">{s('refundsLink')}</Link>
+          <Link to="/cancellation-policy" className="text-pink underline underline-offset-4 coarse:inline-block coarse:-my-3 coarse:py-3">{s('cancellationLink')}</Link>
         </p>
       </Disclosure>
     </div>

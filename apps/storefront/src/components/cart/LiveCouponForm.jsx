@@ -46,7 +46,7 @@ export default function LiveCouponForm() {
         <div className={`mt-3 flex items-start gap-2 rounded-md border p-3 text-small ${coupon.applied ? 'border-leaf/30 bg-leaf-50 text-leaf-600' : 'border-gold bg-gold-50 text-brown'}`}>
           {coupon.applied ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> : <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}
           <p className="min-w-0 flex-1">{coupon.applied ? t('cart.coupon.appliedLive', { code: coupon.code }) : t('cart.coupon.notApplied', { code: coupon.code, message: coupon.message })}</p>
-          <button type="button" onClick={() => { remove(); setAnnounce(t('cart.coupon.removed')); }} aria-label={t('cart.coupon.remove', { code: coupon.code })} className="-m-1 grid size-8 shrink-0 place-items-center rounded hover:bg-black/5">
+          <button type="button" onClick={() => { remove(); setAnnounce(t('cart.coupon.removed')); }} aria-label={t('cart.coupon.remove', { code: coupon.code })} className="-m-1 grid size-8 shrink-0 place-items-center rounded hover:bg-black/5 coarse:-m-2 coarse:size-11">
             <X className="size-4" aria-hidden="true" />
           </button>
         </div>

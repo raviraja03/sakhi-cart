@@ -49,7 +49,7 @@ export default function NewsletterSection() {
               <div>
                 <p className="font-medium text-brown">{t('home.newsletter.doneTitle')}</p>
                 <p className="text-small text-brown-muted">{t('home.newsletter.doneBody', { email: done })}</p>
-                <button type="button" onClick={() => setDone(null)} className="mt-2 text-small font-medium text-pink underline underline-offset-4">{t('home.newsletter.again')}</button>
+                <button type="button" onClick={() => setDone(null)} className="mt-2 text-small font-medium text-pink underline underline-offset-4 coarse:min-h-tap">{t('home.newsletter.again')}</button>
               </div>
             </div>
           ) : (

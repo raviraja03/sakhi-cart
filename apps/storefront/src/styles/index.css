@@ -3,6 +3,28 @@
 @tailwind utilities;
 
 @layer base {
+  /* Height reserved for the mobile bottom navigation (components/layout/BottomNav.jsx). It is 0 unless the bar is
+     shown and the screen is below the lg breakpoint; the bar that is shown is named by <html data-bottom-bar>
+     (hooks/useBottomBar.js): the bottom navigation, or the product page's purchase bar, which replaces it there. Page
+     padding and toasts use it so nothing is hidden behind the bar. */
+  :root {
+    --bottom-nav-h: 0px;
+  }
+  @media (max-width: 1023.98px) {
+    html[data-bottom-bar='nav'] {
+      --bottom-nav-h: calc(3.75rem + env(safe-area-inset-bottom));
+    }
+    html[data-bottom-bar='product'] {
+      --bottom-nav-h: calc(4.5rem + env(safe-area-inset-bottom));
+    }
+  }
+  /* Landscape phones: the bottom navigation is a slim 3rem row (see the short: classes in BottomNav.jsx). */
+  @media (max-width: 1023.98px) and (orientation: landscape) and (max-height: 540px) {
+    html[data-bottom-bar='nav'] {
+      --bottom-nav-h: calc(3rem + env(safe-area-inset-bottom));
+    }
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
@@ -71,6 +93,33 @@
     @apply mx-auto w-full max-w-container;
     padding-left: max(theme('spacing.gutter'), env(safe-area-inset-left));
     padding-right: max(theme('spacing.gutter'), env(safe-area-inset-right));
+  }
+
+  /* Below md, a grid with this class becomes one row that scrolls sideways with snapping (homepage sections), so a
+     phone shows the first cards and a peek of the next instead of a long stack. From md up the element's own grid
+     classes apply. Item width: --rail-item (default 78%). The doubled class outranks the grid utilities whatever
+     their order. Touch users swipe; keyboard users Tab through the links, which scrolls them into view. */
+  @media (max-width: 767.98px) {
+    .rail-mobile.rail-mobile {
+      display: flex;
+      gap: 0.75rem;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      margin-inline: calc(-1 * max(theme('spacing.gutter'), env(safe-area-inset-left)));
+      padding-inline: max(theme('spacing.gutter'), env(safe-area-inset-left));
+      scroll-padding-inline: max(theme('spacing.gutter'), env(safe-area-inset-left));
+      padding-bottom: 0.5rem;
+    }
+    .rail-mobile.rail-mobile::-webkit-scrollbar {
+      display: none;
+    }
+    .rail-mobile.rail-mobile > * {
+      flex: 0 0 var(--rail-item, 78%);
+      min-width: 0;
+      scroll-snap-align: start;
+    }
   }
 
   /* Subtle block-print inspired dot motif — used sparingly as an accent. */

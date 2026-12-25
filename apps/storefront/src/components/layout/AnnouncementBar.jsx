@@ -42,8 +42,8 @@ export default function AnnouncementBar({ messages: given }) {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div className="container-page relative flex min-h-10 items-center justify-center gap-3 py-2 pr-9">
-        {!liveData && <span className="hidden shrink-0 rounded-sm bg-gold px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brown sm:inline">{t('nav.announcement.demo')}</span>}
+      <div className="container-page relative flex min-h-10 items-center justify-center gap-3 py-2 pr-9 coarse:min-h-11 coarse:pr-12">
+        {!liveData && <span className="hidden shrink-0 rounded-sm bg-gold px-1.5 py-0.5 text-caption font-semibold uppercase tracking-wider text-brown sm:inline">{t('nav.announcement.demo')}</span>}
         <p key={current.id} className="animate-fade-in text-center text-caption sm:text-small">
           {current.text}{' '}
           {current.to && current.cta && (current.to.startsWith('/') && !current.to.startsWith('//')
@@ -54,7 +54,7 @@ export default function AnnouncementBar({ messages: given }) {
           type="button"
           onClick={() => setDismissed(true)}
           aria-label={t('nav.announcement.dismiss')}
-          className="absolute right-gutter top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded text-ivory/80 hover:bg-white/10 hover:text-ivory"
+          className="absolute right-gutter top-1/2 grid size-8 -translate-y-1/2 coarse:-mr-2 coarse:size-11 place-items-center rounded text-ivory/80 hover:bg-white/10 hover:text-ivory"
         >
           <X className="size-4" aria-hidden="true" />
         </button>
