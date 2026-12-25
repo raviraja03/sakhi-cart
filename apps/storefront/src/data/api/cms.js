@@ -71,8 +71,11 @@ export async function getHomepage() {
     sections: data.sections.map((s) => s.key),
     config: Object.fromEntries(data.sections.map((s) => [s.key, s.config ?? {}])),
     banners: data.banners.map((b) => ({
-      id: b.id, placement: b.placement, title: b.title, subtitle: b.subtitle ?? '', altText: b.altText ?? '', linkUrl: b.linkUrl ?? null,
+      id: b.id, placement: b.placement, title: b.title ?? '', subtitle: b.subtitle ?? '', altText: b.altText ?? '', linkUrl: b.linkUrl ?? null,
       imageUrl: b.imageUrl ?? null, imageSmallUrl: b.imageSmallUrl ?? null,
+      // Phase 3: Hindi text, button labels and the optional phone image (absent from APIs older than migration 0021).
+      titleHi: b.titleHi ?? '', subtitleHi: b.subtitleHi ?? '', altTextHi: b.altTextHi ?? '', ctaLabel: b.ctaLabel ?? '', ctaLabelHi: b.ctaLabelHi ?? '',
+      mobileImageUrl: b.mobileImageUrl ?? null, mobileImageSmallUrl: b.mobileImageSmallUrl ?? null,
     })),
   };
 }

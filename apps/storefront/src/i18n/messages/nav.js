@@ -30,7 +30,8 @@ export default {
     language: {
       label: 'Language',
       choose: 'Choose language',
-      current: 'Language: {name}',
+      // Starts with the button's visible abbreviation ({short}), so speech-input users can say what they see (WCAG 2.5.3).
+      current: '{short}, Language: {name}',
     },
     links: {
       shopByCategory: 'Shop by Category',
@@ -128,7 +129,7 @@ export default {
     language: {
       label: 'भाषा',
       choose: 'भाषा चुनें',
-      current: 'भाषा: {name}',
+      current: '{short}, भाषा: {name}',
     },
     links: {
       shopByCategory: 'श्रेणी के अनुसार खरीदें',

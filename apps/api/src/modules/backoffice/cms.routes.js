@@ -14,18 +14,28 @@ const plain = (max) => z.string().trim().max(max);
 const optionalPlain = (max) => plain(max).nullable().optional();
 const link = z.string().trim().max(300).refine((v) => v.startsWith('/') || /^https:\/\//.test(v), 'Use a path on this site (/shop) or an https:// link.');
 
+// Text in English (title, subtitle, altText, ctaLabel) and Hindi (the *Hi fields). A heading is needed in at least one
+// language; every other text field is optional, and the storefront falls back to the other language when one is empty.
+const heading = plain(120).min(2, 'At least 2 characters.').nullable().optional();
 const banner = z.object({
-  placement: z.enum(['HOME_HERO', 'HOME_STRIP', 'CATEGORY', 'ANNOUNCEMENT']), title: plain(120).min(2), subtitle: optionalPlain(240), altText: optionalPlain(200),
-  linkUrl: link.nullable().optional(), sortOrder: z.number().int().min(0).max(10000).default(0), startsAt: z.coerce.date().nullable().optional(), endsAt: z.coerce.date().nullable().optional(),
+  placement: z.enum(['HOME_HERO', 'HOME_STRIP', 'CATEGORY', 'ANNOUNCEMENT']), title: heading, titleHi: heading,
+  subtitle: optionalPlain(240), subtitleHi: optionalPlain(240), altText: optionalPlain(200), altTextHi: optionalPlain(200),
+  ctaLabel: optionalPlain(40), ctaLabelHi: optionalPlain(40), linkUrl: link.nullable().optional(), sortOrder: z.number().int().min(0).max(10000).default(0), startsAt: z.coerce.date().nullable().optional(), endsAt: z.coerce.date().nullable().optional(),
   isActive: z.boolean().default(true),
 }).strict();
 const window = (v) => !v.startsAt || !v.endsAt || v.endsAt > v.startsAt;
+const hasHeading = (v) => Boolean(v.title || v.titleHi);
+// Which of a banner's two pictures an upload or removal is for: the main (desktop) image or the phone image.
+const imageVariant = z.object({ variant: z.enum(['desktop', 'mobile']).default('desktop') }).strict();
 cmsRouter.get('/admin/cms/banners', manage, async (req, res) => ok(req, res, await svc.listBanners()));
-cmsRouter.post('/admin/cms/banners', manage, validate({ body: banner.refine(window, { message: 'The end must be after the start.', path: ['endsAt'] }) }), async (req, res) => created(req, res, await svc.saveBanner(req, null, req.valid.body)));
+cmsRouter.post('/admin/cms/banners', manage, validate({ body: banner.refine(hasHeading, { message: 'Give a heading in English or Hindi.', path: ['title'] }).refine(window, { message: 'The end must be after the start.', path: ['endsAt'] }) }), async (req, res) => created(req, res, await svc.saveBanner(req, null, req.valid.body)));
 cmsRouter.patch('/admin/cms/banners/:id', manage, validate({ params: idParams, body: banner.partial().strict().refine(nonEmpty, 'Provide at least one field.').refine(window, { message: 'The end must be after the start.', path: ['endsAt'] }) }), async (req, res) =>
   ok(req, res, await svc.saveBanner(req, req.valid.params.id, req.valid.body)));
 cmsRouter.delete('/admin/cms/banners/:id', manage, validate({ params: idParams }), async (req, res) => ok(req, res, await svc.deleteBanner(req, req.valid.params.id)));
-cmsRouter.post('/admin/banners/:id/image', manage, imageUpload, validate({ params: idParams }), async (req, res) => created(req, res, await svc.setImage(req, 'banner', req.valid.params.id, req.file.buffer)));
+cmsRouter.post('/admin/banners/:id/image', manage, imageUpload, validate({ params: idParams, query: imageVariant }), async (req, res) =>
+  created(req, res, await svc.setImage(req, 'banner', req.valid.params.id, req.file.buffer, req.valid.query.variant)));
+cmsRouter.delete('/admin/banners/:id/image', manage, validate({ params: idParams, query: imageVariant }), async (req, res) =>
+  ok(req, res, await svc.removeBannerImage(req, req.valid.params.id, req.valid.query.variant)));
 cmsRouter.post('/admin/cms/pages/:id/image', manage, imageUpload, validate({ params: idParams }), async (req, res) => created(req, res, await svc.setImage(req, 'page', req.valid.params.id, req.file.buffer)));
 
 cmsRouter.get('/admin/cms/homepage-sections', manage, async (req, res) => ok(req, res, await svc.listSections()));

@@ -4,7 +4,8 @@ import { X } from 'lucide-react';
 import { announcements as demoMessages } from '../../data/demo/content.js';
 import { liveData } from '../../data/api/source.js';
 import { useHomepageCms } from '../../hooks/queries.js';
-import { useT } from '../../i18n/useT.js';
+import { useLanguage, useT } from '../../i18n/useT.js';
+import { bannerField } from '../../lib/bannerText.js';
 
 const INTERVAL_MS = 6000;
 
@@ -16,9 +17,12 @@ const INTERVAL_MS = 6000;
  */
 export default function AnnouncementBar({ messages: given }) {
   const t = useT();
+  const { lang } = useLanguage();
   const cms = useHomepageCms();
   const live = (cms.data?.banners ?? []).filter((b) => b.placement === 'ANNOUNCEMENT')
-    .map((b) => ({ id: b.id, text: b.title, cta: b.subtitle || (b.linkUrl ? t('nav.announcement.findOutMore') : ''), to: b.linkUrl }));
+    // Text in the visitor's language, falling back to the other language (banners may be written in one language only).
+    .map((b) => ({ id: b.id, text: bannerField(b, 'title', lang)?.text ?? '', cta: bannerField(b, 'subtitle', lang)?.text || (b.linkUrl ? t('nav.announcement.findOutMore') : ''), to: b.linkUrl }))
+    .filter((m) => m.text);
   const messages = given ?? (liveData ? live : demoMessages);
   const [dismissed, setDismissed] = useState(false);
   const [index, setIndex] = useState(0);

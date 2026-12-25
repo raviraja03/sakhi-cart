@@ -34,7 +34,7 @@ What a live build still takes from `src/data`:
 | Best sellers, new arrivals, collections | `/collections`, `/catalogue/search?collection=…` | Rule or manual collections set up in the admin panel |
 | Product page | `/products/:slug`, `/products/:slug/related` | Real photos, variants with their own price and stock, seller, verified provenance |
 | Seller profiles, crafts, regions | `/sellers…`, `/crafts…`, `/regions…` | Only active, approved sellers |
-| Homepage banners, section order and visibility | `/cms/homepage` | A live `HOME_HERO` banner supplies the hero's eyebrow, text, link and centre photo. `ANNOUNCEMENT` banners fill the top strip |
+| Homepage banners, section order and visibility | `/cms/homepage` | Live `HOME_HERO` banners become the homepage carousel (`HeroCarousel`: Hindi or English text with fallback to the other language, separate phone image); with none, the standard hero shows. `ANNOUNCEMENT` banners fill the top strip |
 | Artisan stories and journal | `/cms/stories`, `/cms/journal`, `/cms/pages/:slug` | Shown first, then the built-in craft guides. A story about a seller links to that seller |
 | Impact figures | `/catalogue/stats` | Counted live. Nothing is estimated |
 | Image credits | `/catalogue/image-credits` | Product photos that carry a credit |

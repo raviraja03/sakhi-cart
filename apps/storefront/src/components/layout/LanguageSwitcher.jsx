@@ -72,7 +72,7 @@ export default function LanguageSwitcher({ variant = 'compact', className }) {
         type="button"
         aria-expanded={open}
         aria-controls={listId}
-        aria-label={t('nav.language.current', { name: info.label })}
+        aria-label={t('nav.language.current', { short: info.short, name: info.label })}
         title={t('nav.language.choose')}
         onClick={() => setOpen((o) => !o)}
         className={cn(

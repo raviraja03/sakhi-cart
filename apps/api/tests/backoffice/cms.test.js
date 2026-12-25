@@ -33,6 +33,71 @@ describe('admin: content (CMS)', () => {
     assert.ok(home.banners[0].imageUrl);
   });
 
+  it('keeps Hindi and English banner text, a button label and a separate phone image (Phase 3)', async () => {
+    const e = await editor();
+    // A heading is needed in at least one language.
+    await e.post('/admin/cms/banners', { placement: 'HOME_HERO', subtitle: 'No heading' }).expect(400);
+    // Hindi only is allowed.
+    const hiOnly = (await e.post('/admin/cms/banners', { placement: 'HOME_HERO', titleHi: 'दिवाली उपहार', subtitleHi: 'हाथ से बने दीये', ctaLabelHi: 'अभी देखें', sortOrder: 2 }).expect(201)).body.data;
+    assert.equal(hiOnly.title, null);
+    assert.equal(hiOnly.titleHi, 'दिवाली उपहार');
+    // Both languages.
+    const both = (await e.post('/admin/cms/banners', {
+      placement: 'HOME_HERO', title: 'Festive gifts', titleHi: 'त्योहार के उपहार', subtitle: 'Made by women artisans', subtitleHi: 'महिला कारीगरों द्वारा बनाए गए',
+      ctaLabel: 'Shop gifts', ctaLabelHi: 'उपहार खरीदें', altText: 'Brass diyas', altTextHi: 'पीतल के दीये', linkUrl: '/collections/festive', sortOrder: 1,
+    }).expect(201)).body.data;
+    assert.equal(both.ctaLabel, 'Shop gifts');
+    assert.equal(both.altTextHi, 'पीतल के दीये');
+    // Removing the only heading is refused; removing one of two is fine.
+    await e.patch(`/admin/cms/banners/${hiOnly.id}`, { titleHi: null }).expect(400);
+    await e.patch(`/admin/cms/banners/${both.id}`, { titleHi: null }).expect(200);
+    await e.patch(`/admin/cms/banners/${both.id}`, { titleHi: 'त्योहार के उपहार' }).expect(200);
+    await e.post('/admin/cms/banners', { placement: 'HOME_HERO', title: 'x', ctaLabel: 'y'.repeat(41) }).expect(400);
+
+    // Main and phone images are stored separately; a phone image is optional.
+    const wide = await sharp({ create: { width: 1600, height: 600, channels: 3, background: '#c81050' } }).png().toBuffer();
+    const tall = await sharp({ create: { width: 800, height: 1000, channels: 3, background: '#176b3a' } }).png().toBuffer();
+    const upload = (id, buf, variant) => request(app).post(`/api/v1/admin/banners/${id}/image${variant ? `?variant=${variant}` : ''}`).set(bearer(e.token)).attach('file', buf, { filename: 'b.png', contentType: 'image/png' });
+    await upload(both.id, wide).expect(201);
+    const phone = await upload(both.id, tall, 'mobile').expect(201);
+    assert.match(phone.body.data.imageUrl, /\/media\/cms\//);
+    await upload(both.id, tall, 'tablet').expect(400);
+    await request(app).post(`/api/v1/admin/banners/${both.id}/image?variant=mobile`).set(bearer(e.token)).attach('file', Buffer.from('not an image'), { filename: 'b.txt', contentType: 'text/plain' }).expect(415);
+
+    let home = (await pub('/cms/homepage').expect(200)).body.data;
+    assert.deepEqual(home.banners.map((b) => b.titleHi), ['त्योहार के उपहार', 'दिवाली उपहार']);
+    const [first, second] = home.banners;
+    assert.ok(first.imageUrl && first.mobileImageUrl && first.mobileImageSmallUrl);
+    assert.notEqual(first.imageUrl, first.mobileImageUrl);
+    assert.equal(second.imageUrl, null);
+    assert.equal(second.mobileImageUrl, null);
+
+    // Removing the phone image keeps the main one.
+    const removed = (await e.delete(`/admin/banners/${both.id}/image?variant=mobile`).expect(200)).body.data;
+    assert.equal(removed.mobileImageUrl, null);
+    assert.ok(removed.imageUrl);
+    await e.delete(`/admin/banners/${both.id}/image`).expect(200);
+    home = (await pub('/cms/homepage').expect(200)).body.data;
+    assert.equal(home.banners[0].imageUrl, null);
+    const audit = await models.AuditLog.findAll({ where: { entityId: both.id, action: 'banner.image_remove' } });
+    assert.equal(audit.length, 2);
+
+    // Other roles still cannot manage banners or their images.
+    const support = await editor('SUPPORT_AGENT');
+    await support.delete(`/admin/banners/${both.id}/image?variant=mobile`).expect(403);
+  });
+
+  it('serves banners written before Phase 3 (English only, no phone image) unchanged', async () => {
+    const e = await editor();
+    await e.post('/admin/cms/banners', { placement: 'HOME_HERO', title: 'Old banner', subtitle: 'English only', linkUrl: '/shop' }).expect(201);
+    const [b] = (await pub('/cms/homepage').expect(200)).body.data.banners;
+    assert.equal(b.title, 'Old banner');
+    assert.equal(b.subtitle, 'English only');
+    assert.equal(b.titleHi, null);
+    assert.equal(b.ctaLabel, null);
+    assert.equal(b.mobileImageUrl, null);
+  });
+
   it('shows, hides and reorders homepage sections', async () => {
     const e = await editor();
     // Sections are reference data that survive between tests and runs, so do not assume the seeded order or visibility.

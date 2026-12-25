@@ -411,64 +411,151 @@ Page height on a 390px phone in Hindi, measured in screens:
 - On phones, live checkout keeps its order summary (which lists every item) after the form; the place-order button
   shows the total.
 
-### Client feedback Phase 3 plan: homepage banner carousel (not implemented, awaiting approval)
+### Client feedback Phase 3: homepage banner carousel
 
-**What the CMS already has** (inspected, no changes made):
-- Table `banners` (migration 0008): `placement` (`HOME_HERO`, `HOME_STRIP`, `CATEGORY`, `ANNOUNCEMENT`), `title`
-  (required), `subtitle`, `image_key`, `mobile_image_key`, `alt_text`, `link_url`, `sort_order`, `starts_at`,
-  `ends_at`, `is_active`; index on (placement, is_active, sort_order). There is no language column.
-- Admin: Content > Banners (`apps/admin/src/modules/cms/Banners.jsx`) creates, edits, orders, schedules, turns
-  on and off and deletes banners, and uploads an image (`POST /admin/banners/:id/image`). Any number of
-  `HOME_HERO` banners can exist already.
-- Images go through the product image pipeline: WebP, fitted inside 1600px (`imageUrl`) and 600px
-  (`imageSmallUrl`), never cropped or enlarged.
-- Public API: `GET /cms/homepage` returns `{ sections, banners }`. Only live banners (active and inside their
-  schedule) are returned, sorted by `sort_order`, each with `title`, `subtitle`, `altText`, `linkUrl`,
-  `imageUrl` and `imageSmallUrl`.
-- Storefront: `HomePage` uses only the first `HOME_HERO` banner (`banners.find(...)`) and passes it to
-  `HeroSection`, which puts its title, subtitle, link and image into the existing hero.
+Status: implemented and approved on branch `hindi-english-localization`. Migration 0021 is committed but not applied to
+any real database. It was applied only to the throwaway local test databases described under "Testing".
 
-**Verdict: no database or API change is needed for the carousel itself.** Multiple banners, their order,
-scheduling, admin control and both image sizes already exist.
+**What already existed and was reused.**
+- The `banners` table (migration 0008), including `mobile_image_key`, which nothing used until now.
+- Admin CRUD, ordering (`sort_order`), scheduling (`starts_at`/`ends_at`), on/off (`is_active`) and the `cms.manage`
+  permission.
+- The image pipeline: content-type check, sharp re-encoding to WebP, `<key>.webp` fitted inside 1600px and
+  `<key>-sm.webp` inside 600px.
+- `GET /cms/homepage`, which returns only live banners, sorted.
+- The Phase 1 language store.
+- Nothing was duplicated and no dependency was added.
 
-**Proposed storefront work** (apps/storefront only):
-1. `HomePage` passes every live `HOME_HERO` banner, in API order. With 0 banners (and in demo mode, which makes
-   no API calls) the current hero is shown unchanged. With 1 banner it is a single slide with no controls.
-2. New `components/home/HeroCarousel.jsx`:
-   - Swipe: a CSS scroll-snap track (`overflow-x-auto snap-x snap-mandatory`, one slide per view). The browser's
-     own scrolling gives momentum and vertical page scroll on phones; no library is needed.
-   - Keyboard: previous and next buttons, plus Left and Right arrow keys while focus is in the carousel.
-     Hidden slides are `inert`, so Tab only reaches the visible slide's link.
-   - Pagination: one dot button per slide (44px tap area on touch screens), `aria-current` on the active dot,
-     named "Slide 2 of 4" in English and the Hindi equivalent.
-   - Semantics: `<section aria-roledescription="carousel">` with a translated label; each slide
-     `role="group" aria-roledescription="slide"`; a polite live region announces the slide only after a user action.
-   - Motion: no autoplay by default. If the client wants autoplay, it pauses on hover, focus and touch, has a
-     visible pause button, and never runs when `prefers-reduced-motion: reduce` is set. Reduced motion also
-     switches the smooth slide scroll to an instant jump.
-   - Images: a `<picture>`/`<img>` with `srcSet="imageSmallUrl 600w, imageUrl 1600w"` and
-     `sizes="100vw"` (capped by the container width on desktop). The first slide is `loading="eager"` with
-     `fetchPriority="high"`; the others are `loading="lazy"` and `decoding="async"`. Every slide has a fixed
-     aspect ratio (for example 4:5 on phones, 16:7 from `md`) with `object-cover`, so nothing shifts while images
-     load (CLS 0). `alt` comes from `altText`, falling back to the title.
-   - Text over images: title, subtitle and the link button on a gradient scrim for contrast; long Hindi titles
-     wrap (no truncation).
-3. Translations: all carousel controls and labels go in `i18n/messages/home.js` (English and Hindi). Banner text
-   itself is shown as the admin typed it, because banners have one language only (same as Phase 1).
-4. Tests: unit tests for 0, 1 and several banners, dots, arrows, arrow keys, `inert` slides, reduced motion and
-   Hindi labels; then the 20-viewport audit (overflow, CLS, tap targets, image sizes) in both languages.
+**Database (migration `0021_banner_translations.sql`).**
+- New nullable columns on `banners`: `title_hi`, `subtitle_hi`, `alt_text_hi`, `cta_label`, `cta_label_hi`.
+- The existing `title`, `subtitle` and `alt_text` keep their data and now mean the English text.
+- `title` is no longer required on its own; a new check, `banners_has_title`, requires a heading in at least one language.
+- Impact on existing rows: none. No data is changed on the way up. Every existing banner has a `title`, so it passes
+  the check and shows exactly as before.
+- The change is additive: the previous API, admin and storefront keep working on the new schema.
+- Rollback (`migrate:down`): first copies a Hindi-only heading into `title`, so no heading is lost; then restores
+  `NOT NULL` and drops the five columns. The Hindi and button-label text is lost on rollback, so back up first.
+- Tested: the full revert of every migration and re-apply (`tests/migrations.test.js`) and the model drift check pass.
+- The generated model (`definitions/content.js`) was regenerated from the migrated local test database and matches
+  the generator byte for byte.
 
-**Optional items that would need approval because they change the API or database:**
-- Phone-specific banner image: `mobile_image_key` exists in the table and the model, but the admin form and the
-  API do not use it. Adding it would mean an additive API change (one new upload option in admin, two extra
-  optional fields such as `mobileImageUrl` in the public response). Without it, the carousel crops the one image
-  with `object-cover`, so admins should keep the main subject in the centre; a short note in the admin form can say so.
-- Banner text in both languages: needs new columns (for example `title_hi`, `subtitle_hi`, `alt_text_hi`) or a
-  translation table, a migration and admin fields. This is the same content-translation question left open in Phase 1.
+**API changes** (additive; existing clients keep working):
+- `POST/PATCH /admin/cms/banners`:
+  - New optional fields: `titleHi`, `subtitleHi`, `altTextHi` (limits 120/240/200, as for English), `ctaLabel` and
+    `ctaLabelHi` (up to 40).
+  - `title` became optional; a request needs `title` or `titleHi` (400 otherwise, also on a PATCH that would leave none).
+- `POST /admin/banners/:id/image?variant=desktop|mobile`: the default is `desktop`, as before; `mobile` stores the phone
+  image in `mobile_image_key`.
+- New: `DELETE /admin/banners/:id/image?variant=desktop|mobile` removes that image (files and reference). It is
+  audited as `banner.image_remove`, like categories.
+- Both image routes keep `cms.manage` (RBAC unchanged), the existing size limit (`IMAGE_UPLOAD_MAX_BYTES`, default 8 MB)
+  and the content-based type check (JPG, PNG, WebP; minimum 400px on the shorter side).
+- Deleting a banner now also removes its phone image files.
+- Banner responses (admin and `GET /cms/homepage`) add `titleHi`, `subtitleHi`, `altTextHi`, `ctaLabel`, `ctaLabelHi`,
+  `mobileImageUrl` and `mobileImageSmallUrl`.
+- OpenAPI updated.
 
-**Testing limitation to decide:** demo mode never calls the API, so it shows no CMS banners. Testing the carousel
-in the browser needs either an isolated local API with its own test database (never the VPS), or clearly labelled
-demo slides that appear only in demo mode, never in live mode.
+**Admin** (`apps/admin/src/modules/cms/Banners.jsx`):
+- The editor has an "English" and a "हिंदी (Hindi)" group, each with heading, description, button label and alt text.
+  The Hindi inputs carry `lang="hi"`. A note explains the fallback rule; the form refuses a banner with no heading.
+- Each banner card shows separate desktop and phone image slots: a preview in the shape the storefront uses (8:3 and
+  3:2), upload or replace, remove (with a confirmation), and size guidance.
+- The browser checks type and size before uploading; the API checks again.
+- Badges show which languages are filled in. The state badge now tells "Ended" (past its end date) apart from "Scheduled".
+
+**Storefront.**
+- `HomePage` shows every live `HOME_HERO` banner, in the API's order, in `components/home/HeroCarousel.jsx`. With no
+  live banner, and in the demo build (no CMS), the existing `HeroSection` stays unchanged. While the CMS loads, a
+  placeholder with the carousel's shape holds the space.
+- `lib/bannerText.js` picks each field in the visitor's language and falls back to the other language. Text shown
+  from the other language carries its own `lang` attribute.
+- With no button label in either language, the site's own "Shop now"/"अभी खरीदें" is used.
+- The button shows only when the banner has a link.
+- Switching language updates the slides at once, without a reload.
+- The announcement bar uses the same fallback, so a Hindi-only `ANNOUNCEMENT` banner no longer shows empty.
+- Layout:
+  - Phones: picture 3:2, with the text and controls below it on a white card.
+  - Tablets (768-1023px): 2:1, with the text over the picture on a dark gradient (text colours change when a slide has
+    no picture).
+  - Desktop: 8:3, at most 1216px wide.
+  - Landscape phones: 3:1 (`short:`).
+  - The heading is clamped to 3 lines and the description to 2-3, so text can never spill out of the picture.
+  - The page keeps one `h1` (screen-reader only); slide headings are `h2`.
+- Interaction:
+  - Swipe uses the browser's own horizontal scrolling with scroll snapping (`overscroll-x-contain`, no touch handlers),
+    so vertical page scrolling keeps working over the carousel.
+  - Previous/next buttons and dots. Dot names read "Slide 2 of 3: heading"; the active dot has `aria-current`.
+  - Arrow, Home and End keys work while focus is inside the carousel.
+  - `aria-roledescription` carousel/slide; slides that are not shown are `inert`.
+  - A polite live region announces the slide only after a user action.
+  - Tap targets are 44px on touch screens.
+- Motion: no autoplay. Under reduced motion, slides change without the sliding animation and the dot transition is off.
+- Images:
+  - A `<picture>` with a `(max-width: 767px)` source for the phone image when there is one; otherwise the desktop image
+    is cropped with `object-cover`.
+  - `srcset` lists the 600w and 1600w files.
+  - The first image is `loading="eager"` with `fetchpriority="high"`; the others are `loading="lazy"`.
+  - A fixed aspect-ratio box per breakpoint prevents layout shift.
+
+**Testing.**
+- `apps/api/.env` (VPS) was never used. API tests ran on `127.0.0.1:55432/sakhi_cart_test` (the project's embedded local
+  PostgreSQL; the test helper refuses any database not ending in `_test`).
+- Browser tests ran on the end-to-end runner's throwaway `sakhi_cart_e2e` on the same local server: `API_ENV_FILE=none`,
+  fake payment gateway, recreated on every run.
+- Test banners were created through the real admin API:
+  - one in both languages with a phone image;
+  - one Hindi-only with only a desktop image;
+  - one English-only with no image;
+  - plus an inactive, a future and an expired banner.
+- Browser: Microsoft Edge with device emulation (touch and pixel ratio 2 below 1024px and on portrait tablets). Swipes
+  are real touch events through the DevTools protocol. No real device was used.
+
+| Check | Result |
+|---|---|
+| API tests (whole suite) | 344 passed, including 2 new banner tests (both languages, heading rule, phone image upload/remove, type check, RBAC, audit; old English-only banners unchanged) |
+| Admin unit tests | 50 passed (4 new) |
+| Storefront unit tests | 524 passed (10 new for the carousel: language and fallback, buttons, dots, keys, swipe, `inert`, image priority and phone source, single and text-only banners; 1 new for the language button name) |
+| Lint | 0 errors (storefront keeps its one existing warning) |
+| Production builds | storefront and admin pass |
+| Live API: which banners are public | the 3 live banners in order; inactive, future and expired excluded |
+| Carousel in the browser: 14 viewports (320, 360, 375, 390, 414, 430, 768, 820, 912, 1024, 1280, 1440, 1920 wide, and 844x390 landscape) x Hindi and English = 28 runs | overflow 0; text outside the picture 0; layout shift at most 0.004; largest paint is the first banner image; phones load the phone image, 768px and up the desktop image; swipe left/right moves one slide, never scrolls the page sideways, and vertical swipes still scroll the page; keys move slides and land exactly on a slide (offset at most 0.13px); console errors 0 apart from the existing signed-out `/auth/refresh` 401 |
+| Language switch on a loaded page (390px) | Hindi heading changes to English at once, no reload |
+| Fallback with no live banner (banners switched off, then back on) | standard hero shown, then the carousel |
+| Admin in the browser against the live API | list and states, previews, saving English next to Hindi, no-heading refusal, phone image upload, refusal of a GIF, removal keeping the desktop image; no page errors |
+| Existing end-to-end suite (isolated database) | 9 of 9 passed after the language button fix below, including the axe audits of the storefront, seller dashboard and admin panel (before the fix: 7 passed, and the 2 axe audits failed on that button) |
+
+Carousel height on phones is 450-524px (56-70% of the screen), so the categories heading is visible below it. Tablets
+use 34-39% of the screen and desktops 47-63%.
+
+**Remaining issues and limitations.**
+- Fixed after review: the Phase 1 language button's accessible name ("Language: English") did not contain its visible
+  text ("EN"). axe reported `label-content-name-mismatch` (serious) on every storefront and seller page. The name now
+  starts with the visible abbreviation: "EN, Language: English" and "हि, भाषा: हिन्दी" (`nav.language.current` gets
+  `{short}`; WCAG 2.5.3, Label in Name). The language list and the menu drawer's buttons already used their visible
+  text as their name.
+- The local test harness: `vite preview` proxies `/api` but not `/media`, so uploaded images do not show in the
+  end-to-end preview. The browser tests routed `/media` to the API; production serves `/media` through Nginx.
+- A store that has no live banner sees the placeholder replaced by the standard hero once, on the first load.
+- The phone and desktop images keep the pipeline's 1600px maximum. That is enough for 1216px on desktop screens at
+  pixel ratio 1, but slightly soft on high-density desktop screens.
+- Emulation only; real iOS Safari and Android devices are still to be checked.
+
+**Migration commands, for when it is approved** (not run):
+1. Never run `npm run db:migrate -w apps/api` on this machine without checking the target first: `apps/api/.env` points
+   at the VPS database.
+2. On a server, the normal release (`deploy/api/remote-release.sh`, docs/PRODUCTION_DEPLOYMENT.md section 7) takes a
+   backup and applies pending migrations under a lock.
+3. To run it by hand after a backup, in `/srv/sakhicart/api/current/apps/api`:
+   ```
+   node database/cli.js migrate:status   # 0021_banner_translations should be the only pending migration
+   node database/cli.js migrate          # applies it
+   node database/cli.js migrate:status   # all applied
+   ```
+4. Deploy the API first, then the admin panel and the storefront. The new admin and storefront need the new API
+   fields; the old ones work with the new API.
+5. Rollback (only if needed, and it loses the Hindi and button-label text): `node database/cli.js migrate:down`
+   reverts just this migration. Production refuses it without `--confirm-production`, and the deployment guide prefers
+   a code rollback, because the schema change is additive.
 
 ## Hindi and English (client feedback, Phase 1)
 

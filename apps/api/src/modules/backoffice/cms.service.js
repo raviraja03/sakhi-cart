@@ -23,9 +23,13 @@ async function audited(req, action, entityType, entityId, before, after, transac
 
 // ---- Banners -------------------------------------------------------------------------------------------------------
 
+// English text in title/subtitle/altText/ctaLabel, Hindi in the *Hi fields (migration 0021). mobileImageUrl is the
+// optional phone picture; without it the storefront crops the main image.
 const toBanner = (b) => ({
-  id: b.id, placement: b.placement, title: b.title, subtitle: b.subtitle, altText: b.altText, linkUrl: b.linkUrl, sortOrder: b.sortOrder,
+  id: b.id, placement: b.placement, title: b.title, titleHi: b.titleHi, subtitle: b.subtitle, subtitleHi: b.subtitleHi,
+  altText: b.altText, altTextHi: b.altTextHi, ctaLabel: b.ctaLabel, ctaLabelHi: b.ctaLabelHi, linkUrl: b.linkUrl, sortOrder: b.sortOrder,
   startsAt: b.startsAt, endsAt: b.endsAt, isActive: b.isActive, ...withImage(b.imageKey),
+  mobileImageUrl: mediaUrl(b.mobileImageKey), mobileImageSmallUrl: mediaUrl(smallOf(b.mobileImageKey)),
   live: b.isActive && (!b.startsAt || new Date(b.startsAt) <= new Date()) && (!b.endsAt || new Date(b.endsAt) > new Date()),
 });
 
@@ -42,6 +46,9 @@ export async function saveBanner(req, id, input) {
       banner = await models.Banner.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
       if (!banner) throw ApiError.notFound('Banner not found.');
       before = toBanner(banner);
+      const title = 'title' in input ? input.title : banner.title;
+      const titleHi = 'titleHi' in input ? input.titleHi : banner.titleHi;
+      if (!title && !titleHi) throw ApiError.validation({ title: 'Give a heading in English or Hindi.' });
       await banner.update(input, { transaction });
     } else {
       banner = await models.Banner.create(input, { transaction });
@@ -58,14 +65,20 @@ export async function deleteBanner(req, id) {
     await banner.destroy({ transaction });
     await audited(req, 'banner.delete', 'banner', id, toBanner(banner), null, transaction);
   });
-  await removePublicImage(banner.imageKey);
+  await Promise.all([removePublicImage(banner.imageKey), removePublicImage(banner.mobileImageKey)]);
   return { deleted: true };
 }
 
-/** Sets the image of a banner (cms/<banner>/...) or a page hero (cms/<page>/...). */
-export async function setImage(req, kind, id, buffer) {
+/** Field that holds a banner's main (desktop) or phone image. */
+const bannerImageField = (variant) => (variant === 'mobile' ? 'mobileImageKey' : 'imageKey');
+
+/**
+ * Sets the image of a banner (cms/<banner>/...) or a page hero (cms/<page>/...). For a banner, variant 'mobile' sets the
+ * phone image instead of the main one.
+ */
+export async function setImage(req, kind, id, buffer, variant = 'desktop') {
   const model = kind === 'banner' ? models.Banner : models.CmsPage;
-  const field = kind === 'banner' ? 'imageKey' : 'heroImageKey';
+  const field = kind === 'banner' ? bannerImageField(variant) : 'heroImageKey';
   const record = await model.findByPk(id);
   if (!record) throw ApiError.notFound(kind === 'banner' ? 'Banner not found.' : 'Page not found.');
   const stored = await storePublicImage('cms', id, buffer);
@@ -81,6 +94,21 @@ export async function setImage(req, kind, id, buffer) {
   }
   await removePublicImage(previous);
   return { ...withImage(stored.key), width: stored.width, height: stored.height };
+}
+
+/** Removes a banner's main or phone image (the files and the reference). A banner without images shows its text only. */
+export async function removeBannerImage(req, id, variant = 'desktop') {
+  const field = bannerImageField(variant);
+  const banner = await models.Banner.findByPk(id);
+  if (!banner) throw ApiError.notFound('Banner not found.');
+  const previous = banner[field];
+  if (!previous) return toBanner(banner);
+  await sequelize.transaction(async (transaction) => {
+    await banner.update({ [field]: null }, { transaction });
+    await audited(req, 'banner.image_remove', 'banner', id, { [field]: previous }, { [field]: null }, transaction);
+  });
+  await removePublicImage(previous);
+  return toBanner(banner);
 }
 
 // ---- Homepage sections ------------------------------------------------------------------------------------------------

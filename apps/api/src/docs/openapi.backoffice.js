@@ -7,6 +7,7 @@ const okBody = (d = 'OK') => ({ description: d, content: json({ type: 'object', 
 const params = (path) => [...path.matchAll(/\{(\w+)\}/g)].map(([, name]) => ({ name, in: 'path', required: true, schema: { type: 'string' } }));
 const TAG = 'Admin panel';
 
+const variantParam = { name: 'variant', in: 'query', required: false, schema: { type: 'string', enum: ['desktop', 'mobile'], default: 'desktop' } };
 const op = (summary, path, { body = false, created = false, multipart = false, file = false } = {}) => ({
   tags: [TAG], summary, security: [{ bearerAuth: [] }], parameters: params(path),
   ...(body && { requestBody: { required: true, content: json({ type: 'object' }) } }),
@@ -80,7 +81,11 @@ const P = {
   '/admin/finance/reconciliation': { get: op('Reconciliation for a period (from, to)', '/admin/finance/reconciliation') },
   '/admin/cms/banners': { get: op('Banners', '/admin/cms/banners'), post: op('Create a banner', '/admin/cms/banners', { body: true, created: true }) },
   '/admin/cms/banners/{id}': { patch: op('Edit a banner', '/admin/cms/banners/{id}', { body: true }), delete: op('Delete a banner', '/admin/cms/banners/{id}') },
-  '/admin/banners/{id}/image': { post: op('Upload a banner image', '/admin/banners/{id}/image', { multipart: true, created: true }) },
+  // ?variant=desktop (default, the main image) or ?variant=mobile (the optional phone image).
+  '/admin/banners/{id}/image': {
+    post: { ...op('Upload a banner image (?variant=desktop|mobile)', '/admin/banners/{id}/image', { multipart: true, created: true }), parameters: [...params('/admin/banners/{id}/image'), variantParam] },
+    delete: { ...op('Remove a banner image (?variant=desktop|mobile)', '/admin/banners/{id}/image'), parameters: [...params('/admin/banners/{id}/image'), variantParam] },
+  },
   '/admin/cms/homepage-sections': { get: op('Homepage sections', '/admin/cms/homepage-sections') },
   '/admin/cms/homepage-sections/{id}': { patch: op('Show, hide or rename a section', '/admin/cms/homepage-sections/{id}', { body: true }) },
   '/admin/cms/homepage-sections/order': { put: op('Reorder sections', '/admin/cms/homepage-sections/order', { body: true }) },

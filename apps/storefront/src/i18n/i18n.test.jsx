@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderRoute, resetClientState } from '../tests/renderRoute.jsx';
@@ -120,7 +120,7 @@ describe('language preference', () => {
     expect(within(banner).getByRole('link', { name: 'सखी कार्ट, मुखपृष्ठ' })).toBeInTheDocument();
     expect(within(banner).getByRole('button', { name: 'मेन्यू खोलें' })).toBeInTheDocument();
 
-    await userEvent.click(within(banner).getByRole('button', { name: 'भाषा: हिन्दी' }));
+    await userEvent.click(within(banner).getByRole('button', { name: 'हि, भाषा: हिन्दी' }));
     await userEvent.click(within(banner).getByRole('button', { name: 'English' }));
 
     expect(within(banner).getByRole('button', { name: 'Open menu' })).toBeInTheDocument();
@@ -129,6 +129,18 @@ describe('language preference', () => {
 
     await router.navigate('/shop');
     await waitFor(() => expect(router.state.location.pathname).toBe('/shop'));
-    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Language: English' })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'EN, Language: English' })).toBeInTheDocument();
+  });
+
+  it('names the language button starting with its visible abbreviation, in both languages (WCAG 2.5.3)', async () => {
+    useLangStore.getState().setLang('hi');
+    renderRoute('/');
+    const button = () => within(screen.getByRole('banner')).getByRole('button', { name: /भाषा|Language/ });
+    await screen.findByRole('banner');
+    for (const [lang, visible] of [['hi', 'हि'], ['en', 'EN']]) {
+      act(() => useLangStore.getState().setLang(lang));
+      expect(button()).toHaveTextContent(visible);
+      expect(button().getAttribute('aria-label').startsWith(visible)).toBe(true);
+    }
   });
 });
