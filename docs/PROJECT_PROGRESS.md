@@ -1,6 +1,6 @@
 # Project progress
 
-Last updated: 25 December 2026 (client feedback, Phase 4: explore products by district)
+Last updated: 26 December 2026 (client feedback, Phase 5: GI tag authenticity verification)
 
 ## Client feedback implementation
 
@@ -14,7 +14,7 @@ migrated or deployed without approval.
 | 2 | Mobile and tablet optimisation (app-like, bottom navigation) | Complete and verified on 20 emulated viewports, pending approval (real devices not yet tested) |
 | 3 | Homepage banner carousel from the existing CMS banners | Complete and approved; migration 0021 committed but not applied (needs separate approval) |
 | 4 | Explore products by district (Rajasthan first) | Complete, review fixes applied; committed and pushed. Migration 0022 written and tested locally, not applied (needs separate approval). The homepage section ships hidden; open client decisions are listed in IMPLEMENTATION_NOTES.md |
-| 5 | GI tag authenticity: indicators, certificates, admin approval | Not started |
+| 5 | GI tag authenticity: indicators, certificates, admin approval | Complete, pending review; not committed. Migration 0023 written and tested locally, not applied (needs separate approval) |
 | 6 | Seller registration: only name, mobile, district and state required | Not started |
 
 Phase 1 covers the customer storefront: every fixed text of the shop, product, cart, checkout, order, account,
@@ -35,6 +35,8 @@ The final Phase 2 verification covered 20 viewports in Hindi and English (1,000 
 Phase 3 turns the live homepage hero banners into a carousel. It supports swipe, buttons, dots and arrow keys, has no autoplay, respects reduced motion, and loads the first image with high priority and the rest lazily. Each banner has text in Hindi and English, with fallback to the other language, and an optional phone image. With no live banner, the standard hero stays. It needs migration 0021, which adds five nullable banner columns; it is written and tested but not applied, and waits for separate approval. The API changes are additive. Admins manage both languages and both images in Content > Homepage banners. Details, migration commands and test results: IMPLEMENTATION_NOTES.md ("Client feedback Phase 3").
 
 Phase 4 adds a district master: migration 0022 creates a `districts` table under the existing state records in `regions`, with the 41 current districts of Rajasthan in English and Hindi. It also links each seller to a district through `sellers.district_id`, filled from the district and state the seller typed (the text is kept as typed). A product belongs to its seller's district. The homepage gets an "Explore products by district" section (search, Hindi and English names, real product counts), plus `/districts` and `/districts/:state/:district` pages, which reuse the catalogue grid, filters, sorting and pagination. The API adds `GET /districts`, `GET /districts/:state/:district` and a validated `district=<id>` filter on catalogue search. Admins can link a seller whose spelling did not match (Sellers > seller > Storefront district); an admin link is never overwritten by automatic matching. The homepage section is added hidden, and an admin turns it on in Content > Homepage sections. Product pages show the linked district as the seller location. Details: IMPLEMENTATION_NOTES.md ("Client feedback Phase 4").
+
+Phase 5 adds GI tag verification on top of the existing claim, evidence, audit and notification systems. Migration 0023 adds GI fields to `product_provenance` (GI name, proprietor, authorised user and number, place and state of origin, validity date) and the statuses under review, correction required and withdrawn. Sellers apply per product at Seller portal > GI verification (Hindi and English): details, private documents, a review-and-submit step, then tracking, corrections and resubmission; a registration number is optional. Reviewers with `products.verify_claims` use the new admin page GI verification: queue with status tabs and search, case view with documents and history, start review, approve (optional validity date), request correction and reject (remarks required). The storefront shows the "Verified GI" badge and a GI section on the product page only for an approved claim whose validity has not passed and that has a GI name and an origin (GI claims approved before Phase 5 lack these and show no badge until completed and approved again); drafts, pending, rejected and withdrawn claims show nothing. Every action is audited and the seller is notified. Details: IMPLEMENTATION_NOTES.md ("Client feedback Phase 5").
 
 ## Milestone 1: Premium client-demo customer website
 

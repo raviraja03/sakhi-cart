@@ -28,7 +28,7 @@ describe('ProvenanceBadges', () => {
       />,
     );
     expect(screen.getByText('Handmade')).toBeInTheDocument();
-    expect(screen.getByText('GI Tag')).toBeInTheDocument();
+    expect(screen.getByText('Verified GI')).toBeInTheDocument();
     expect(screen.queryByText('ODOP')).not.toBeInTheDocument();
     expect(screen.queryByText('SHG')).not.toBeInTheDocument();
   });

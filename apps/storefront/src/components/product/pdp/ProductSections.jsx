@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { BadgeCheck, ChevronDown, Hand, Info, MapPin, MapPinned, Star, Tag, Truck, Undo2, Users } from 'lucide-react';
 import { cn } from '../../../lib/cn.js';
-import { formatWeight } from '../../../lib/format.js';
-import { isVerified } from '../../../lib/provenance.js';
+import { formatDate, formatWeight } from '../../../lib/format.js';
+import { isCompleteGi, isVerified } from '../../../lib/provenance.js';
 import { useProductReviews } from '../../../hooks/queries.js';
 import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
@@ -72,7 +72,29 @@ export function ProvenanceSection({ product }) {
     items.push({ key: 'odop', icon: MapPinned, tone: 'text-marigold-text', title: c('odopTitle'), text: c('odopText', { place: location }) });
   }
   if (isVerified(p.gi)) {
-    items.push({ key: 'gi', icon: Tag, tone: 'text-pink', title: c('giTitle'), text: c('giText', { craft: product.craftName, region: product.regionName }) });
+    // Phase 5: the live API publishes the verified GI details (only for an approved claim that is still valid).
+    // The section needs the actual values, not just a `gi` object: a GI name and an origin (place or state). The API
+    // already leaves out GI claims without them; an incomplete one is never shown as verified here either.
+    const giEntry = product.verifiedProvenance?.find((v) => v.type === 'GI');
+    const gi = giEntry?.gi;
+    if (isCompleteGi(gi)) {
+      const origin = [gi.originPlace, gi.originRegion ? t.taxonomy('region', gi.originRegion.slug, gi.originRegion.name) : null].filter(Boolean).join(', ');
+      const reference = giEntry.referenceCode;
+      items.push({
+        key: 'gi', icon: Tag, tone: 'text-pink', wide: true, title: t('gi.pdp.title'), text: t('gi.pdp.what'),
+        details: [
+          gi.name && [t('gi.pdp.name'), gi.name],
+          origin && [t('gi.pdp.origin'), origin],
+          reference && [t('gi.pdp.reference'), reference],
+          gi.verifiedAt && [t('gi.pdp.status'), t('gi.pdp.statusValue', { date: formatDate(gi.verifiedAt) })],
+          gi.validUntil && [t('gi.pdp.validUntil'), formatDate(gi.validUntil)],
+        ].filter(Boolean),
+        note: t('gi.pdp.disclaimer'),
+      });
+    } else if (!giEntry) {
+      // Demo catalogue only (no verifiedProvenance): the generic GI text. An incomplete live GI claim shows nothing.
+      items.push({ key: 'gi', icon: Tag, tone: 'text-pink', title: c('giTitle'), text: c('giText', { craft: product.craftName, region: product.regionName }) });
+    }
   }
   if (isVerified(p.shg)) {
     items.push({ key: 'shg', icon: Users, tone: 'text-brown', title: c('shgTitle'), text: c('shgText', { seller: product.sellerName }) });
@@ -81,12 +103,23 @@ export function ProvenanceSection({ product }) {
   return (
     <div>
       <ul className="grid gap-3 md:grid-cols-2">
-        {items.map(({ key, icon: Icon, tone, title, text }) => (
-          <li key={key} className="flex gap-3 rounded-lg border border-line bg-white p-4">
+        {items.map(({ key, icon: Icon, tone, title, text, wide, details, note }) => (
+          <li key={key} className={cn('flex gap-3 rounded-lg border border-line bg-white p-4', wide && 'md:col-span-2')} {...(key === 'gi' && details && { 'data-testid': 'gi-verified' })}>
             <span className={cn('grid size-10 shrink-0 place-items-center rounded-full bg-ivory', tone)}><Icon className="size-5" aria-hidden="true" /></span>
             <div>
               <h3 className="flex items-center gap-1.5 text-h4">{title}{key !== 'not-handmade' && <BadgeCheck className="size-4 text-leaf" aria-label={c('verified')} />}</h3>
               <p className="mt-1 text-small text-brown-muted">{text}</p>
+              {details?.length > 0 && (
+                <dl className="mt-3 grid gap-x-6 gap-y-2 text-small sm:grid-cols-2">
+                  {details.map(([label, value]) => (
+                    <div key={label} className="min-w-0">
+                      <dt className="text-caption text-brown-muted">{label}</dt>
+                      <dd className="break-words font-medium text-brown">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {note && <p className="mt-3 text-caption text-brown-muted">{note}</p>}
             </div>
           </li>
         ))}

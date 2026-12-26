@@ -10,6 +10,7 @@ import * as s from './catalogue.schemas.js';
 import * as claims from './claims.service.js';
 import * as collections from './collections.service.js';
 import * as districts from './districts.service.js';
+import * as gi from './giVerification.service.js';
 import * as inventory from './inventory.service.js';
 import * as moderation from './moderation.service.js';
 import * as pub from './public.service.js';
@@ -129,6 +130,12 @@ sellerCatalogueRouter.put('/seller/products/:id/claims/:type', products, validat
   ok(req, res, await claims.upsertClaim(req, sid(req), req.valid.params.id, req.valid.params.type, req.valid.body)));
 sellerCatalogueRouter.delete('/seller/products/:id/claims/:type', products, validate({ params: s.claimParams }), async (req, res) =>
   ok(req, res, await claims.deleteClaim(req, sid(req), req.valid.params.id, req.valid.params.type)));
+// GI tag verification (Phase 5): the seller's overview, and submitting or withdrawing a claim for review.
+sellerCatalogueRouter.get('/seller/gi-verifications', products, async (req, res) => ok(req, res, await gi.sellerGiOverview(sid(req))));
+sellerCatalogueRouter.post('/seller/products/:id/claims/:type/submit', products, validate({ params: s.claimParams }), async (req, res) =>
+  ok(req, res, await claims.submitClaim(req, sid(req), req.valid.params.id, req.valid.params.type)));
+sellerCatalogueRouter.post('/seller/products/:id/claims/:type/withdraw', products, validate({ params: s.claimParams }), async (req, res) =>
+  ok(req, res, await claims.withdrawClaim(req, sid(req), req.valid.params.id, req.valid.params.type)));
 sellerCatalogueRouter.post('/seller/products/:id/claims/:type/evidence', products, uploadLimiter, evidenceUpload, validate({ params: s.claimParams, body: s.evidenceUploadBody }), async (req, res) =>
   created(req, res, await claims.uploadEvidence(req, sid(req), req.valid.params.id, req.valid.params.type, req.file)));
 sellerCatalogueRouter.delete('/seller/products/:id/claims/:type/evidence/:evidenceId', products, validate({ params: s.evidenceParams }), async (req, res) =>
@@ -169,6 +176,13 @@ adminCatalogueRouter.post('/admin/products/:id/claims/:claimId/verify', verify, 
   ok(req, res, await claims.verifyClaim(req, req.valid.params.id, req.valid.params.claimId, req.valid.body)));
 adminCatalogueRouter.post('/admin/products/:id/claims/:claimId/reject', verify, validate({ params: s.reviewClaimParams, body: s.reasonBody }), async (req, res) =>
   ok(req, res, await claims.rejectClaim(req, req.valid.params.id, req.valid.params.claimId, req.valid.body)));
+adminCatalogueRouter.post('/admin/products/:id/claims/:claimId/start-review', verify, validate({ params: s.reviewClaimParams }), async (req, res) =>
+  ok(req, res, await claims.startReview(req, req.valid.params.id, req.valid.params.claimId)));
+adminCatalogueRouter.post('/admin/products/:id/claims/:claimId/request-correction', verify, validate({ params: s.reviewClaimParams, body: s.remarksBody }), async (req, res) =>
+  ok(req, res, await claims.requestCorrection(req, req.valid.params.id, req.valid.params.claimId, req.valid.body)));
+// GI tag verification queue and case view (Phase 5).
+adminCatalogueRouter.get('/admin/gi-verifications', verify, validate({ query: s.giQueueQuery }), async (req, res) => paged(req, res, await gi.listGiVerifications(req.valid.query)));
+adminCatalogueRouter.get('/admin/gi-verifications/:claimId', verify, validate({ params: s.giClaimParams }), async (req, res) => ok(req, res, await gi.getGiVerification(req.valid.params.claimId)));
 adminCatalogueRouter.get('/admin/products/:id/evidence/:evidenceId/file', verify, validate({ params: s.reviewEvidenceParams }), async (req, res) =>
   sendPrivateFile(res, await claims.openEvidenceForReviewer(req, req.valid.params.id, req.valid.params.evidenceId)));
 adminCatalogueRouter.get('/admin/products/:id/claims/:claimId/document', verify, validate({ params: s.reviewClaimParams }), async (req, res) => {

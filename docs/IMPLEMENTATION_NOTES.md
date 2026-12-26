@@ -700,6 +700,221 @@ for the seller location; valid `aria-controls` with an announced empty state. Ne
   district as free text; a district dropdown belongs to Phase 6 (simplified registration).
 - The Hindi wording and the district list need review by the client.
 
+### Client feedback Phase 5: GI tag authenticity verification
+
+Status: implemented on branch `hindi-english-localization`, **not committed**. Migration 0023 was applied only to the
+throwaway local databases (`sakhi_cart_test`, `sakhi_cart_e2e` on 127.0.0.1:55432). It is not applied to any real
+database.
+
+**Audit (before any change).** Most of the GI groundwork already existed, so Phase 5 extends it instead of adding a
+parallel system:
+- `product_provenance` (migrations 0003 and 0011) holds one claim per product and type (ODOP, GI, SHG, HANDMADE), with
+  `reference_code`, `claim_text`, `verification_status`, the reviewer, review note and dates.
+- `provenance_evidence` holds private evidence files (PDF, JPG, PNG; checked by content, not extension; PDFs with
+  scripts or embedded files refused; checksum; soft delete). Files stream only through authorised endpoints, as
+  attachments with `Cache-Control: no-store` and `nosniff`.
+- The `sakhi_provenance_guard` trigger refuses VERIFIED without a reviewer who is not a member of the seller, and
+  without evidence. `product_status_history` (kind `CLAIM`) is the append-only history.
+- Permission `products.verify_claims` (SUPER_ADMIN and CATALOGUE_MANAGER only) already guarded claim review.
+- Audit (`recordAudit`), notifications (`notify()` → outbox, events and templates in the database) and uploads
+  (`inspectUpload`) were reused unchanged.
+- Gaps: no GI-specific fields (GI name, proprietor, authorised user, origin, validity), no submit step (adding evidence
+  made a claim PENDING), no "under review" or "correction required" states, no withdrawal, no expiry, no GI page for
+  sellers or reviewers, and the storefront badge said only "GI Tag".
+
+**Statuses.** The existing values are kept so that other claim types and existing rows are untouched:
+
+| Requirement | Stored as | Meaning |
+|---|---|---|
+| NOT_SUBMITTED | `UNVERIFIED` | A draft (or no claim row at all). Never public |
+| PENDING | `PENDING` | Submitted, waiting for a reviewer. Locked for the seller |
+| UNDER_REVIEW | `UNDER_REVIEW` | A reviewer has started. Locked for the seller |
+| CORRECTION_REQUIRED | `CORRECTION_REQUIRED` | Remarks given; the seller edits and resubmits |
+| APPROVED | `VERIFIED` | Badge shown while `valid_until` is empty or not past (India date) and the GI name and origin are present (see "Legacy GI claims") |
+| REJECTED | `REJECTED` | Reason given; the seller can start again |
+| WITHDRAWN | `WITHDRAWN` | Withdrawn by the seller, from any submitted or approved state |
+
+The review flow (`submit`, `start-review`, `request-correction`, withdraw, expiry) applies to GI only
+(`REVIEW_FLOW_TYPES` in `rules.js`). ODOP, SHG and Handmade keep their previous behaviour.
+
+**Migration 0023_gi_verification.sql** (sequential after 0022, transactional, reversible, additive):
+- New nullable columns on `product_provenance`: `gi_name`, `gi_proprietor`, `gi_authorised_user` (2–200 characters),
+  `gi_authorised_user_number` (1–80), `origin_place` (2–200), `origin_region_id` (→ `regions`, `ON DELETE SET NULL`),
+  `valid_until` (date). A check allows them only on GI rows.
+- The status check gains `UNDER_REVIEW`, `CORRECTION_REQUIRED` and `WITHDRAWN`; the "reason required" check now
+  covers `REJECTED` and `CORRECTION_REQUIRED`.
+- Indexes: `product_provenance_review_queue_idx` (type, status, submitted_at; open statuses only) and
+  `product_provenance_origin_region_idx`.
+- Four notification events (`gi_verification.submitted`, `.approved`, `.rejected`, `.correction_requested`; audience
+  SELLER) inserted with `ON CONFLICT DO NOTHING`. Their English templates come from `notifications/catalog.js`
+  through seeder 010, as for every other event.
+- Down: removes the unused GI templates and events, drops the indexes, maps `UNDER_REVIEW` → `PENDING`,
+  `CORRECTION_REQUIRED` → `REJECTED` (the remarks become the reason) and `WITHDRAWN` → `UNVERIFIED`, restores the
+  old checks and drops the columns. Existing rows survive both directions.
+- **Data loss on rollback (L4):** the down migration DROPS `gi_name`, `gi_proprietor`, `gi_authorised_user`,
+  `gi_authorised_user_number`, `origin_place`, `origin_region_id` and `valid_until`. Every GI detail and validity date
+  entered after 0023 was applied is permanently lost, and the withdrawn status and its note are lost too
+  (`WITHDRAWN` becomes `UNVERIFIED` with the note cleared). The claim rows, evidence files and history stay. Back up
+  `product_provenance` (or the database) before rolling back if any of that data must be kept.
+- Models regenerated from the migrated local database (`ProductProvenance` fields and `originRegion`).
+
+**Seller workflow** (storefront seller portal, `/seller/gi-verification`, `seller_products.manage`):
+1. Product list with GI status, counts, remarks and one action per product (start, open, correct and resubmit).
+2. GI details: GI product name (required), place and/or state of origin (one of them required), registration or
+   application number (**optional**), registered proprietor, authorised user and number, validity date, notes.
+   Saving creates or updates a draft.
+3. Documents: PDF, JPG or PNG up to 5 MB, checked in the browser for a quick message and again on the server by content.
+4. Review and submit: a summary and a checklist (GI name, origin, at least one document, validity not past). Submit
+   is refused (400, with the missing items) until it is complete.
+5. Tracking: the status, the reviewer's remarks or reason, and the seller-visible history. While PENDING or
+   UNDER_REVIEW the application is locked (409 `CLAIM_IN_REVIEW`); the seller can withdraw it. Changing a substantive
+   field or the documents of an approved, rejected or withdrawn application turns it back into a draft, so the badge
+   disappears until a new approval. A GI claim that was ever submitted cannot be deleted (409 `USE_WITHDRAW`).
+   Exception (L2, current behaviour): **uploading an extra document to an approved application does not return it to
+   review.** It stays approved with its badge, and no reviewer is asked to look at the new file. (Removing a document
+   or changing a detail does reset it.)
+6. The product edit page links GI to this page; the other claim types keep their cards.
+
+**Admin workflow** (admin panel, GI verification, `products.verify_claims`):
+- Queue `/gi-verifications`: tabs To review (PENDING + UNDER_REVIEW, the default), Correction required, Approved,
+  Rejected, Withdrawn, All, with counts; search by product, seller, GI name or reference; open items first.
+  Never-submitted drafts are not listed.
+- Case `/gi-verifications/:id`: all GI fields (including the private proprietor and authorised-user details),
+  documents (downloads are audited), checklist, product and seller (links shown only with `products.view` /
+  `sellers.view`), full history including internal entries.
+- Actions: Start review; Approve (optional validity date, not in the past; optional note); Request correction
+  (remarks of at least 5 characters, required); Reject or, on an approved claim, Revoke approval (reason required).
+  Approval needs a submitted status (409 `NOT_SUBMITTED`) and a complete checklist (409 `INCOMPLETE`); the database
+  trigger still refuses a reviewer who belongs to the seller (403 `CONFLICT_OF_INTEREST` from the API first).
+- Start review is optional (L3, current behaviour): a reviewer can approve, reject or request corrections directly
+  from PENDING. Start review only marks the claim UNDER_REVIEW so the seller and other reviewers can see it is taken.
+- Validity date on other claim types (L1, current behaviour): the shared verify endpoint also accepts `validUntil`
+  for ODOP, SHG and Handmade claims (the column is not limited to GI). If a reviewer gives one, that claim's badge
+  also stops after the date. The admin panel only offers the date on GI applications.
+- The product page's claim card for GI links to the case instead of offering Verify, so there is one review path.
+- The admin panel has no translation system (Phase 1 decision), so these pages are in English.
+
+**RBAC.** No new permission and no seeder change: reviewers use `products.verify_claims`, held only by SUPER_ADMIN
+and CATALOGUE_MANAGER. Seller endpoints use `seller_products.manage` and the existing ownership checks (another
+seller's product or document is 404). The admin routes and menu item use the same permission as the API.
+
+**Audit actions.** `product.claim_save`, `product.claim_evidence_add` / `_remove`, `product.claim_submit` (with
+`resubmitted`), `product.claim_withdraw`, `product.claim_start_review`, `product.claim_request_correction`,
+`product.claim_verify` (with `validUntil`), `product.claim_reject`, `product.claim_evidence_view`,
+`product.claim_document_view`. Every status change also writes `product_status_history`.
+
+**Notifications.** Through the existing outbox: submitted (in-app), approved, rejected and correction requested
+(e-mail and in-app) to the seller's people. Templates are English only, like all templates today; in production
+they start as PENDING_APPROVAL and must be approved in Notifications before they are sent.
+
+**Storefront badge.** A claim shows a badge only when all of these hold:
+1. it is `VERIFIED` (approved by a platform reviewer);
+2. `valid_until` is empty, or today or later (India date);
+3. for a GI claim, additionally: the GI name is present and not blank, and there is an origin (`origin_place` not
+   blank, or `origin_region_id` set). These are the same two fields the approval checklist requires.
+
+The rule exists twice with the same meaning:
+- `BADGE_CLAIM` in `search.service.js` (SQL) drives product cards and quick view (`verifiedClaims`), the badges on
+  the product page, the `identity=gi` filter and its facet count, `/catalogue/search`, `/products/by-ids`, and the
+  `badgeActive` flag on the seller's and the reviewers' GI lists.
+- `badgeActive()` in `shared.js` (JS) drives the product page's `verifiedProvenance` (the GI section) and the
+  `badgeActive` flag on claims.
+
+The storefront checks the values again: the GI section needs a GI name and an origin (`isCompleteGi` in
+`lib/provenance.js`), never just the presence of a `gi` object. The live product mapping drops GI from a product's
+badges when its GI entry is incomplete. Sellers cannot set the status; any substantive seller change to an approved
+claim resets it to a draft. The label is "Verified GI" / "सत्यापित जीआई" on product cards,
+quick view and the product page. The product page adds a GI section: what a GI is, the GI name, origin, reference
+number, the date Sakhi Cart checked the documents, validity, and a disclaimer that the badge is not a certificate from
+the government or the GI Registry. No government logo is used. The public API exposes only the GI name, origin,
+reference number and dates; proprietor, authorised user, documents, file names and notes stay private.
+
+**Legacy GI claims (review finding H1).** GI claims approved before migration 0023 are `VERIFIED` but have no GI
+name and no origin, because those fields did not exist. In the local development data they come from the demo
+seeder (`007_demo_catalogue.js`, reference `DEMO-ONLY`).
+- They show **no** GI badge, are not counted or listed by the GI filter, and get **no** GI section on the product page.
+- Their records are not deleted, changed or revoked; they stay `VERIFIED` with their history.
+- The seller's GI page shows them as "GI details needed" / "जीआई विवरण चाहिए". The admin queue and case page show
+  "Approved · GI details incomplete, no badge" (an approval past its date still shows "Approved · expired").
+- There is **no automatic correction workflow** for them. A reviewer cannot "request correction" on an approved
+  claim: that action works only on a submitted one. There are two supported ways back:
+  1. The seller adds the GI name and origin on the GI page. Saving a substantive change turns the approved claim
+     into a draft (the "Details changed" history entry). The seller then submits it, and a reviewer approves it
+     through the normal queue.
+  2. If the business wants a recorded decision first, a reviewer revokes the approval (Reject, reason required). The
+     seller then completes the details and resubmits.
+
+  The badge returns only after that new approval.
+
+**i18n.** The seller GI page, its validation and status messages, and the product page GI section are in Hindi
+(default) and English (`i18n/messages/gi.js`). The seller portal's other pages remain English (Phase 1 scope), so
+the GI menu item is the one translated item there. The Hindi wording should be reviewed by a native speaker.
+
+**Testing.** All tests ran on the local embedded PostgreSQL only (`127.0.0.1:55432`, databases `sakhi_cart_test` and
+`sakhi_cart_e2e`, checked before each run); `apps/api/.env` was never used.
+- API: 386/386, including 15 tests in `tests/giVerification.test.js` (draft and checklist, required fields, optional
+  registration number, upload type and content checks, document access by owner, other seller, anonymous, other admin
+  roles and reviewers, every reviewer endpoint refused without `products.verify_claims`, conflict of interest,
+  start review, correction and resubmission, approve, reject, withdraw, audit rows, notifications, badge visibility
+  for every status and for expiry, no private fields in public output, queue filters and search, and after the review
+  fix H1: an eligibility matrix of complete, legacy without GI name, legacy without origin, expired and pending claims
+  across the product page, cards, `/products?identity=gi`, `/catalogue/search` and the GI facet, with the legacy
+  records left untouched and completable; and ODOP, SHG and Handmade unchanged), the updated GI test
+  in `tests/catalogue.test.js`, and the migrations test that reverts every migration (0023 included) and re-applies
+  them.
+- Storefront: 561/561, including 17 tests in `features/catalogue/GiVerification.test.jsx` (list, draft, client file
+  checks, submit and lock, corrections, withdraw, translated errors, Hindi and English, product page GI section and
+  badge only when verified, and after H1: `isCompleteGi`, no badge and no GI section for a GI entry without a name or
+  origin, the product mapping dropping only GI, and the seller's "GI details needed" status).
+- Admin: 63/63, including 10 tests in `tests/gi.test.jsx` (route permissions, queue tabs, counts, search, case view,
+  start review, approve with validity, remarks and reason required, checklist gating, revoke, expired approval,
+  an approval without GI details shown as incomplete rather than expired, links hidden without permission) and the GI link on the product page.
+- E2E: 17/17, including `06-gi-verification.spec.mjs`: a seller submits through the UI with a PDF; no badge and no
+  `identity=gi` listing while pending; an ORDER_OPERATIONS admin sees neither the menu item nor the page; a reviewer
+  finds, reviews and approves it; audit rows exist; the product page then shows the GI section with the disclaimer;
+  the public API has no private fields; axe finds no serious or critical issue on the seller, admin and product pages.
+- Responsive checks in Edge emulation (not real devices) at 320, 375, 390, 430, 640, 768, 1024, 1280 and 1440 px: seller
+  GI list, an approved application and a new application (Hindi and English), the product page GI section (Hindi and
+  English), and the admin queue and case page (English): 90 page checks with no horizontal overflow, no element
+  outside the viewport, no clipped labels, no console or HTTP errors, every seller control at least 44 px tall on
+  touch screens, Hindi in Noto Sans Devanagari and English in Poppins.
+- Found and fixed during verification: the admin checklist read the API's checklist array as an object (every item
+  showed as missing and the Approve button was never disabled; the API refused incomplete approvals regardless), and
+  the seller list's link names had a stray space before the colon for screen readers.
+- Lint: no errors (one pre-existing warning in `PortalShell.jsx`). Storefront and admin production builds succeed.
+
+**Applying migration 0023 (only after approval, never from a workstation with `apps/api/.env`):**
+1. Take a backup. `node database/cli.js migrate:status` should list 0021, 0022 (if not yet applied) and
+   `0023_gi_verification` as pending, in that order.
+2. `node database/cli.js migrate`, then run seeder 010 only if the project's release process runs seeders (it adds
+   the four English templates; in production they wait for approval).
+3. Deploy the API before the storefront and the admin panel.
+4. Existing GI claims keep their status. Claims that were PENDING before have no GI name, so reviewers see them in
+   the queue with an incomplete checklist and should request corrections. VERIFIED ones stay VERIFIED but lose
+   their GI badge until they are completed and approved again (see "Legacy GI claims"). Before deploying, count them
+   so the catalogue team knows how many products lose the badge:
+   `SELECT count(*) FROM product_provenance WHERE provenance_type = 'GI' AND verification_status = 'VERIFIED'`.
+5. Rollback: `node database/cli.js migrate:down` reverts 0023 alone, with the status mapping above. **Warning: this
+   permanently deletes all GI details and validity dates entered since 0023** (see "Data loss on rollback").
+
+**Known limitations**
+- The admin GI pages and the notification templates are English only.
+- There is no automatic check against the GI Registry; reviewers check documents by hand.
+- Validity is a single date. There is no reminder before it expires; the badge simply disappears.
+- One GI application per product (the existing one-claim-per-type rule).
+- GI claims approved before Phase 5 have no GI name or origin, so they show no GI badge. No automatic correction
+  workflow exists: the seller completes the details (or a reviewer revokes first) and the claim is approved again
+  (see "Legacy GI claims").
+- L1: approving an ODOP, SHG or Handmade claim through the API accepts a validity date (the admin panel does not offer
+  one). Left as is.
+- L2: uploading an extra document to an approved GI application keeps it approved; nobody reviews the new file
+  automatically. Left as is.
+- L3: approval, rejection and corrections are possible directly from PENDING, without Start review. Left as is.
+- L4: rolling back 0023 permanently loses the GI details and validity dates entered after it was applied (see
+  "Data loss on rollback").
+- The product page still shows the pre-existing note "In this demo …" under provenance on every build; that text
+  predates Phase 5 and was left unchanged.
+
 ## Hindi and English (client feedback, Phase 1)
 
 Goal: the storefront opens in Hindi, a language menu at the top right switches to English, and the choice is kept

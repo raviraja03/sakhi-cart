@@ -9,7 +9,7 @@ import { mockApi, renderWithApp } from './render.jsx';
 const product = (over = {}) => ({
   id: 'p1', slug: 'dabu', title: 'Dabu cushion', status: 'PENDING_REVIEW', seller: { id: 's1', displayName: 'Meena Weavers', status: 'ACTIVE' },
   priceMinor: 79900, materials: ['cotton'], tags: [], media: [], variants: [], history: [], resumeSaleOnApproval: true,
-  claims: [{ id: 'k1', type: 'GI', label: 'GI Tag', status: 'PENDING', evidence: [{ id: 'e1', filename: 'gi.pdf' }] }], ...over,
+  claims: [{ id: 'k1', type: 'ODOP', label: 'ODOP', status: 'PENDING', evidence: [{ id: 'e1', filename: 'odop.pdf' }] }], ...over,
 });
 const detail = (perms, p = product()) => {
   const calls = mockApi({
@@ -44,6 +44,12 @@ describe('products module', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Verify' }));
     await waitFor(() => expect(calls.some((c) => c.key === 'POST /admin/products/p1/claims/k1/verify')).toBe(true));
     expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+  });
+
+  it('sends GI claims to the GI verification page instead of verifying them here', async () => {
+    detail(['products.view', 'products.verify_claims'], product({ claims: [{ id: 'k9', type: 'GI', label: 'GI Tag', status: 'PENDING', reviewFlow: true, evidence: [] }] }));
+    expect(await screen.findByRole('link', { name: 'Review in GI verification' })).toHaveAttribute('href', '/gi-verifications/k9');
+    expect(screen.queryByRole('button', { name: 'Verify' })).not.toBeInTheDocument();
   });
 
   it('hides moderation actions from a read-only role', async () => {

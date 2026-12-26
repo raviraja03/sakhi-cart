@@ -9,7 +9,7 @@ const OWNER = { role: 'OWNER', status: 'ACTIVE', permissions: ['seller_products.
 
 describe('seller portal navigation follows the role (the API enforces the same rules)', () => {
   it('shows every area to an active owner', () => {
-    expect(sellerLinksFor(OWNER).map((l) => l.text)).toEqual(['Home', 'Orders', 'Returns', 'Products', 'Stock', 'Earnings', 'Reports', 'Store profile', 'Application']);
+    expect(sellerLinksFor(OWNER).map((l) => l.text ?? l.textKey)).toEqual(['Home', 'Orders', 'Returns', 'Products', 'Stock', 'gi.nav', 'Earnings', 'Reports', 'Store profile', 'Application']);
   });
 
   it('hides money, profile and the application from staff', () => {

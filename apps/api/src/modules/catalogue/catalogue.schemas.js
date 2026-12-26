@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { paginationQuery } from '../../utils/pagination.js';
-import { CLAIM_TYPES, LIMITS, PRODUCT_STATUSES } from './rules.js';
+import { CLAIM_STATUSES, CLAIM_TYPES, LIMITS, PRODUCT_STATUSES } from './rules.js';
 
 const uuid = z.uuid('Invalid id.');
 const slug = z.string().trim().min(1).max(160).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use lowercase letters, digits and hyphens.');
@@ -116,8 +116,23 @@ export const updateMediaBody = z
   .refine(nonEmpty, 'Provide at least one field to change.');
 export const reorderMediaBody = z.object({ ids: z.array(uuid).min(1).max(LIMITS.images) }).strict();
 
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD.').refine((v) => !Number.isNaN(Date.parse(`${v}T00:00:00Z`)), 'Enter a real date.');
+const giText = (max) => z.string().trim().min(2, 'Enter at least 2 characters.').max(max).nullable().optional();
+
+/** GI fields (giName and the rest) are accepted for GI claims only; the service refuses them on other types. */
 export const claimBody = z
-  .object({ claimText: optionalText(500), referenceCode: optionalText(80), onboardingDocumentId: uuid.nullable().optional() })
+  .object({
+    claimText: optionalText(500),
+    referenceCode: optionalText(80),
+    onboardingDocumentId: uuid.nullable().optional(),
+    giName: giText(200),
+    giProprietor: giText(200),
+    giAuthorisedUser: giText(200),
+    giAuthorisedUserNumber: z.string().trim().min(1).max(80).nullable().optional(),
+    originPlace: giText(200),
+    originRegionId: uuid.nullable().optional(),
+    validUntil: isoDate.nullable().optional(),
+  })
   .strict();
 export const evidenceUploadBody = z.object({}).strict();
 
@@ -168,7 +183,16 @@ export const moderationQuery = z
 export const approveBody = z.object({ note: optionalText(1000), publish: z.boolean().optional() }).strict();
 export const reasonBody = z.object({ reason: z.string().trim().min(5, 'Give the seller a clear reason (at least 5 characters).').max(1000) }).strict();
 export const noteBody = z.object({ note: z.string().trim().min(2).max(2000) }).strict();
-export const verifyClaimBody = z.object({ note: optionalText(1000) }).strict();
+export const verifyClaimBody = z.object({ note: optionalText(1000), validUntil: isoDate.nullable().optional() }).strict();
+export const remarksBody = z.object({ remarks: z.string().trim().min(5, 'Tell the seller what to correct (at least 5 characters).').max(1000) }).strict();
+export const giQueueQuery = z
+  .object({
+    ...paginationQuery(25),
+    status: z.enum([...CLAIM_STATUSES, 'OPEN']).optional(),
+    q: z.string().trim().min(1).max(100).optional(),
+  })
+  .strict();
+export const giClaimParams = { claimId: uuid };
 export const featuredBody = z.object({ featured: z.boolean(), rank: z.number().int().min(0).max(1000).optional() }).strict();
 
 // ---- Taxonomy and collections (admin) ----------------------------------------------------------------------------------

@@ -10,6 +10,7 @@ import { formatDateTime } from '../../lib/format.js';
 import { errorText } from '../auth/helpers.js';
 import { productActions, saveDownload, useProductMutation } from './catalogueApi.js';
 import { CLAIM_HELP, CLAIM_STATUS, PRODUCT_STATUS, paiseToRupees, rupeesToPaise } from './labels.js';
+import { GiClaimLink } from './GiVerification.jsx';
 
 export const Panel = ({ title, id, children, action }) => (
   <section aria-labelledby={id} className="rounded-lg border border-line bg-white p-5 shadow-card md:p-6">
@@ -299,9 +300,9 @@ export function ClaimsPanel({ product, claimTypes, editable }) {
     <Panel title="Handmade, GI, ODOP and SHG claims" id="claims-title">
       <p className="mb-4 text-small text-brown-muted">Customers see a badge only after our team has verified your evidence. You cannot mark a claim as verified yourself.</p>
       <ul className="grid gap-4 md:grid-cols-2">
-        {claimTypes.map(({ type, label }) => (
+        {claimTypes.map(({ type, label }) => (type === 'GI' ? <GiClaimLink key="GI" product={product} /> : (
           <ClaimCard key={`${type}-${product.claims.find((c) => c.type === type)?.id ?? 'none'}`} product={product} type={type} label={label} claim={product.claims.find((c) => c.type === type)} editable={editable} />
-        ))}
+        )))}
       </ul>
     </Panel>
   );

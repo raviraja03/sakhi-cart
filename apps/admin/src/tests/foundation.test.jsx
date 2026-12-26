@@ -15,6 +15,8 @@ describe('admin foundation', () => {
     const visible = (perms) => NAV.filter((n) => allowed(n, perms)).map((n) => n.label);
     expect(visible([])).toEqual(['Dashboard']);
     expect(visible(['support.handle', 'customers.view'])).toEqual(['Dashboard', 'Customers', 'Support']);
+    expect(visible(['products.view'])).not.toContain('GI verification');
+    expect(visible(['products.view', 'products.verify_claims'])).toContain('GI verification');
   });
 
   it('guards a page by permission', () => {

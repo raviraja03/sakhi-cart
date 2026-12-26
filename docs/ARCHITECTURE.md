@@ -205,4 +205,16 @@ translator (fallback Hindi -> English -> key, `{values}`, plurals, rich-text tag
 - Formatting goes through `lib/format.js`, which uses the active language's `Intl` locale.
 - `<html lang>` follows the language; Devanagari text uses Noto Sans Devanagari via `:lang(hi)`.
 
-The seller portal and the admin panel are English only. Details and limits: IMPLEMENTATION_NOTES.md, "Hindi and English".
+The seller portal and the admin panel are English only, except the seller GI verification page (Phase 5), which is in
+Hindi and English. Details and limits: IMPLEMENTATION_NOTES.md, "Hindi and English".
+
+## GI tag verification (client feedback, Phase 5)
+
+GI verification extends the existing provenance claims instead of adding a parallel system. `product_provenance`
+carries the GI fields (migration 0023); `provenance_evidence` holds the private documents; `product_status_history`
+holds the history. The API logic is in `apps/api/src/modules/catalogue/claims.service.js` (every state change, with
+audit and notifications) and `giVerification.service.js` (read-only queue, case and seller overview). The badge rule
+is one SQL expression (`BADGE_CLAIM`) and its JavaScript twin (`badgeActive`): approved, not past `valid_until`
+(India date), and for GI a GI name and an origin; the storefront re-checks the GI values (`isCompleteGi`). Storefront: `features/catalogue/
+GiVerification.jsx` with `giHelpers.js` (seller page), `components/product/pdp/ProductSections.jsx` (GI section).
+Admin: `apps/admin/src/modules/gi/`. Workflow and data model: IMPLEMENTATION_NOTES.md, "Client feedback Phase 5".

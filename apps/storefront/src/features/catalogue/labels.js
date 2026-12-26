@@ -16,6 +16,10 @@ export const CLAIM_STATUS = {
   PENDING: { label: 'Waiting for verification', tone: 'gold', text: 'Our team will check the evidence. The badge appears once it is verified.' },
   VERIFIED: { label: 'Verified', tone: 'green', text: 'Verified by Sakhi Cart. Customers see this badge.' },
   REJECTED: { label: 'Not verified', tone: 'pink', text: 'The reviewer could not verify this claim. Read the reason, then update the evidence.' },
+  // GI review flow (Phase 5); the GI page itself shows these in Hindi or English.
+  UNDER_REVIEW: { label: 'Under review', tone: 'gold', text: 'A reviewer is checking the evidence.' },
+  CORRECTION_REQUIRED: { label: 'Corrections needed', tone: 'orange', text: 'Read the remarks, correct the claim and submit it again.' },
+  WITHDRAWN: { label: 'Withdrawn', tone: 'neutral', text: 'Withdrawn by the seller.' },
 };
 
 export const CLAIM_HELP = {

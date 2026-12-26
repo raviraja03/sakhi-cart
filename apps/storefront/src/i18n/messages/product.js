@@ -41,7 +41,7 @@ export default {
       label: 'Verified classifications',
       handmade: 'Handmade',
       odop: 'ODOP',
-      gi: 'GI Tag',
+      gi: 'Verified GI',
       shg: 'SHG',
     },
     rail: {
@@ -200,7 +200,7 @@ export default {
       label: 'सत्यापित वर्गीकरण',
       handmade: 'हस्तनिर्मित',
       odop: 'ओडीओपी',
-      gi: 'जीआई टैग',
+      gi: 'सत्यापित जीआई',
       shg: 'एसएचजी',
     },
     rail: {

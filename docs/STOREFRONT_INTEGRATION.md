@@ -30,7 +30,9 @@ What a live build still takes from `src/data`:
 |---|---|---|
 | Categories, subcategories, menus | `/categories`, `/categories/:slug` | The menus use the live list. The built-in list shows only until it loads |
 | Shop, category, search, sort, filters, facets | `/catalogue/search`, `/search/suggestions` | Full-text and trigram search in PostgreSQL |
-| Handmade, ODOP, GI Tag, SHG pages | `/catalogue/search?identity=…` | Only claims a reviewer **verified** count |
+| Handmade, ODOP, GI Tag, SHG pages | `/catalogue/search?identity=…` | Only claims a reviewer **verified** count. A claim also needs its validity date (if any) not to have passed, India date; a GI claim also needs a GI name and an origin (GI claims approved before Phase 5 have neither and are left out) |
+| Verified GI badge and product-page GI section | `/products/:slug` (`verifiedProvenance[].gi`: `name`, `originPlace`, `originRegion`, `verifiedAt`, `validUntil`) | Phase 5. Shown only for an approved, unexpired GI claim with a GI name and an origin (the storefront checks these values too, `isCompleteGi`, not just the presence of `gi`); proprietor, authorised user, documents and notes are never public. Label "Verified GI" / "सत्यापित जीआई"; the section carries a disclaimer that it is not a government certificate |
+| Seller GI verification (`/seller/gi-verification`) | `GET /seller/gi-verifications`, `PUT /seller/products/:id/claims/GI`, `POST …/claims/GI/evidence`, `POST …/claims/GI/submit`, `POST …/claims/GI/withdraw` | Phase 5. Hindi and English. Draft, documents, review and submit, tracking, corrections and resubmission; locked while in review |
 | Best sellers, new arrivals, collections | `/collections`, `/catalogue/search?collection=…` | Rule or manual collections set up in the admin panel |
 | Product page | `/products/:slug`, `/products/:slug/related` | Real photos, variants with their own price and stock, seller, verified provenance |
 | Seller profiles, crafts, regions | `/sellers…`, `/crafts…`, `/regions…` | Only active, approved sellers |

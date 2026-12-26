@@ -1,8 +1,9 @@
 import { Link, NavLink } from 'react-router-dom';
-import { BarChart3, Boxes, FileText, LayoutDashboard, Package, RotateCcw, ShoppingBag, Store, Wallet } from 'lucide-react';
+import { BarChart3, Boxes, FileText, LayoutDashboard, Package, RotateCcw, ShoppingBag, Store, Tag, Wallet } from 'lucide-react';
 import InfoPage from '../../components/info/InfoPage.jsx';
 import DemoNotice from '../../components/layout/DemoNotice.jsx';
 import Button from '../../components/ui/Button.jsx';
+import { useT } from '../../i18n/useT.js';
 import { cn } from '../../lib/cn.js';
 import { useSellerAuthStore } from '../auth/authStore.js';
 import { useSellerMembership } from './helpers.js';
@@ -15,6 +16,8 @@ const SELLER_LINKS = [
   { to: '/seller/returns', text: 'Returns', icon: RotateCcw, permission: 'seller_orders.manage' },
   { to: '/seller/products', text: 'Products', icon: Package, permission: 'seller_products.manage' },
   { to: '/seller/inventory', text: 'Stock', icon: Boxes, permission: 'seller_inventory.manage' },
+  // Phase 5. The portal's other labels are English (Phase 1 decision); new labels follow the visitor's language.
+  { to: '/seller/gi-verification', textKey: 'gi.nav', icon: Tag, permission: 'seller_products.manage' },
   { to: '/seller/earnings', text: 'Earnings', icon: Wallet, permission: 'seller_finance.view' },
   { to: '/seller/reports', text: 'Reports', icon: BarChart3 },
   { to: '/seller/profile', text: 'Store profile', icon: Store, permission: 'seller_profile.manage' },
@@ -33,6 +36,7 @@ const navClass = ({ isActive }) =>
   );
 
 function PortalNav({ links, user, onSignOut, label }) {
+  const t = useT();
   return (
     <div className="mb-6 border-b border-line pb-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-small text-brown-muted">
@@ -42,11 +46,11 @@ function PortalNav({ links, user, onSignOut, label }) {
       {/* One row that scrolls sideways on a phone, wraps on wider screens. */}
       <nav aria-label={label} className="-mx-4 overflow-x-auto px-4 md:mx-0 md:overflow-visible md:px-0">
         <ul className="flex gap-1 md:flex-wrap">
-          {links.map(({ to, text, icon: Icon }) => (
+          {links.map(({ to, text, textKey, icon: Icon }) => (
             <li key={to}>
               <NavLink to={to} end={to === '/seller'} className={navClass}>
                 <Icon className="size-4" aria-hidden="true" />
-                {text}
+                {textKey ? t(textKey) : text}
               </NavLink>
             </li>
           ))}

@@ -4,7 +4,7 @@ import { mediaUrl } from '../../integrations/mediaStore.js';
 import { models, sequelize } from '../../db/models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { slugify } from '../auth/normalize.js';
-import { CLAIM_LABELS, LIVE_STATUSES, submissionChecklist } from './rules.js';
+import { CLAIM_LABELS, LIVE_STATUSES, REVIEW_FLOW_TYPES, giChecklist, submissionChecklist, todayIST } from './rules.js';
 
 export const rows = (sql, replacements, transaction) => sequelize.query(sql, { replacements, transaction, type: QueryTypes.SELECT });
 
@@ -109,6 +109,16 @@ export const toVariant = (v) => {
 
 export const toEvidence = (e) => ({ id: e.id, filename: e.originalFilename, mimeType: e.mimeType, sizeBytes: e.sizeBytes, uploadedAt: e.createdAt });
 
+/** A GI claim's public details: its GI name and its origin (a place or a state). Claims approved before 0023 lack them. */
+export const giDetailsComplete = (c) => Boolean(c.giName?.trim()) && Boolean(c.originPlace?.trim() || c.originRegionId);
+
+/**
+ * A verified claim shows a badge until its valid_until date (inclusive), if it has one. A GI claim also needs complete
+ * GI details. Same rule as BADGE_CLAIM in search.service.js.
+ */
+export const badgeActive = (c) => c.verificationStatus === 'VERIFIED' && (!c.validUntil || c.validUntil >= todayIST())
+  && (c.provenanceType !== 'GI' || giDetailsComplete(c));
+
 export const toClaim = (c) => ({
   id: c.id,
   type: c.provenanceType,
@@ -122,6 +132,17 @@ export const toClaim = (c) => ({
   verifiedAt: c.verifiedAt,
   onboardingDocumentId: c.evidenceDocumentId,
   evidence: (c.provenanceEvidence ?? []).filter((e) => !e.deletedAt).map(toEvidence),
+  // GI tag verification (Phase 5). Null on other claim types.
+  giName: c.giName ?? null,
+  giProprietor: c.giProprietor ?? null,
+  giAuthorisedUser: c.giAuthorisedUser ?? null,
+  giAuthorisedUserNumber: c.giAuthorisedUserNumber ?? null,
+  originPlace: c.originPlace ?? null,
+  originRegionId: c.originRegionId ?? null,
+  validUntil: c.validUntil ?? null,
+  reviewFlow: REVIEW_FLOW_TYPES.includes(c.provenanceType),
+  badgeActive: badgeActive(c),
+  checklist: REVIEW_FLOW_TYPES.includes(c.provenanceType) ? giChecklist(c, (c.provenanceEvidence ?? []).filter((e) => !e.deletedAt).length) : null,
 });
 
 const toHistory = (h) => ({

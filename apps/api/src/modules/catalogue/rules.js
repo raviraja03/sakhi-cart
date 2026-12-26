@@ -59,6 +59,37 @@ export const CLAIM_LABELS = { GI: 'GI Tag', ODOP: 'ODOP', SHG: 'SHG product', HA
 /** Onboarding documents that may stand as evidence for a claim (only when the reviewer approved them). */
 export const CLAIM_ONBOARDING_DOCUMENTS = { GI: ['GI_CERTIFICATE'], ODOP: ['ODOP_CERTIFICATE'], SHG: ['SHG_CERTIFICATE', 'GROUP_REGISTRATION'], HANDMADE: [] };
 
+/**
+ * Claim statuses (migration 0023 added UNDER_REVIEW, CORRECTION_REQUIRED and WITHDRAWN). UNVERIFIED is a claim that was
+ * never submitted (shown as "Not submitted"); VERIFIED is an approved claim. Only a platform reviewer sets VERIFIED.
+ */
+export const CLAIM_STATUSES = ['UNVERIFIED', 'PENDING', 'UNDER_REVIEW', 'CORRECTION_REQUIRED', 'VERIFIED', 'REJECTED', 'WITHDRAWN'];
+/** Waiting for, or with, a reviewer: the seller cannot change the claim (withdraw it first). */
+export const CLAIM_IN_REVIEW = ['PENDING', 'UNDER_REVIEW'];
+/**
+ * Claim types with an explicit submission and review (client feedback, Phase 5: GI tag verification). The seller fills in
+ * the details and evidence as a draft, submits it, and a reviewer approves, rejects or asks for corrections. The other
+ * types keep the earlier flow: evidence makes a claim PENDING at once.
+ */
+export const REVIEW_FLOW_TYPES = ['GI'];
+export const GI_FIELDS = ['giName', 'giProprietor', 'giAuthorisedUser', 'giAuthorisedUserNumber', 'originPlace', 'originRegionId', 'validUntil'];
+
+/** Today in India (YYYY-MM-DD): validity dates are calendar dates in IST. */
+export const todayIST = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+
+/**
+ * What a GI submission needs. A registration number is NOT required: a seller may rely on an authorised-user certificate,
+ * a letter from the registered proprietor or other evidence, and the reviewer decides.
+ */
+export function giChecklist(claim, liveEvidenceCount) {
+  return [
+    { key: 'giName', label: 'GI product name', done: Boolean(claim.giName?.trim()) },
+    { key: 'origin', label: 'Place or state of origin', done: Boolean(claim.originPlace?.trim() || claim.originRegionId) },
+    { key: 'evidence', label: 'At least one supporting document', done: liveEvidenceCount > 0 || Boolean(claim.evidenceDocumentId) },
+    { key: 'validity', label: 'Validity date not in the past', done: !claim.validUntil || claim.validUntil >= todayIST() },
+  ];
+}
+
 /** What a submission needs. Returned to the seller as a checklist; the same function gates submit(). */
 export function submissionChecklist(product, { variants, media }) {
   const activeVariants = variants.filter((v) => v.isActive);

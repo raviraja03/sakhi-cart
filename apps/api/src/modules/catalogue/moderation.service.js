@@ -35,7 +35,7 @@ export async function listProducts({ status, q, sellerId, claims, featured, page
   if (status) { where.push('p.status = :status'); replacements.status = status; }
   if (sellerId) { where.push('p.seller_id = :sellerId'); replacements.sellerId = sellerId; }
   if (featured) where.push('p.is_featured');
-  if (claims === 'PENDING') where.push("EXISTS (SELECT 1 FROM product_provenance pp WHERE pp.product_id = p.id AND pp.verification_status = 'PENDING')");
+  if (claims === 'PENDING') where.push("EXISTS (SELECT 1 FROM product_provenance pp WHERE pp.product_id = p.id AND pp.verification_status IN ('PENDING','UNDER_REVIEW'))");
   if (q) { where.push('(p.title ILIKE :like OR s.display_name ILIKE :like)'); replacements.like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`; }
   const filter = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const { limit, offset } = toLimitOffset({ page, pageSize });
@@ -46,7 +46,7 @@ export async function listProducts({ status, q, sellerId, claims, featured, page
       `SELECT p.id, p.slug, p.title, p.status, p.base_price_minor, p.submitted_at, p.updated_at, p.is_featured, p.featured_rank,
               s.id AS seller_id, s.display_name AS seller_name, s.status AS seller_status,
               (SELECT coalesce(m.small_key, m.object_key) FROM product_media m WHERE m.product_id = p.id ORDER BY m.is_primary DESC, m.sort_order LIMIT 1) AS image_key,
-              (SELECT count(*)::int FROM product_provenance pp WHERE pp.product_id = p.id AND pp.verification_status = 'PENDING') AS pending_claims
+              (SELECT count(*)::int FROM product_provenance pp WHERE pp.product_id = p.id AND pp.verification_status IN ('PENDING','UNDER_REVIEW')) AS pending_claims
          FROM products p JOIN sellers s ON s.id = p.seller_id ${filter}
         ORDER BY ${order} LIMIT :limit OFFSET :offset`,
       { ...replacements, limit, offset },
@@ -54,7 +54,7 @@ export async function listProducts({ status, q, sellerId, claims, featured, page
     rows(`SELECT count(*)::int AS total FROM products p JOIN sellers s ON s.id = p.seller_id ${filter}`, replacements),
     rows(`SELECT
             count(*) FILTER (WHERE status = 'PENDING_REVIEW')::int AS pending_review,
-            (SELECT count(*)::int FROM product_provenance WHERE verification_status = 'PENDING') AS pending_claims
+            (SELECT count(*)::int FROM product_provenance WHERE verification_status IN ('PENDING','UNDER_REVIEW')) AS pending_claims
           FROM products`),
   ]);
   return {

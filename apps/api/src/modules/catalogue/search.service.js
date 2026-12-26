@@ -25,8 +25,16 @@ export const PUBLIC_FROM = `
 export const PUBLIC_WHERE = "p.status IN ('ACTIVE','OUT_OF_STOCK') AND (pc.id IS NULL OR pc.is_active)";
 
 const IDENTITY_TYPES = { handmade: 'HANDMADE', odop: 'ODOP', gi: 'GI', 'gi-tag': 'GI', shg: 'SHG', 'shg-products': 'SHG' };
+/**
+ * A claim that shows as a badge: approved by a platform reviewer and, if it has a validity date, not past it (calendar
+ * date in India). Pending, under-review, sent-back, rejected and withdrawn claims never show. A GI claim also needs its
+ * GI name and its origin (a place or a state): a GI claim approved before migration 0023 has neither and shows no badge
+ * until it is completed and approved again. Same rule as badgeActive() in shared.js.
+ */
+export const BADGE_CLAIM = "pv.verification_status = 'VERIFIED' AND (pv.valid_until IS NULL OR pv.valid_until >= (now() AT TIME ZONE 'Asia/Kolkata')::date)"
+  + " AND (pv.provenance_type <> 'GI' OR (btrim(coalesce(pv.gi_name, '')) <> '' AND (btrim(coalesce(pv.origin_place, '')) <> '' OR pv.origin_region_id IS NOT NULL)))";
 const verifiedClaim = (typeParam) =>
-  `EXISTS (SELECT 1 FROM product_provenance pv WHERE pv.product_id = p.id AND pv.verification_status = 'VERIFIED' AND pv.provenance_type = ${typeParam})`;
+  `EXISTS (SELECT 1 FROM product_provenance pv WHERE pv.product_id = p.id AND ${BADGE_CLAIM} AND pv.provenance_type = ${typeParam})`;
 
 /** Throws 404 unless every id names an active district of an active state. Ids come from the client: never trusted. */
 export async function assertDistricts(ids) {
@@ -125,7 +133,7 @@ export const LIST_COLUMNS = `
   (SELECT json_build_object('key', m.object_key, 'small', m.small_key, 'width', m.width, 'height', m.height, 'alt', m.alt_text, 'credit', m.credit, 'licence', m.licence)
      FROM product_media m WHERE m.product_id = p.id ORDER BY m.is_primary DESC, m.sort_order, m.created_at LIMIT 1) AS image,
   (SELECT coalesce(array_agg(pv.provenance_type ORDER BY pv.provenance_type), '{}') FROM product_provenance pv
-    WHERE pv.product_id = p.id AND pv.verification_status = 'VERIFIED') AS verified,
+    WHERE pv.product_id = p.id AND ${BADGE_CLAIM}) AS verified,
   (SELECT json_build_object('available', coalesce(sum(greatest(i.on_hand - i.reserved, 0)), 0),
           'low', coalesce(bool_and(i.allow_backorder OR i.on_hand - i.reserved <= i.low_stock_threshold), false))
      FROM product_variants v JOIN inventory_items i ON i.variant_id = v.id WHERE v.product_id = p.id AND v.is_active) AS stock,

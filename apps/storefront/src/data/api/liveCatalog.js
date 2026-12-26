@@ -10,6 +10,7 @@ import { categories as demoCategories, crafts as demoCrafts } from '../demo/refe
 import { howItWorks, missionPillars } from '../demo/content.js';
 import siteCredits from '../demo/imageCredits.json';
 import { listJournal } from './content.js';
+import { isCompleteGi } from '../../lib/provenance.js';
 import { apiGet, toQuery } from './http.js';
 
 export { toQuery };
@@ -57,7 +58,10 @@ const claim = (verified, type) => ({ status: verified.includes(type) ? 'verified
 
 export function mapProduct(p) {
   const images = p.media?.length ? p.media.map((m) => mapImage(m, p.title)).filter(Boolean) : [mapImage(p.image, p.title)].filter(Boolean);
-  const verified = p.verifiedClaims ?? [];
+  // The product page also gets verifiedProvenance: a GI entry there without a GI name and origin is not a verified GI
+  // (the API already leaves such claims out of both lists; same rule as isCompleteGi).
+  const giEntry = p.verifiedProvenance?.find((v) => v.type === 'GI');
+  const verified = (p.verifiedClaims ?? []).filter((type) => type !== 'GI' || !giEntry || isCompleteGi(giEntry.gi));
   // Seller location: the linked district from the district master when there is one, otherwise the seller's own text.
   // The product's origin state stays separate (regionName / regionSlug).
   const district = p.seller?.districtRef ?? null;

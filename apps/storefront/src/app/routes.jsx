@@ -126,6 +126,7 @@ export const routes = [
           { path: 'seller/products', lazy: page(() => import('../pages/seller/SellerProductsPage.jsx')) },
           { path: 'seller/products/:id', lazy: page(() => import('../pages/seller/SellerProductEditPage.jsx')) },
           { path: 'seller/inventory', lazy: page(() => import('../pages/seller/SellerInventoryPage.jsx')) },
+          { path: 'seller/gi-verification', lazy: page(() => import('../pages/seller/SellerGiPage.jsx')) },
           // Staff screens. Hidden from navigation and noindex; the API enforces who may use them.
           // Staff tools live in the separate admin app (apps/admin); old links land on a notice.
           { path: 'admin/*', lazy: page(() => import('../pages/AdminMovedPage.jsx')) },

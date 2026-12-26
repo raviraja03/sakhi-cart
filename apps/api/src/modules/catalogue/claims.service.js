@@ -4,8 +4,9 @@ import { models, sequelize } from '../../db/models/index.js';
 import { objectStream, putObject, removeObject } from '../../integrations/storage.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { notify } from '../notifications/notify.service.js';
 import { inspectUpload } from '../onboarding/fileCheck.js';
-import { CLAIM_LABELS, CLAIM_ONBOARDING_DOCUMENTS, LIMITS } from './rules.js';
+import { CLAIM_IN_REVIEW, CLAIM_LABELS, CLAIM_ONBOARDING_DOCUMENTS, GI_FIELDS, LIMITS, REVIEW_FLOW_TYPES, giChecklist, todayIST } from './rules.js';
 import { addHistory, toClaim } from './shared.js';
 
 /**
@@ -13,6 +14,13 @@ import { addHistory, toClaim } from './shared.js';
  * status is UNVERIFIED (no evidence yet) or PENDING (waiting for a reviewer). Only a platform user with
  * products.verify_claims can set VERIFIED or REJECTED, and the database itself refuses a verification by any member of
  * the selling business or without evidence (trigger sakhi_provenance_guard). The storefront shows VERIFIED claims only.
+ *
+ * GI claims (client feedback, Phase 5) use the review flow of REVIEW_FLOW_TYPES: the seller keeps a draft (UNVERIFIED)
+ * with the GI details and evidence, submits it (PENDING), and a reviewer starts the review (UNDER_REVIEW), approves
+ * (VERIFIED), rejects (REJECTED) or asks for corrections (CORRECTION_REQUIRED). While it is with a reviewer the seller
+ * cannot change it; they can withdraw it (WITHDRAWN, kept with its history). Changing an approved GI claim's details or
+ * removing its evidence makes it a draft again, so the badge goes until it is approved again. A verified claim whose
+ * valid_until date has passed shows no badge.
  */
 
 const claimInclude = [{ model: models.ProvenanceEvidence, as: 'provenanceEvidence' }];
@@ -26,6 +34,34 @@ async function ownProduct(sellerId, productId, transaction) {
 
 async function claimOf(productId, type, transaction) {
   return models.ProductProvenance.findOne({ where: { productId, provenanceType: type }, include: claimInclude, transaction, lock: { level: transaction.LOCK.UPDATE, of: models.ProductProvenance } });
+}
+
+const reviewFlow = (type) => REVIEW_FLOW_TYPES.includes(type);
+const SUBSTANTIVE = ['referenceCode', 'evidenceDocumentId', ...GI_FIELDS];
+
+function assertEditable(claim) {
+  if (claim && reviewFlow(claim.provenanceType) && CLAIM_IN_REVIEW.includes(claim.verificationStatus)) {
+    throw new ApiError(409, 'CLAIM_IN_REVIEW', 'This claim is with our team for review. Withdraw it first if you need to change it.');
+  }
+}
+
+/** Review flow: where a seller-side change leaves the claim. Drafts and claims sent back for corrections stay as they are. */
+function nextReviewStatus(claim, { substantive }) {
+  const status = claim.verificationStatus;
+  if (status === 'VERIFIED') return substantive ? 'UNVERIFIED' : 'VERIFIED';
+  if (status === 'REJECTED' || status === 'WITHDRAWN') return 'UNVERIFIED';
+  return status;
+}
+
+async function checkGiInput(type, input, transaction) {
+  const given = GI_FIELDS.filter((k) => input[k] !== undefined);
+  if (!given.length) return;
+  if (!reviewFlow(type)) throw ApiError.validation(Object.fromEntries(given.map((k) => [k, 'Only a GI claim has this field.'])));
+  if (input.originRegionId) {
+    const region = await models.Region.findOne({ where: { id: input.originRegionId, isActive: true }, transaction });
+    if (!region) throw ApiError.validation({ originRegionId: 'Choose a state from the list.' });
+  }
+  if (input.validUntil && input.validUntil < todayIST()) throw ApiError.validation({ validUntil: 'This date has already passed.' });
 }
 
 const liveEvidence = (claim) => (claim.provenanceEvidence ?? []).filter((e) => !e.deletedAt);
@@ -75,14 +111,26 @@ export async function upsertClaim(req, sellerId, productId, type, input) {
   const userId = req.auth.userId;
   return sequelize.transaction(async (transaction) => {
     await ownProduct(sellerId, productId, transaction);
+    await checkGiInput(type, input, transaction);
     const documentId = input.onboardingDocumentId === undefined ? undefined : await checkOnboardingDocument(sellerId, type, input.onboardingDocumentId, transaction);
     let claim = await claimOf(productId, type, transaction);
+    assertEditable(claim);
     const changes = {
       ...(input.claimText !== undefined && { claimText: input.claimText }),
       ...(input.referenceCode !== undefined && { referenceCode: input.referenceCode }),
       ...(documentId !== undefined && { evidenceDocumentId: documentId }),
+      ...Object.fromEntries(GI_FIELDS.filter((k) => input[k] !== undefined).map((k) => [k, input[k]])),
     };
-    if (!claim) {
+    if (!claim && reviewFlow(type)) {
+      claim = await models.ProductProvenance.create({ productId, provenanceType: type, verificationStatus: 'UNVERIFIED', ...changes }, { transaction });
+      claim.provenanceEvidence = [];
+      await addHistory(productId, { kind: 'CLAIM', provenanceType: type, toStatus: 'UNVERIFIED', note: `${CLAIM_LABELS[type]} details saved as a draft` }, { transaction, userId });
+    } else if (reviewFlow(type)) {
+      const substantive = SUBSTANTIVE.some((k) => k in changes && (changes[k] ?? null) !== (claim[k] ?? null));
+      await claim.update(changes, { transaction });
+      const next = nextReviewStatus(claim, { substantive });
+      await applyStatus(claim, next, { transaction, userId, note: claim.verificationStatus === 'VERIFIED' ? 'Details changed; the claim must be submitted and approved again' : 'Details changed; saved as a draft' });
+    } else if (!claim) {
       claim = await models.ProductProvenance.create({ productId, provenanceType: type, verificationStatus: 'UNVERIFIED', ...changes }, { transaction });
       claim.provenanceEvidence = [];
       await addHistory(productId, { kind: 'CLAIM', provenanceType: type, toStatus: 'UNVERIFIED', note: `${CLAIM_LABELS[type]} claim added` }, { transaction, userId });
@@ -105,6 +153,10 @@ export async function deleteClaim(req, sellerId, productId, type) {
     await ownProduct(sellerId, productId, transaction);
     const claim = await claimOf(productId, type, transaction);
     if (!claim) throw ApiError.notFound('Claim not found.');
+    // A GI claim that was ever submitted keeps its record and history: withdraw it instead.
+    if (reviewFlow(type) && (claim.submittedAt || claim.verificationStatus !== 'UNVERIFIED')) {
+      throw new ApiError(409, 'USE_WITHDRAW', 'This claim has been submitted before, so it is kept. Withdraw it instead.');
+    }
     const files = (claim.provenanceEvidence ?? []).map((e) => e.objectKey);
     await addHistory(productId, { kind: 'CLAIM', provenanceType: type, fromStatus: claim.verificationStatus, toStatus: 'UNVERIFIED', note: `${CLAIM_LABELS[type]} claim withdrawn by the seller` }, { transaction, userId });
     await claim.destroy({ transaction });
@@ -114,6 +166,52 @@ export async function deleteClaim(req, sellerId, productId, type) {
   });
   for (const key of keys) await removeObject(key).catch(() => {});
   return { removed: true };
+}
+
+function requireReviewFlow(type) {
+  if (!reviewFlow(type)) throw new ApiError(409, 'NO_REVIEW_FLOW', `A ${CLAIM_LABELS[type]} claim is sent for verification when you upload evidence.`);
+}
+
+/** Review flow: the seller submits the draft (or the corrected claim) for review. */
+export async function submitClaim(req, sellerId, productId, type) {
+  requireReviewFlow(type);
+  const userId = req.auth.userId;
+  return sequelize.transaction(async (transaction) => {
+    await ownProduct(sellerId, productId, transaction);
+    const claim = await claimOf(productId, type, transaction);
+    if (!claim) throw ApiError.notFound('Save the GI details before submitting them.');
+    if (!['UNVERIFIED', 'CORRECTION_REQUIRED'].includes(claim.verificationStatus)) {
+      throw new ApiError(409, 'CANNOT_SUBMIT', claim.verificationStatus === 'VERIFIED' ? 'This claim is already approved.' : 'This claim is already with our team.');
+    }
+    const missing = giChecklist(claim, liveEvidence(claim).length).filter((c) => !c.done);
+    if (missing.length) throw ApiError.validation(Object.fromEntries(missing.map((c) => [c.key, `Needed before you submit: ${c.label.toLowerCase()}.`])));
+    const resubmitted = claim.verificationStatus === 'CORRECTION_REQUIRED';
+    await applyStatus(claim, 'PENDING', { transaction, userId, note: resubmitted ? 'Corrected and submitted again' : 'Submitted for verification' });
+    await recordAudit(req, { action: 'product.claim_submit', entityType: 'product_provenance', entityId: claim.id, after: { productId, type, status: 'PENDING', resubmitted } }, { transaction });
+    await notify('gi_verification.submitted', { productId, key: claim.submittedAt.toISOString() }, transaction);
+    await claim.reload({ include: claimInclude, transaction });
+    return toClaim(claim);
+  });
+}
+
+/** Review flow: the seller withdraws a submitted, sent-back or approved claim. The record and its history stay. */
+export async function withdrawClaim(req, sellerId, productId, type) {
+  requireReviewFlow(type);
+  const userId = req.auth.userId;
+  return sequelize.transaction(async (transaction) => {
+    await ownProduct(sellerId, productId, transaction);
+    const claim = await claimOf(productId, type, transaction);
+    if (!claim) throw ApiError.notFound('Claim not found.');
+    if (!['PENDING', 'UNDER_REVIEW', 'CORRECTION_REQUIRED', 'VERIFIED'].includes(claim.verificationStatus)) {
+      throw new ApiError(409, 'CANNOT_WITHDRAW', 'There is nothing to withdraw: this claim is not submitted or approved.');
+    }
+    const from = claim.verificationStatus;
+    await claim.update({ verificationStatus: 'WITHDRAWN', verifiedBy: null, verifiedAt: null, reviewNote: null }, { transaction });
+    await addHistory(productId, { kind: 'CLAIM', provenanceType: type, fromStatus: from, toStatus: 'WITHDRAWN', note: `${CLAIM_LABELS[type]} claim withdrawn by the seller` }, { transaction, userId });
+    await recordAudit(req, { action: 'product.claim_withdraw', entityType: 'product_provenance', entityId: claim.id, before: { status: from }, after: { productId, type, status: 'WITHDRAWN' } }, { transaction });
+    await claim.reload({ include: claimInclude, transaction });
+    return toClaim(claim);
+  });
 }
 
 export async function uploadEvidence(req, sellerId, productId, type, file) {
@@ -126,6 +224,7 @@ export async function uploadEvidence(req, sellerId, productId, type, file) {
       await ownProduct(sellerId, productId, transaction);
       const claim = await claimOf(productId, type, transaction);
       if (!claim) throw ApiError.notFound('Add the claim before uploading evidence for it.');
+      assertEditable(claim);
       if (liveEvidence(claim).length >= LIMITS.evidencePerClaim) throw new ApiError(409, 'DOCUMENT_LIMIT', `You can attach up to ${LIMITS.evidencePerClaim} files to a claim.`);
       await putObject(objectKey, file.buffer);
       stored = true;
@@ -137,7 +236,8 @@ export async function uploadEvidence(req, sellerId, productId, type, file) {
         { transaction },
       );
       claim.provenanceEvidence = [...(claim.provenanceEvidence ?? []), evidence];
-      await applyStatus(claim, nextStatus(claim, { substantive: false }), { transaction, userId, note: 'Evidence uploaded; waiting for verification' });
+      if (reviewFlow(type)) await applyStatus(claim, nextReviewStatus(claim, { substantive: false }), { transaction, userId, note: 'Evidence uploaded; saved as a draft' });
+      else await applyStatus(claim, nextStatus(claim, { substantive: false }), { transaction, userId, note: 'Evidence uploaded; waiting for verification' });
       await recordAudit(req, { action: 'product.claim_evidence_add', entityType: 'provenance_evidence', entityId: evidence.id, after: { productId, type, sizeBytes: file.buffer.length, mimeType: inspected.mimeType } }, { transaction });
       await claim.reload({ include: claimInclude, transaction });
       return toClaim(claim);
@@ -155,9 +255,11 @@ export async function deleteEvidence(req, sellerId, productId, type, evidenceId)
     const claim = await claimOf(productId, type, transaction);
     const evidence = claim && liveEvidence(claim).find((e) => e.id === evidenceId);
     if (!evidence) throw ApiError.notFound('File not found.');
+    assertEditable(claim);
     await evidence.update({ deletedAt: new Date() }, { transaction });
     // Removing evidence from a verified claim means it must be checked again.
-    await applyStatus(claim, nextStatus(claim, { substantive: true }), { transaction, userId, note: 'Evidence removed; the claim must be verified again' });
+    if (reviewFlow(type)) await applyStatus(claim, nextReviewStatus(claim, { substantive: true }), { transaction, userId, note: 'Evidence removed; saved as a draft' });
+    else await applyStatus(claim, nextStatus(claim, { substantive: true }), { transaction, userId, note: 'Evidence removed; the claim must be verified again' });
     await recordAudit(req, { action: 'product.claim_evidence_remove', entityType: 'provenance_evidence', entityId: evidenceId, before: { productId, type } }, { transaction });
     await claim.reload({ include: claimInclude, transaction });
     return { key: evidence.objectKey, claim: toClaim(claim) };
@@ -190,6 +292,47 @@ async function reviewTarget(productId, claimId, transaction) {
   return claim;
 }
 
+async function assertIndependent(req, productId, transaction) {
+  const product = await models.Product.findByPk(productId, { transaction });
+  if (req.auth.memberships.some((m) => m.sellerId === product.sellerId)) {
+    throw new ApiError(403, 'CONFLICT_OF_INTEREST', 'You belong to this seller, so you cannot review its claims.');
+  }
+  return product;
+}
+
+/** Review flow: a reviewer picks up a submitted claim, so the seller and other reviewers see it is being looked at. */
+export async function startReview(req, productId, claimId) {
+  const userId = req.auth.userId;
+  return sequelize.transaction(async (transaction) => {
+    const claim = await reviewTarget(productId, claimId, transaction);
+    requireReviewFlow(claim.provenanceType);
+    if (claim.verificationStatus !== 'PENDING') throw ApiError.conflict('Only a submitted claim that is waiting can be picked up.');
+    await assertIndependent(req, productId, transaction);
+    await claim.update({ verificationStatus: 'UNDER_REVIEW', reviewedBy: userId }, { transaction });
+    await addHistory(productId, { kind: 'CLAIM', provenanceType: claim.provenanceType, fromStatus: 'PENDING', toStatus: 'UNDER_REVIEW', note: 'Review started' }, { transaction, userId });
+    await recordAudit(req, { action: 'product.claim_start_review', entityType: 'product_provenance', entityId: claimId, before: { status: 'PENDING' }, after: { status: 'UNDER_REVIEW', type: claim.provenanceType } }, { transaction });
+    return toClaim(claim);
+  });
+}
+
+/** Review flow: sends the claim back to the seller with remarks. The seller corrects it and submits it again. */
+export async function requestCorrection(req, productId, claimId, { remarks }) {
+  const userId = req.auth.userId;
+  return sequelize.transaction(async (transaction) => {
+    const claim = await reviewTarget(productId, claimId, transaction);
+    requireReviewFlow(claim.provenanceType);
+    if (!CLAIM_IN_REVIEW.includes(claim.verificationStatus)) throw ApiError.conflict('Corrections can only be requested on a submitted claim.');
+    await assertIndependent(req, productId, transaction);
+    const from = claim.verificationStatus;
+    const now = new Date();
+    await claim.update({ verificationStatus: 'CORRECTION_REQUIRED', reviewedBy: userId, reviewedAt: now, reviewNote: remarks }, { transaction });
+    await addHistory(productId, { kind: 'CLAIM', provenanceType: claim.provenanceType, fromStatus: from, toStatus: 'CORRECTION_REQUIRED', note: remarks }, { transaction, userId });
+    await recordAudit(req, { action: 'product.claim_request_correction', entityType: 'product_provenance', entityId: claimId, before: { status: from }, after: { status: 'CORRECTION_REQUIRED', type: claim.provenanceType, remarks } }, { transaction });
+    await notify('gi_verification.correction_requested', { productId, remarks, key: now.toISOString() }, transaction);
+    return toClaim(claim);
+  });
+}
+
 /** Maps the database guard's refusals to API errors (the guard is the last line of defence; the checks above usually win). */
 function guardError(error) {
   if (error instanceof DatabaseError) {
@@ -200,22 +343,27 @@ function guardError(error) {
   return error;
 }
 
-export async function verifyClaim(req, productId, claimId, { note }) {
+export async function verifyClaim(req, productId, claimId, { note, validUntil }) {
   const userId = req.auth.userId;
   try {
     return await sequelize.transaction(async (transaction) => {
       const claim = await reviewTarget(productId, claimId, transaction);
       if (claim.verificationStatus === 'VERIFIED') throw ApiError.conflict('This claim is already verified.');
       if (!hasEvidence(claim)) throw new ApiError(409, 'NO_EVIDENCE', 'There is no evidence to verify. Ask the seller to upload it.');
-      const product = await models.Product.findByPk(productId, { transaction });
-      if (req.auth.memberships.some((m) => m.sellerId === product.sellerId)) {
-        throw new ApiError(403, 'CONFLICT_OF_INTEREST', 'You belong to this seller, so you cannot verify its claims.');
+      if (reviewFlow(claim.provenanceType)) {
+        if (!CLAIM_IN_REVIEW.includes(claim.verificationStatus)) throw new ApiError(409, 'NOT_SUBMITTED', 'Only a submitted claim can be approved.');
+        const missing = giChecklist(claim, liveEvidence(claim).length).filter((c) => c.key !== 'validity' && !c.done);
+        if (missing.length) throw new ApiError(409, 'INCOMPLETE', `The claim is missing: ${missing.map((c) => c.label.toLowerCase()).join(', ')}. Ask the seller to correct it.`);
       }
+      const until = validUntil !== undefined ? validUntil : claim.validUntil;
+      if (until && until < todayIST()) throw ApiError.validation({ validUntil: 'The evidence is no longer valid on this date. Give a later date or ask the seller for current evidence.' });
+      await assertIndependent(req, productId, transaction);
       const now = new Date();
       const from = claim.verificationStatus;
-      await claim.update({ verificationStatus: 'VERIFIED', verifiedBy: userId, verifiedAt: now, reviewedBy: userId, reviewedAt: now, reviewNote: note ?? null }, { transaction });
+      await claim.update({ verificationStatus: 'VERIFIED', verifiedBy: userId, verifiedAt: now, reviewedBy: userId, reviewedAt: now, reviewNote: note ?? null, validUntil: until ?? null }, { transaction });
       await addHistory(productId, { kind: 'CLAIM', provenanceType: claim.provenanceType, fromStatus: from, toStatus: 'VERIFIED', note: note ?? `${CLAIM_LABELS[claim.provenanceType]} verified` }, { transaction, userId });
-      await recordAudit(req, { action: 'product.claim_verify', entityType: 'product_provenance', entityId: claimId, before: { status: from }, after: { status: 'VERIFIED', type: claim.provenanceType, note } }, { transaction });
+      await recordAudit(req, { action: 'product.claim_verify', entityType: 'product_provenance', entityId: claimId, before: { status: from }, after: { status: 'VERIFIED', type: claim.provenanceType, note, validUntil: until ?? null } }, { transaction });
+      if (reviewFlow(claim.provenanceType)) await notify('gi_verification.approved', { productId, key: now.toISOString() }, transaction);
       return toClaim(claim);
     });
   } catch (error) {
@@ -229,11 +377,15 @@ export async function rejectClaim(req, productId, claimId, { reason }) {
   return sequelize.transaction(async (transaction) => {
     const claim = await reviewTarget(productId, claimId, transaction);
     if (claim.verificationStatus === 'REJECTED') throw ApiError.conflict('This claim is already rejected.');
+    if (reviewFlow(claim.provenanceType) && !['PENDING', 'UNDER_REVIEW', 'CORRECTION_REQUIRED', 'VERIFIED'].includes(claim.verificationStatus)) {
+      throw ApiError.conflict('Only a submitted or approved claim can be rejected.');
+    }
     const from = claim.verificationStatus;
     const now = new Date();
     await claim.update({ verificationStatus: 'REJECTED', verifiedBy: null, verifiedAt: null, reviewedBy: userId, reviewedAt: now, reviewNote: reason }, { transaction });
     await addHistory(productId, { kind: 'CLAIM', provenanceType: claim.provenanceType, fromStatus: from, toStatus: 'REJECTED', note: reason }, { transaction, userId });
     await recordAudit(req, { action: 'product.claim_reject', entityType: 'product_provenance', entityId: claimId, before: { status: from }, after: { status: 'REJECTED', type: claim.provenanceType, reason } }, { transaction });
+    if (reviewFlow(claim.provenanceType)) await notify('gi_verification.rejected', { productId, reason, key: now.toISOString() }, transaction);
     return toClaim(claim);
   });
 }

@@ -22,6 +22,8 @@ export const MODULE_ROUTES = [
   { path: 'sellers/:id', load: () => import('./sellers/SellerDetailPage.jsx'), any: ['sellers.view'] },
   { path: 'products', load: () => import('./products/ProductsPage.jsx'), any: ['products.view'] },
   { path: 'products/:id', load: () => import('./products/ProductDetailPage.jsx'), any: ['products.view'] },
+  { path: 'gi-verifications', load: () => import('./gi/GiVerificationsPage.jsx'), any: ['products.verify_claims'] },
+  { path: 'gi-verifications/:id', load: () => import('./gi/GiVerificationDetailPage.jsx'), any: ['products.verify_claims'] },
   { path: 'categories', load: () => import('./categories/CategoriesPage.jsx'), any: ['categories.manage'] },
   { path: 'customers/:id', load: () => import('./customers/CustomerDetailPage.jsx'), any: ['customers.view'] },
 ];

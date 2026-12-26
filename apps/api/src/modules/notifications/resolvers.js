@@ -34,6 +34,21 @@ async function sellerPeople(sellerId, { staff }, t) {
 }
 const toSeller = (people, vars, key) => people.map((u) => person(u, { storeName: u.store_name, ...vars }, key));
 
+async function giRecipients(productId, key, vars, t, extra = () => ({})) {
+  const [p] = await select(
+    `SELECT p.id, p.seller_id, p.title, p.slug, pp.id AS claim_id, pp.gi_name FROM products p
+       LEFT JOIN product_provenance pp ON pp.product_id = p.id AND pp.provenance_type = 'GI' WHERE p.id = :productId`,
+    { productId }, t,
+  );
+  if (!p) return { recipients: [] };
+  const people = await sellerPeople(p.seller_id, { staff: true }, t);
+  return {
+    entityType: 'product_provenance',
+    entityId: p.claim_id ?? productId,
+    recipients: toSeller(people, { productTitle: p.title, giUrl: site('/seller/gi-verification'), ...vars, ...extra(p) }, `${productId}:${key}`),
+  };
+}
+
 /** The customer of an order: their account, or for a guest order the contact details given at checkout. */
 async function orderCustomer(orderId, t) {
   const [o] = await select(
@@ -83,6 +98,20 @@ const RESOLVERS = {
     const [p] = await select('SELECT id, seller_id, title FROM products WHERE id = :productId', { productId }, t);
     if (!p) return { recipients: [] };
     return { entityType: 'product', entityId: productId, recipients: toSeller(await sellerPeople(p.seller_id, { staff: true }, t), { productTitle: p.title, reason, editUrl: site(`/seller/products/${productId}`) }, `${productId}:${key}`) };
+  },
+
+  // GI tag verification (Phase 5): the seller's people, as for product decisions.
+  async 'gi_verification.submitted'({ productId, key }, t) {
+    return giRecipients(productId, key, {}, t);
+  },
+  async 'gi_verification.approved'({ productId, key }, t) {
+    return giRecipients(productId, key, {}, t, (p) => ({ giName: p.gi_name ?? 'GI Tag', productUrl: site(`/products/${p.slug}`) }));
+  },
+  async 'gi_verification.rejected'({ productId, reason, key }, t) {
+    return giRecipients(productId, key, { reason }, t);
+  },
+  async 'gi_verification.correction_requested'({ productId, remarks, key }, t) {
+    return giRecipients(productId, key, { remarks }, t);
   },
 
   async 'order.new_for_seller'({ orderId }, t) {

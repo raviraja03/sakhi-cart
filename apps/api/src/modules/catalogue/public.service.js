@@ -2,7 +2,7 @@ import { models } from '../../db/models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { CLAIM_LABELS } from './rules.js';
 import { LIST_COLUMNS, PUBLIC_FROM, PUBLIC_WHERE, searchProducts, toImage, toListItem } from './search.service.js';
-import { rows } from './shared.js';
+import { badgeActive, rows } from './shared.js';
 
 /** Public catalogue reads used by the storefront. Only products on the storefront (ACTIVE / OUT_OF_STOCK, active seller). */
 
@@ -17,7 +17,7 @@ export async function getProductBySlug(slug) {
   const [media, variants, claims] = await Promise.all([
     models.ProductMedia.findAll({ where: { productId: row.id }, order: [['isPrimary', 'DESC'], ['sortOrder', 'ASC'], ['createdAt', 'ASC']] }),
     models.ProductVariant.findAll({ where: { productId: row.id, isActive: true }, include: [{ model: models.InventoryItem, as: 'inventoryItem' }], order: [['sortOrder', 'ASC'], ['createdAt', 'ASC']] }),
-    models.ProductProvenance.findAll({ where: { productId: row.id, verificationStatus: 'VERIFIED' }, order: [['provenanceType', 'ASC']] }),
+    models.ProductProvenance.findAll({ where: { productId: row.id, verificationStatus: 'VERIFIED' }, include: [{ model: models.Region, as: 'originRegion' }], order: [['provenanceType', 'ASC']] }),
   ]);
 
   // Option groups ("Size: S, M, L") in the order the seller listed the variants.
@@ -57,7 +57,22 @@ export async function getProductBySlug(slug) {
       };
     }),
     // Only claims a platform reviewer verified. Unverified and rejected claims are never published.
-    verifiedProvenance: claims.map((c) => ({ type: c.provenanceType, label: CLAIM_LABELS[c.provenanceType], referenceCode: c.referenceCode })),
+    // A verified claim past its validity date is not published either. For GI, the verified GI name, the origin and the
+    // dates are public; the proprietor and authorised-user details and every document stay private.
+    verifiedProvenance: claims.filter(badgeActive).map((c) => ({
+      type: c.provenanceType,
+      label: CLAIM_LABELS[c.provenanceType],
+      referenceCode: c.referenceCode,
+      ...(c.provenanceType === 'GI' && {
+        gi: {
+          name: c.giName ?? null,
+          originPlace: c.originPlace ?? null,
+          originRegion: c.originRegion ? { slug: c.originRegion.slug, name: c.originRegion.name } : null,
+          verifiedAt: c.verifiedAt,
+          validUntil: c.validUntil ?? null,
+        },
+      }),
+    })),
   };
 }
 

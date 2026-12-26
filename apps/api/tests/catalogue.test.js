@@ -281,12 +281,15 @@ describe('catalogue management', () => {
 
       // The seller cannot send a status, and cannot reach the reviewer endpoints.
       await s.put(`/seller/products/${product.id}/claims/GI`, { referenceCode: 'GI-178', verificationStatus: 'VERIFIED' }).expect(400);
-      const claim = (await s.put(`/seller/products/${product.id}/claims/GI`, { referenceCode: 'GI-178', claimText: 'Registered GI weaver' }).expect(200)).body.data;
+      const claim = (await s.put(`/seller/products/${product.id}/claims/GI`, { referenceCode: 'GI-178', claimText: 'Registered GI weaver', giName: 'Jaipur Blue Pottery', originPlace: 'Jaipur' }).expect(200)).body.data;
       assert.equal(claim.status, 'UNVERIFIED');
       await a.post(`/admin/products/${product.id}/claims/${claim.id}/verify`, {}).expect(409);
 
+      // GI claims use the review flow (Phase 5): evidence alone keeps the claim a draft; the seller submits it.
       const withEvidence = await s.file(`/seller/products/${product.id}/claims/GI/evidence`, PDF()).expect(201);
-      assert.equal(withEvidence.body.data.status, 'PENDING');
+      assert.equal(withEvidence.body.data.status, 'UNVERIFIED');
+      await a.post(`/admin/products/${product.id}/claims/${claim.id}/verify`, {}).expect(409);
+      assert.equal((await s.post(`/seller/products/${product.id}/claims/GI/submit`, {}).expect(200)).body.data.status, 'PENDING');
       await request(app).post(v1(`/admin/products/${product.id}/claims/${claim.id}/verify`)).set(bearer(token)).send({}).expect(403);
 
       // A platform reviewer who is also a member of this seller is refused, by the API and by the database.
@@ -308,12 +311,13 @@ describe('catalogue management', () => {
       const verified = await a.post(`/admin/products/${product.id}/claims/${claim.id}/verify`, { note: 'Certificate checked' }).expect(200);
       assert.equal(verified.body.data.status, 'VERIFIED');
       const pub = (await request(app).get(v1(`/products/${product.slug}`))).body.data;
-      assert.deepEqual(pub.verifiedProvenance, [{ type: 'GI', label: 'GI Tag', referenceCode: 'GI-178' }]);
+      assert.deepEqual(pub.verifiedProvenance.map(({ gi: _gi, ...rest }) => rest), [{ type: 'GI', label: 'GI Tag', referenceCode: 'GI-178' }]);
+      assert.equal(pub.verifiedProvenance[0].gi.name, 'Jaipur Blue Pottery');
       assert.equal((await request(app).get(v1('/products?identity=gi'))).body.data.length, 1);
 
-      // Changing the substance of a verified claim (its reference) requires verification again.
+      // Changing the substance of a verified claim (its reference) requires verification again: for GI it becomes a draft.
       const changed = await s.put(`/seller/products/${product.id}/claims/GI`, { referenceCode: 'GI-999' }).expect(200);
-      assert.equal(changed.body.data.status, 'PENDING');
+      assert.equal(changed.body.data.status, 'UNVERIFIED');
       assert.deepEqual((await request(app).get(v1(`/products/${product.slug}`))).body.data.verifiedProvenance, []);
     });
 

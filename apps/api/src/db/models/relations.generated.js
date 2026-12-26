@@ -125,6 +125,7 @@ export function applyGeneratedRelations(m) {
   m.ProductMedia.belongsTo(m.ProductVariant, { foreignKey: { name: 'variantId', field: 'variant_id' }, as: 'variant' });
   m.ProductVariant.hasMany(m.ProductMedia, { foreignKey: { name: 'variantId', field: 'variant_id' }, as: 'productMedia' });
   m.ProductProvenance.belongsTo(m.SellerDocument, { foreignKey: { name: 'evidenceDocumentId', field: 'evidence_document_id' }, as: 'evidenceDocument' });
+  m.ProductProvenance.belongsTo(m.Region, { foreignKey: { name: 'originRegionId', field: 'origin_region_id' }, as: 'originRegion' });
   m.ProductProvenance.belongsTo(m.Product, { foreignKey: { name: 'productId', field: 'product_id' }, as: 'product' });
   m.Product.hasMany(m.ProductProvenance, { foreignKey: { name: 'productId', field: 'product_id' }, as: 'productProvenance' });
   m.ProductProvenance.belongsTo(m.User, { foreignKey: { name: 'reviewedBy', field: 'reviewed_by' }, as: 'reviewedByUser' });

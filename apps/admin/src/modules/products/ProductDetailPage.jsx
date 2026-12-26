@@ -34,7 +34,10 @@ function Claim({ product, claim, canVerify }) {
         {claim.onboardingDocumentId && <li><Button variant="link" leftIcon={Download} onClick={() => get(`/admin/products/${product.id}/claims/${claim.id}/document`)}>Onboarding document</Button></li>}
         {!hasEvidence && <li className="text-brown-muted">No evidence uploaded.</li>}
       </ul>
-      {canVerify && (
+      {canVerify && claim.reviewFlow && (
+        <p className="mt-3 text-small"><Link to={`/gi-verifications/${claim.id}`} className="text-pink underline underline-offset-4">Review in GI verification</Link></p>
+      )}
+      {canVerify && !claim.reviewFlow && (
         <div className="mt-3 flex flex-wrap gap-2">
           {claim.status !== 'VERIFIED' && <Button size="sm" variant="green" disabled={!hasEvidence} loading={verify.isPending} onClick={() => verify.mutate()}>Verify</Button>}
           {claim.status !== 'REJECTED' && <Button size="sm" variant="neutral" onClick={() => setRejecting(true)}>{claim.status === 'VERIFIED' ? 'Withdraw verification' : 'Reject'}</Button>}

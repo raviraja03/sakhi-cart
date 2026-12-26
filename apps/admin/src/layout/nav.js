@@ -1,5 +1,5 @@
 import {
-  BarChart3, Bell, Briefcase, FileText, FolderTree, Headphones, LayoutDashboard, Landmark, Package, Settings, ShoppingBag, Store, Users,
+  BarChart3, Bell, Briefcase, FileText, FolderTree, Headphones, LayoutDashboard, Landmark, Package, Settings, ShieldCheck, ShoppingBag, Store, Users,
 } from 'lucide-react';
 
 /**
@@ -12,6 +12,7 @@ export const NAV = [
   { to: '/customers', label: 'Customers', icon: Users, any: ['customers.view'] },
   { to: '/sellers', label: 'Sellers', icon: Store, any: ['sellers.view'] },
   { to: '/products', label: 'Products', icon: Package, any: ['products.view'] },
+  { to: '/gi-verifications', label: 'GI verification', icon: ShieldCheck, any: ['products.verify_claims'] },
   { to: '/categories', label: 'Categories', icon: FolderTree, any: ['categories.manage'] },
   { to: '/finance', label: 'Finance', icon: Landmark, any: ['payments.view', 'commissions.view', 'settlements.view'] },
   { to: '/cms', label: 'Content', icon: FileText, any: ['cms.manage', 'collections.manage'] },

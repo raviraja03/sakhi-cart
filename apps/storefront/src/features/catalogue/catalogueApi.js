@@ -21,11 +21,14 @@ export const sellerKeys = {
   inventory: (params) => ['seller', 'inventory', params ?? {}],
   movements: (variantId, page) => ['seller', 'movements', variantId, page],
   alerts: ['seller', 'inventory', 'alerts'],
+  gi: ['seller', 'gi'],
 };
 
 export const useCatalogueOptions = () => useQuery({ queryKey: sellerKeys.options, queryFn: () => sreq('/seller/catalogue/options'), staleTime: 10 * 60_000 });
 export const useSellerProducts = (params) =>
   useQuery({ queryKey: sellerKeys.products(params), queryFn: () => sreq(withQuery('/seller/products', params), { withMeta: true }), placeholderData: keepPreviousData, retry: false });
+/** GI tag verification (Phase 5): the seller's products with the state of their GI verification. */
+export const useGiOverview = () => useQuery({ queryKey: sellerKeys.gi, queryFn: () => sreq('/seller/gi-verifications'), retry: false });
 export const useSellerProduct = (id) => useQuery({ queryKey: sellerKeys.product(id), queryFn: () => sreq(`/seller/products/${id}`), enabled: Boolean(id), retry: false });
 
 /** A mutation whose response is the updated product (or { product }): the cached copy is replaced, lists refetch. */
@@ -39,6 +42,7 @@ export function useProductMutation(id, fn) {
       else qc.invalidateQueries({ queryKey: sellerKeys.product(id) });
       qc.invalidateQueries({ queryKey: ['seller', 'products'] });
       qc.invalidateQueries({ queryKey: ['seller', 'inventory'] });
+      qc.invalidateQueries({ queryKey: sellerKeys.gi });
     },
   });
 }
@@ -62,6 +66,8 @@ export const productActions = (id) => ({
   removePhoto: (mediaId) => sreq(`/seller/products/${id}/media/${mediaId}`, { method: 'DELETE' }),
   saveClaim: (type, body) => sreq(`/seller/products/${id}/claims/${type}`, { method: 'PUT', body }),
   removeClaim: (type) => sreq(`/seller/products/${id}/claims/${type}`, { method: 'DELETE' }),
+  submitClaim: (type) => sreq(`/seller/products/${id}/claims/${type}/submit`, { method: 'POST' }),
+  withdrawClaim: (type) => sreq(`/seller/products/${id}/claims/${type}/withdraw`, { method: 'POST' }),
   uploadEvidence: (type, file) => {
     const form = new FormData();
     form.append('file', file);

@@ -92,6 +92,43 @@ export const EVENTS = [
       IN_APP: { subject: 'Product needs changes', body: '"{{productTitle}}": {{reason}}' },
     },
   },
+  // GI tag verification (client feedback, Phase 5). Migration 0023 registers the events; this is their first wording.
+  {
+    code: 'gi_verification.submitted', name: 'GI verification submitted', audience: 'SELLER', essential: false, allowed: ['EMAIL', 'IN_APP'], channels: ['IN_APP'],
+    description: 'When a seller submits a product for GI tag verification.',
+    variables: { name: 'Meena', productTitle: 'Blue pottery surahi', giUrl: `${shop.siteUrl}/seller/gi-verification` },
+    templates: {
+      EMAIL: { subject: 'GI verification received: {{productTitle}}', body: 'Hello {{name}},\n\nWe have received the GI tag verification for "{{productTitle}}". Our team will check the documents and update you.\n\nTrack it here: {{giUrl}}\n\nTeam Sakhi Cart' },
+      IN_APP: { subject: 'GI verification submitted', body: '"{{productTitle}}" was submitted for GI tag verification. We will update you after review.' },
+    },
+  },
+  {
+    code: 'gi_verification.approved', name: 'GI verification approved', audience: 'SELLER', essential: false, allowed: ['EMAIL', 'IN_APP'], channels: ['EMAIL', 'IN_APP'],
+    description: 'When the catalogue team approves a GI tag verification. The badge then shows on the product.',
+    variables: { name: 'Meena', productTitle: 'Blue pottery surahi', giName: 'Jaipur Blue Pottery', productUrl: `${shop.siteUrl}/products/blue-pottery-surahi` },
+    templates: {
+      EMAIL: { subject: 'GI verification approved: {{productTitle}}', body: 'Hello {{name}},\n\nThe GI tag verification for "{{productTitle}}" ({{giName}}) is approved. Customers now see the verified GI badge:\n\n{{productUrl}}\n\nTeam Sakhi Cart' },
+      IN_APP: { subject: 'GI verification approved', body: '"{{productTitle}}" now shows the verified GI badge ({{giName}}).' },
+    },
+  },
+  {
+    code: 'gi_verification.rejected', name: 'GI verification rejected', audience: 'SELLER', essential: false, allowed: ['EMAIL', 'IN_APP'], channels: ['EMAIL', 'IN_APP'],
+    description: 'When the catalogue team rejects a GI tag verification, with the reason.',
+    variables: { name: 'Meena', productTitle: 'Blue pottery surahi', reason: 'The certificate does not name your group as an authorised user.', giUrl: `${shop.siteUrl}/seller/gi-verification` },
+    templates: {
+      EMAIL: { subject: 'GI verification not approved: {{productTitle}}', body: 'Hello {{name}},\n\nThe GI tag verification for "{{productTitle}}" was not approved.\n\nReason: {{reason}}\n\nYou can start a new application with current documents: {{giUrl}}\n\nTeam Sakhi Cart' },
+      IN_APP: { subject: 'GI verification not approved', body: '"{{productTitle}}": {{reason}}' },
+    },
+  },
+  {
+    code: 'gi_verification.correction_requested', name: 'GI verification needs corrections', audience: 'SELLER', essential: false, allowed: ['EMAIL', 'IN_APP'], channels: ['EMAIL', 'IN_APP'],
+    description: 'When the catalogue team asks the seller to correct a GI tag verification, with remarks.',
+    variables: { name: 'Meena', productTitle: 'Blue pottery surahi', remarks: 'Please upload the full authorised-user certificate, both pages.', giUrl: `${shop.siteUrl}/seller/gi-verification` },
+    templates: {
+      EMAIL: { subject: 'GI verification needs changes: {{productTitle}}', body: 'Hello {{name}},\n\nWe reviewed the GI tag verification for "{{productTitle}}" and need a few corrections:\n\n{{remarks}}\n\nPlease correct it and submit it again: {{giUrl}}\n\nTeam Sakhi Cart' },
+      IN_APP: { subject: 'GI verification needs changes', body: '"{{productTitle}}": {{remarks}}' },
+    },
+  },
   {
     code: 'order.new_for_seller', name: 'New order for a seller', audience: 'SELLER', essential: true, allowed: ALL, channels: ['EMAIL', 'SMS', 'IN_APP'],
     description: 'When a paid order includes a seller\'s products. One message per seller.',

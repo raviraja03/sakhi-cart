@@ -97,7 +97,7 @@ async function products() {
     `SELECT count(*) FILTER (WHERE status = 'ACTIVE')::int AS active,
             count(*) FILTER (WHERE status = 'OUT_OF_STOCK')::int AS out_of_stock,
             count(*) FILTER (WHERE status = 'PENDING_REVIEW')::int AS pending,
-            (SELECT count(*)::int FROM product_provenance WHERE verification_status = 'PENDING') AS pending_claims
+            (SELECT count(*)::int FROM product_provenance WHERE verification_status IN ('PENDING','UNDER_REVIEW')) AS pending_claims
        FROM products`,
   );
   return { activeProducts: row.active, outOfStockProducts: row.out_of_stock, pendingProducts: row.pending, pendingClaims: row.pending_claims };
