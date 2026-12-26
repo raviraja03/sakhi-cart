@@ -15,6 +15,19 @@ export function joinError(t, error) {
   return { problem: error.message || t('sellerJoin.errors.generic'), fields: {} };
 }
 
+/**
+ * A failed seller sign-in (password or one-time code) as text in the seller's language (Phase 7.2, D-06). Field
+ * problems and every code the sign-in endpoints return are translated; anything else gets the translated generic
+ * sentence rather than English text from the server. Only the wording changes: what the server decided is unchanged.
+ */
+export function signInError(t, error) {
+  const raw = error?.details && typeof error.details === 'object' ? Object.keys(error.details) : [];
+  const fields = raw.filter((k) => hasMessage(`sellerJoin.signIn.errors.fields.${k}`)).map((k) => t(`sellerJoin.signIn.errors.fields.${k}`));
+  if (fields.length) return [...new Set(fields)].join(' ');
+  if (error?.code && hasMessage(`sellerJoin.signIn.errors.${error.code}`)) return t(`sellerJoin.signIn.errors.${error.code}`);
+  return t('sellerJoin.signIn.errors.generic');
+}
+
 /** The sign-up body: the four required fields, plus each optional field only when filled in. */
 export function signUpBody(form) {
   const body = { fullName: form.fullName.trim(), phone: form.phone.trim(), regionId: form.regionId, districtId: form.districtId };

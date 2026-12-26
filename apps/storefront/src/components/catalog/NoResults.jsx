@@ -37,7 +37,7 @@ export default function NoResults({ query, didYouMean, hasFilters, onClearAll, o
         <ul className="mt-3 flex flex-wrap justify-center gap-2">
           {categories.map((c) => (
             <li key={c.slug}>
-              <Link to={c.to} className="inline-flex min-h-9 items-center rounded-full border border-brown/25 px-3.5 text-small text-brown hover:border-pink hover:text-pink">
+              <Link to={c.to} className="inline-flex min-h-9 coarse:min-h-tap items-center rounded-full border border-brown/25 px-3.5 text-small text-brown hover:border-pink hover:text-pink">
                 {t.or(c.labelKey, c.name)}
               </Link>
             </li>

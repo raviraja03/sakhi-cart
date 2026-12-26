@@ -38,8 +38,16 @@ async function approvedRule(author, approver, body) {
   return (await approver.post(`/admin/finance/commission-rules/${rule.id}/approve`, {}).expect(200)).body.data;
 }
 
-/** A delivered order (one seller, one item), optionally with a discount, a coupon and a delivery charge. */
-async function delivered({ quantity = 1, seller, discountMinor = 0, shippingMinor = 0, coupon = null } = {}) {
+/**
+ * A delivered order (one seller, one item), optionally with a discount, a coupon and a delivery charge.
+ *
+ * The delivery is recorded the way the order workflow records it, as a DELIVERED status-history row, at a fixed moment a
+ * minute ago. The ledger takes the delivery time from that row; without it, it falls back to seller_orders.updated_at,
+ * which a trigger stamps with PostgreSQL's clock, while postLedger compares eligibility with Node's clock. The two
+ * clocks differ by a few milliseconds, so an earning posted milliseconds after delivery could be "not yet eligible"
+ * (PENDING) with a zero-day hold, and the settlement tests then found nothing to settle (Phase 7.2, D-03).
+ */
+async function delivered({ quantity = 1, seller, discountMinor = 0, shippingMinor = 0, coupon = null, deliveredAt = new Date(Date.now() - 60_000) } = {}) {
   const o = await placedOrder({ quantity, seller, status: 'DELIVERED' });
   const item = o.items[0];
   const so = o.sellerOrders[0];
@@ -50,6 +58,10 @@ async function delivered({ quantity = 1, seller, discountMinor = 0, shippingMino
     await o.payment.update({ amountMinor: o.order.totalMinor });
   }
   await so.update({ status: 'DELIVERED' });
+  await sql(
+    "INSERT INTO order_status_history (order_id, seller_order_id, from_status, to_status, note, created_at) VALUES (:orderId, :sellerOrderId, 'SHIPPED', 'DELIVERED', 'Delivered (test)', :deliveredAt)",
+    { orderId: o.order.id, sellerOrderId: so.id, deliveredAt },
+  );
   return { ...o, item: await item.reload() };
 }
 const refund = (o, amountMinor, { item = true } = {}) => models.Refund.create({

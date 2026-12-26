@@ -1,5 +1,6 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { useLangStore } from '../../i18n/langStore.js';
 import { renderRoute, resetClientState } from '../../tests/renderRoute.jsx';
 
 const T = { timeout: 20000 };
@@ -39,6 +40,16 @@ describe('seller and staff pages without a backend', () => {
     renderRoute(path);
     expect(await screen.findByRole('heading', { level: 1, name: heading }, T)).toBeInTheDocument();
     expect(await screen.findByText(text, {}, T)).toBeInTheDocument();
+  });
+
+  // Phase 7.2 (D-06): the seller sign-in page follows the visitor's language, like seller sign-up.
+  it('/seller/sign-in is in Hindi when the visitor reads Hindi', async () => {
+    act(() => useLangStore.getState().setLang('hi'));
+    renderRoute('/seller/sign-in');
+    expect(await screen.findByRole('heading', { level: 1, name: 'विक्रेता साइन इन' }, T)).toBeInTheDocument();
+    expect(await screen.findByText('इस डेमो में विक्रेता पोर्टल चालू नहीं है', {}, T)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'पढ़ें कि बिक्री कैसे होती है' })).toHaveAttribute('href', '/become-a-seller');
+    expect(screen.queryByText(/Seller sign in|Seller portal|not switched on/)).toBeNull();
   });
 
   it.each([

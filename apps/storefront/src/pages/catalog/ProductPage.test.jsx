@@ -1,10 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { products } from '../../data/demo/index.js';
 import { demoDeliveryEstimate } from '../../lib/delivery.js';
 import { useCartStore } from '../../features/cart/cartStore.js';
 import { formatINR } from '../../lib/format.js';
+import { useLangStore } from '../../i18n/langStore.js';
 import { renderRoute, resetClientState } from '../../tests/renderRoute.jsx';
 
 const byId = (id) => products.find((p) => p.id === id);
@@ -79,6 +80,18 @@ describe('Product detail page', () => {
     expect(within(seller).getByText('Sample seller (demo)')).toBeInTheDocument();
     expect(await within(seller).findByText(/fictional/i)).toBeInTheDocument();
     expect(within(seller).getByRole('link', { name: new RegExp(`visit ${p.sellerName}`, 'i') })).toHaveAttribute('href', `/sellers/${p.sellerSlug}`);
+  });
+
+  // Phase 7.2 (D-05): the seller type follows the chosen language, like the seller page.
+  it('shows the seller type in the chosen language', async () => {
+    const p = byId('p01'); // Kutch Bandhani Mahila Mandal, a Self Help Group
+    await open(p);
+    const seller = await screen.findByRole('complementary', { name: /about the seller/i });
+    expect(await within(seller).findByText('Self Help Group')).toBeInTheDocument();
+
+    act(() => useLangStore.getState().setLang('hi'));
+    expect(await within(seller).findByText('स्वयं सहायता समूह')).toBeInTheDocument();
+    expect(within(seller).queryByText('Self Help Group')).not.toBeInTheDocument();
   });
 
   it('labels every rating and review as demo content', async () => {
@@ -252,6 +265,8 @@ describe('Gallery', () => {
     expect(within(gallery).getByText(/illustrative photo of the craft/i)).toBeInTheDocument();
     expect(within(gallery).getByText(new RegExp(p.images[0].credit.license.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument();
     expect(within(gallery).getByRole('link', { name: /image credits/i })).toHaveAttribute('href', '/image-credits');
+    // Phase 7.2 (D-01): a long credit (an unbroken URL) wraps instead of widening the page on a phone.
+    expect(within(gallery).getByText(/illustrative photo of the craft/i)).toHaveClass('[overflow-wrap:anywhere]');
 
     await userEvent.click(within(gallery).getByRole('button', { name: /next image/i }));
     expect(await within(gallery).findByText(/not a photograph of the product/i)).toBeInTheDocument();

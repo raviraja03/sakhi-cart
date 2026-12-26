@@ -205,8 +205,9 @@ translator (fallback Hindi -> English -> key, `{values}`, plurals, rich-text tag
 - Formatting goes through `lib/format.js`, which uses the active language's `Intl` locale.
 - `<html lang>` follows the language; Devanagari text uses Noto Sans Devanagari via `:lang(hi)`.
 
-The seller portal and the admin panel are English only, except the seller GI verification page (Phase 5) and the
-seller sign-up and profile-completion screens (Phase 6), which are in Hindi and English. Details and limits: IMPLEMENTATION_NOTES.md, "Hindi and English".
+The seller portal and the admin panel are English only, except the seller GI verification page (Phase 5), the
+seller sign-up and profile-completion screens (Phase 6), and the seller sign-in page and the onboarding guide
+(Phase 7.2), which are in Hindi and English. Details and limits: IMPLEMENTATION_NOTES.md, "Hindi and English".
 
 ## GI tag verification (client feedback, Phase 5)
 

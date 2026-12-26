@@ -119,7 +119,9 @@ export default function ProductGallery({ product }) {
         </ul>
       )}
 
-      <p className="text-caption text-brown-muted">
+      {/* A credit can hold a long unbroken URL (Wikimedia file pages): overflow-wrap:anywhere lets it break inside
+          words and also lowers the paragraph's minimum width, so it cannot widen the page on a phone (Phase 7.2, D-01). */}
+      <p className="text-caption text-brown-muted [overflow-wrap:anywhere]">
         {isPhoto && current.illustrative ? (
           <>
             {t('product.gallery.illustrative', { author: current.credit.author, license: current.credit.license })}{' '}

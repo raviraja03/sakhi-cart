@@ -19,6 +19,59 @@ export default {
       aside: 'Progress and help',
       howTitle: 'How onboarding works',
     },
+    // The "how this works" steps on Become a Seller and the application page (Phase 7.2, D-02). Five steps; their order
+    // is GUIDE_STEPS in OnboardingGuide.jsx, and the application page highlights one by its position.
+    guide: {
+      steps: {
+        account: {
+          title: 'Create your account',
+          text: 'Required: seller name, mobile number, state and district. We send a 6-digit code to your mobile to verify it. Optional: group name, type, e-mail and a password.',
+          note: 'An e-mail address is saved as your contact e-mail. It is not used to sign in: you sign in with your mobile number.',
+        },
+        application: {
+          title: 'Complete your application',
+          text: 'Sign in and add the rest: your group and its type, contact details including a contact e-mail, address, product categories and your story. You can save and come back.',
+        },
+        documents: {
+          title: 'Upload documents',
+          text: 'Add the documents we need to verify who you are, such as identity and address proof. Photos and PDFs are fine. Bank details can be added now or later; they are needed before payouts.',
+        },
+        review: {
+          title: 'We review it',
+          text: 'A person reads every application; nothing is approved automatically. If something is missing we will say exactly what.',
+        },
+        selling: {
+          title: 'Start selling',
+          text: 'Once approved, your seller account is switched on and you can add products. Each product is checked before it appears in the shop.',
+        },
+      },
+    },
+    signIn: {
+      eyebrow: 'Seller portal',
+      title: 'Seller sign in',
+      description: 'Manage your orders, products, stock and payouts, or check your application. Sign in with your registered mobile number (or e-mail, for older accounts).',
+      signUpPrompt: 'Want to sell with us?',
+      signUpLink: 'Start an application',
+      demoTitle: 'The seller portal is not switched on in this demo',
+      demoBody: 'This build is not connected to the Sakhi Cart API. <link>Read how selling works</link>.',
+      errors: {
+        fields: {
+          identifier: 'Enter your 10-digit mobile number, or the e-mail address of your account.',
+          destination: 'Enter your 10-digit mobile number, or the e-mail address of your account.',
+          password: 'Enter your password.',
+          code: 'Enter the 6-digit code.',
+        },
+        INVALID_CREDENTIALS: 'The details you entered are not correct.',
+        ACCOUNT_NOT_VERIFIED: 'Please verify your mobile number first. If you have just registered, finish the code step of sign-up.',
+        ACCOUNT_SUSPENDED: 'This account has been suspended. Please contact support.',
+        SELLER_CLOSED: 'This seller account has been closed. Please contact support.',
+        TOO_MANY_ATTEMPTS: 'Too many failed sign-in attempts. Please wait 15 minutes or sign in with a one-time code.',
+        RATE_LIMITED: 'Too many attempts. Please wait a minute and try again.',
+        UNPROCESSABLE: 'That code is not correct or has expired. Check it, or ask for a new one.',
+        NETWORK_ERROR: 'We could not reach the server. Check your connection and try again.',
+        generic: 'Something went wrong. Please try again.',
+      },
+    },
     signUp: {
       eyebrow: 'Sell with us',
       title: 'Start a seller application',
@@ -154,6 +207,57 @@ export default {
       history: 'इतिहास',
       aside: 'प्रगति और मदद',
       howTitle: 'ऑनबोर्डिंग कैसे होती है',
+    },
+    guide: {
+      steps: {
+        account: {
+          title: 'अपना खाता बनाएँ',
+          text: 'ज़रूरी: विक्रेता का नाम, मोबाइल नंबर, राज्य और ज़िला। पुष्टि के लिए हम आपके मोबाइल पर 6 अंकों का कोड भेजते हैं। वैकल्पिक: समूह का नाम, प्रकार, ई-मेल और पासवर्ड।',
+          note: 'ई-मेल पता आपके संपर्क ई-मेल के रूप में सेव होता है। इससे साइन इन नहीं होता: साइन इन आप अपने मोबाइल नंबर से करेंगे।',
+        },
+        application: {
+          title: 'अपना आवेदन पूरा करें',
+          text: 'साइन इन करके बाकी जानकारी जोड़ें: आपका समूह और उसका प्रकार, संपर्क ई-मेल सहित संपर्क विवरण, पता, उत्पाद श्रेणियाँ और आपकी कहानी। आप सेव करके बाद में लौट सकते हैं।',
+        },
+        documents: {
+          title: 'दस्तावेज़ अपलोड करें',
+          text: 'आपकी पहचान की पुष्टि के लिए ज़रूरी दस्तावेज़ जोड़ें, जैसे पहचान और पते का प्रमाण। फ़ोटो और PDF दोनों चलेंगे। बैंक विवरण अभी या बाद में जोड़ सकते हैं; भुगतान से पहले ये ज़रूरी हैं।',
+        },
+        review: {
+          title: 'हम समीक्षा करते हैं',
+          text: 'हर आवेदन एक व्यक्ति पढ़ता है; कुछ भी अपने-आप स्वीकृत नहीं होता। कुछ कमी हो तो हम साफ़ बताएँगे कि क्या चाहिए।',
+        },
+        selling: {
+          title: 'बेचना शुरू करें',
+          text: 'स्वीकृति के बाद आपका विक्रेता खाता चालू हो जाता है और आप उत्पाद जोड़ सकते हैं। दुकान में दिखने से पहले हर उत्पाद की जाँच होती है।',
+        },
+      },
+    },
+    signIn: {
+      eyebrow: 'विक्रेता पोर्टल',
+      title: 'विक्रेता साइन इन',
+      description: 'अपने ऑर्डर, उत्पाद, स्टॉक और भुगतान सँभालें, या अपना आवेदन देखें। अपने पंजीकृत मोबाइल नंबर से साइन इन करें (पुराने खातों के लिए ई-मेल से भी)।',
+      signUpPrompt: 'हमारे साथ बेचना चाहते हैं?',
+      signUpLink: 'आवेदन शुरू करें',
+      demoTitle: 'इस डेमो में विक्रेता पोर्टल चालू नहीं है',
+      demoBody: 'यह संस्करण सखी कार्ट API से जुड़ा नहीं है। <link>पढ़ें कि बिक्री कैसे होती है</link>।',
+      errors: {
+        fields: {
+          identifier: 'अपना 10 अंकों का मोबाइल नंबर, या अपने खाते का ई-मेल पता लिखें।',
+          destination: 'अपना 10 अंकों का मोबाइल नंबर, या अपने खाते का ई-मेल पता लिखें।',
+          password: 'अपना पासवर्ड लिखें।',
+          code: '6 अंकों का कोड लिखें।',
+        },
+        INVALID_CREDENTIALS: 'आपके दिए गए विवरण सही नहीं हैं।',
+        ACCOUNT_NOT_VERIFIED: 'कृपया पहले अपना मोबाइल नंबर सत्यापित करें। अगर आपने अभी पंजीकरण किया है, तो साइन अप का कोड वाला चरण पूरा करें।',
+        ACCOUNT_SUSPENDED: 'यह खाता निलंबित कर दिया गया है। कृपया सहायता टीम से संपर्क करें।',
+        SELLER_CLOSED: 'यह विक्रेता खाता बंद कर दिया गया है। कृपया सहायता टीम से संपर्क करें।',
+        TOO_MANY_ATTEMPTS: 'साइन इन के बहुत अधिक असफल प्रयास हुए। कृपया 15 मिनट रुकें या एक बार के कोड से साइन इन करें।',
+        RATE_LIMITED: 'बहुत अधिक प्रयास हुए। कृपया एक मिनट रुककर फिर कोशिश करें।',
+        UNPROCESSABLE: 'यह कोड सही नहीं है या समाप्त हो चुका है। इसे जाँचें, या नया कोड माँगें।',
+        NETWORK_ERROR: 'हम सर्वर तक नहीं पहुँच सके। अपना कनेक्शन जाँचकर फिर कोशिश करें।',
+        generic: 'कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।',
+      },
     },
     signUp: {
       eyebrow: 'हमारे साथ बेचें',

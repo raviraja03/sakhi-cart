@@ -72,6 +72,10 @@ describe('translate', () => {
     const t = getT('hi');
     expect(t.taxonomy('category', 'home-decor', 'Home Decor')).toBe('घर की सजावट');
     expect(t.taxonomy('category', 'added-by-admin', 'Brand New')).toBe('Brand New');
+    // Seller types (product page badge, Phase 7.2 D-05): known types translate, an unmapped one keeps its label.
+    expect(t.taxonomy('groupType', 'shg', 'Self Help Group')).toBe('स्वयं सहायता समूह');
+    expect(t.taxonomy('groupType', 'collective', 'Collective')).toBe('Collective');
+    expect(t.taxonomy('groupType', undefined, 'Seller')).toBe('Seller');
   });
 
   it('t.rich keeps word order and wraps tagged parts', () => {

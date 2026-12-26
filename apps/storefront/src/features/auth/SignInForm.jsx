@@ -7,7 +7,7 @@ import Input from '../../components/ui/Input.jsx';
 import { errorText, safeRedirect } from './helpers.js';
 import { useT } from '../../i18n/useT.js';
 
-function PasswordForm({ onDone, useStore }) {
+function PasswordForm({ onDone, useStore, formatError }) {
   const t = useT();
   const signIn = useStore((s) => s.signIn);
   const [identifier, setIdentifier] = useState('');
@@ -23,7 +23,7 @@ function PasswordForm({ onDone, useStore }) {
       await signIn(identifier.trim(), password);
       onDone();
     } catch (error) {
-      setProblem(errorText(error));
+      setProblem(formatError(error));
     } finally {
       setBusy(false);
     }
@@ -43,7 +43,7 @@ function PasswordForm({ onDone, useStore }) {
   );
 }
 
-function CodeForm({ onDone, useStore }) {
+function CodeForm({ onDone, useStore, formatError }) {
   const t = useT();
   const requestCode = useStore((s) => s.requestCode);
   const verifyCode = useStore((s) => s.verifyCode);
@@ -59,7 +59,7 @@ function CodeForm({ onDone, useStore }) {
     try {
       await action();
     } catch (error) {
-      setProblem(errorText(error));
+      setProblem(formatError(error));
     } finally {
       setBusy(false);
     }
@@ -99,8 +99,9 @@ function CodeForm({ onDone, useStore }) {
 /**
  * The sign-in card for one portal. useStore picks the portal's auth store, defaultTarget is where to go afterwards (unless a
  * protected page sent the visitor here), allowCode shows the one-time-code option and signUp the link for new people.
+ * formatError turns a failed request into the sentence shown; the seller portal passes one that translates by error code.
  */
-export default function SignInForm({ useStore, defaultTarget, allowCode = true, signUp }) {
+export default function SignInForm({ useStore, defaultTarget, allowCode = true, signUp, formatError = errorText }) {
   const t = useT();
   const status = useStore((s) => s.status);
   const restore = useStore((s) => s.restore);
@@ -120,11 +121,11 @@ export default function SignInForm({ useStore, defaultTarget, allowCode = true, 
           <div role="tablist" aria-label={t('account.signIn.method')} className="mb-6 grid grid-cols-2 gap-1 rounded-md bg-brown-50 p-1 text-small font-medium">
             {[['password', t('account.signIn.password')], ['code', t('account.signIn.code')]].map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
-                className={`min-h-9 rounded-md ${mode === id ? 'bg-white text-pink shadow-card' : 'text-brown-muted'}`}>{label}</button>
+                className={`min-h-9 coarse:min-h-tap rounded-md ${mode === id ? 'bg-white text-pink shadow-card' : 'text-brown-muted'}`}>{label}</button>
             ))}
           </div>
         )}
-        {mode === 'password' || !allowCode ? <PasswordForm onDone={done} useStore={useStore} /> : <CodeForm onDone={done} useStore={useStore} />}
+        {mode === 'password' || !allowCode ? <PasswordForm onDone={done} useStore={useStore} formatError={formatError} /> : <CodeForm onDone={done} useStore={useStore} formatError={formatError} />}
         {signUp && <p className="mt-6 text-small text-brown-muted">{signUp.prompt} <Link to={signUp.to} className="text-pink underline underline-offset-4">{signUp.label}</Link></p>}
       </div>
     </div>

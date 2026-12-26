@@ -1,12 +1,12 @@
 # Project progress
 
-Last updated: 26 December 2026 (client feedback, Phase 6: simplified seller registration)
+Last updated: 26 December 2026 (client feedback, Phase 7.2: integration audit fixes, Batches A, B and C complete)
 
 ## Client feedback implementation
 
-Six approved requirements, one phase at a time; each phase waits for approval before the next starts. Phase 1 is on
-branch `hindi-english-localization` (pushed), Phase 2, Phase 3 and Phase 4 are committed and pushed there. Nothing is committed,
-migrated or deployed without approval.
+Six approved requirements, one phase at a time; each phase waits for approval before the next starts. Phases 1 to 6 are
+committed and pushed on branch `hindi-english-localization`. Phase 7 (integration audit and fixes): 7.1 and the 7.2
+implementation are complete; release activities are pending. Nothing is committed, migrated or deployed without approval.
 
 | Phase | Requirement | Status |
 |---|---|---|
@@ -15,7 +15,8 @@ migrated or deployed without approval.
 | 3 | Homepage banner carousel from the existing CMS banners | Complete and approved; migration 0021 committed but not applied (needs separate approval) |
 | 4 | Explore products by district (Rajasthan first) | Complete, review fixes applied; committed and pushed. Migration 0022 written and tested locally, not applied (needs separate approval). The homepage section ships hidden; open client decisions are listed in IMPLEMENTATION_NOTES.md |
 | 5 | GI tag authenticity: indicators, certificates, admin approval | Complete; committed and pushed (0f0a7da). Migration 0023 written and tested locally, not applied (needs separate approval) |
-| 6 | Seller registration: only name, mobile, district and state required | Complete, pending review; not committed. Migration 0024 written and tested locally, not applied (needs separate approval). Registration open for Rajasthan only until other states' districts are added (client decision) |
+| 6 | Seller registration: only name, mobile, district and state required | Complete; committed and pushed (`74108a633ba23d2c5ed7eb2439f0e8abca43c4f5`, "feat: simplify seller registration and strengthen onboarding"). Migration 0024 written and tested locally, not applied (needs separate approval). Registration open for Rajasthan only until other states' districts are added (client decision) |
+| 7 | Integration audit and fixes (quality phase after the six requirements) | 7.1 read-only audit complete (defect register D-01 to D-09). 7.2 implementation complete: Batch A (customer and seller fixes) complete, Batch B (test reliability) complete, Batch C (documentation corrections) complete; A and B regression-tested. Release activities (merge, migrations on real databases, deployment) pending |
 
 Phase 1 covers the customer storefront: every fixed text of the shop, product, cart, checkout, order, account,
 support, sign-in and information pages, the header, footer, menus, forms, validation messages, toasts, empty and
@@ -40,6 +41,26 @@ Phase 6 simplifies seller sign-up: only seller name, mobile number, state and di
 
 Phase 5 adds GI tag verification on top of the existing claim, evidence, audit and notification systems. Migration 0023 adds GI fields to `product_provenance` (GI name, proprietor, authorised user and number, place and state of origin, validity date) and the statuses under review, correction required and withdrawn. Sellers apply per product at Seller portal > GI verification (Hindi and English): details, private documents, a review-and-submit step, then tracking, corrections and resubmission; a registration number is optional. Reviewers with `products.verify_claims` use the new admin page GI verification: queue with status tabs and search, case view with documents and history, start review, approve (optional validity date), request correction and reject (remarks required). The storefront shows the "Verified GI" badge and a GI section on the product page only for an approved claim whose validity has not passed and that has a GI name and an origin (GI claims approved before Phase 5 lack these and show no badge until completed and approved again); drafts, pending, rejected and withdrawn claims show nothing. Every action is audited and the seller is notified. Details: IMPLEMENTATION_NOTES.md ("Client feedback Phase 5").
 
+Phase 7 checks the whole application after Phases 1 to 6. **7.1** (complete) was a read-only integration audit: test suites on isolated local databases, an emulated responsive and language scan, and a code review of the customer, seller, GI, admin, API and database paths. It found no P0 or P1 defect and recorded nine (D-01 to D-09). **7.2** fixes them in three batches; the implementation is complete. Release activities (merge, migrations on real databases, deployment) are pending; nothing is released.
+- Batch A (complete, regression-tested): product page no longer wider than a phone screen (long photo-credit URLs wrap, D-01); the Become a Seller onboarding guide in Hindi and English, describing the four required sign-up fields, the mobile code and the contact e-mail (D-02); the product page's seller-type badge translated (D-05); the seller sign-in page in Hindi and English, including sign-in errors (D-06); the admin seller page tells apart automatic, seller-chosen and admin-assigned districts (D-04); 44px touch targets for the sign-in method tabs and the empty-result category chips (D-07).
+- Batch B (complete, regression-tested, test files only): the finance settlement test no longer depends on the PostgreSQL and Node clocks agreeing (D-03); the catalogue planner test accepts either partial index on the public products and still rejects a table scan (D-09).
+- Batch C (complete): documentation corrections (D-08), including the checkout description in STOREFRONT_INTEGRATION.md.
+
+Latest verified results (local, isolated test databases only):
+
+| Suite | Result |
+|---|---|
+| API | 416/416 (two full runs) |
+| Storefront | 593/593 |
+| Admin | 67/67 |
+| End-to-end (Edge, throwaway database, simulated payment gateway) | 20/20 |
+| Finance folder | 30/30 |
+| Catalogue suite | 24/24 |
+| Finance settlement test | 16 consecutive successful runs |
+| Catalogue planner test | 10 consecutive successful runs |
+
+Production builds pass for the storefront and the admin panel (the API has no build step). Lint has no errors in the API, storefront and admin; the one warning is a previously existing storefront warning in `PortalShell.jsx`. Still not done: real-device, Safari and Firefox testing (the responsive checks were browser emulation); a live payment provider (Razorpay is in test mode, and the automated suites use simulated gateways); real SMS, e-mail and WhatsApp delivery; applying migrations 0021 to 0024 to any real database; deployment. Details: IMPLEMENTATION_NOTES.md ("Client feedback Phase 7").
+
 ## Milestone 1: Premium client-demo customer website
 
 | Phase | Scope | Status |
@@ -63,7 +84,7 @@ Later phases are proposals and will be confirmed one at a time.
 | 3 | Seller and SHG onboarding: application, private document storage, admin verification, seller portal status and profile. [SELLER_ONBOARDING.md](SELLER_ONBOARDING.md) | Complete, pending review. No notifications, no malware scan |
 | 4 | Catalogue management: seller products, variants, SKUs, prices and discounts, photos, stock and stock ledger, reservations, low-stock alerts, GI / ODOP / SHG / Handmade claims with evidence and independent verification, moderation, categories, subcategories, crafts, regions, featured products, homepage collections, PostgreSQL search and filters, storefront catalogue on the API. [CATALOGUE.md](CATALOGUE.md). (Requested as "Milestone 2, Phase 3".) | Complete, pending review. Cart and checkout still client-side |
 | 4A | Admin panel: separate admin app (`apps/admin`) with dashboard, customers, sellers, categories, products, orders (cancellation, shipments, returns, refund workflow), finance (transactions, commissions, settlements, payouts, reconciliation), content (banners, homepage sections, collections, About, artisan stories, FAQs, policies), corporate enquiries, support, reports with CSV / XLSX export, settings (admin users, roles and permissions, marketplace settings, audit log). Storefront forms now post to the API. [ADMIN_PANEL.md](ADMIN_PANEL.md). (Requested as "Milestone 2, Phase 4".) | Complete, pending review. No checkout yet, so orders are sample data; no payment gateway or e-mail / SMS provider |
-| 4B | Storefront on the backend: categories, search, sorting, filters, Handmade / ODOP / GI / SHG pages, collections, product pages with real photos, variants, stock and provenance, seller profiles, CMS banners, homepage sections and artisan stories, live impact figures, server cart (guest cookie, customer, merge at sign-in, price and stock revalidation), server wishlist, account with profile, addresses and orders, server-rendered metadata and JSON-LD, live sitemap. API builds carry no demo data. [STOREFRONT_INTEGRATION.md](STOREFRONT_INTEGRATION.md). (Requested as "Milestone 2, Phase 5".) | Complete, pending review. Checkout is still a demo (priced from the server cart) |
+| 4B | Storefront on the backend: categories, search, sorting, filters, Handmade / ODOP / GI / SHG pages, collections, product pages with real photos, variants, stock and provenance, seller profiles, CMS banners, homepage sections and artisan stories, live impact figures, server cart (guest cookie, customer, merge at sign-in, price and stock revalidation), server wishlist, account with profile, addresses and orders, server-rendered metadata and JSON-LD, live sitemap. API builds carry no demo data. [STOREFRONT_INTEGRATION.md](STOREFRONT_INTEGRATION.md). (Requested as "Milestone 2, Phase 5".) | Complete, pending review. Checkout was a demo when this phase closed; the server checkout with Razorpay followed in Phase 5 below and the live storefront uses it (test mode and simulated gateways only, no live payments; see STOREFRONT_INTEGRATION.md, "Checkout") |
 | 5 | Customer commerce: server-priced checkout (GST-inclusive), coupons, idempotent order placement with stock holds, Razorpay (test mode) with signature-verified payments and signed webhooks, retries, expiry, reconciliation, gateway refunds, customer order details and cancellation. [CHECKOUT_PAYMENTS.md](CHECKOUT_PAYMENTS.md). (Requested as "Milestone 2, Phase 6".) | Complete, pending review. Not run against real Razorpay test keys; no COD, invoices or courier integration |
 | 6 | Seller dashboard: home figures and 30-day sales chart, orders (confirm, ready to ship, dispatch with courier and tracking, delivery updates, cancel with automatic refund), returns, earnings and payouts from the finance ledger, reports with CSV, store pictures; seller isolation tested. [SELLER_DASHBOARD.md](SELLER_DASHBOARD.md). (Requested as "Milestone 2, Phase 7".) | Complete, pending review. No courier integration or notifications; storefront tests not run (machine) |
 | 7 | Marketplace finance: commission rules (global, category, seller) with effective dates, versions and second-person approval; an append-only seller ledger (sales, delivery charges, proportional and partial refunds, adjustments with reason and actor, reversals); settlements by period with approval, rejection and cancellation; payouts through a controlled manual workflow with idempotency and duplicate prevention; bank-statement reconciliation and payout exceptions; finance reports; seller statements, payout history and commissions. Database triggers keep financial history immutable. [FINANCE.md](FINANCE.md). (Requested as "Milestone 2, Phase 8".) | Complete, pending review. Rates, cycle, returns window, minimum payout, coupon funding, refund commission and delivery charges are configurable proposals awaiting business approval; no payout provider approved |

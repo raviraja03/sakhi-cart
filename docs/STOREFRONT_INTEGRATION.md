@@ -22,7 +22,8 @@ What a live build still takes from `src/data`:
 - The generated craft artwork (pattern and colour) shown when a product has no photo.
 - Editorial copy: the hero headline, the mission and how-it-works text, the About, FAQ and policy drafts, and the built-in
   craft guides in the journal.
-- The checkout's sample coupons and shipping estimate. Checkout itself is still a demo; see below.
+- Nothing for checkout: a live build uses the server checkout (quote, order, payment); see below. The sample coupons,
+  shipping estimate and demo checkout in `src/data` are used by the demo build only.
 
 ## What comes from the API
 
@@ -75,13 +76,39 @@ their account (`POST /me/wishlist/merge`; ids from the old demo data are ignored
 server, so the wishlist follows them. Signing out clears it from the browser. A saved product that leaves the storefront
 stays saved and is listed separately as unavailable.
 
-## Checkout (still a demo)
+## Checkout
 
-Real orders and payment are a later phase, because no payment gateway has been chosen. In the live build, the demo
-checkout prices the order from the **server cart**. Prices sent by the browser are only used to detect a change the
-customer has not seen. The order is still recorded only in the browser, with "payment not collected", and the server cart
-is then emptied. The account page shows real orders from `/me/orders` (none until checkout is live) next to the demo
-orders kept in this browser.
+*Corrected in client feedback Phase 7.2 (Batch C): this section described checkout as a demo. Since "Milestone 2, Phase 6"
+(customer commerce, [CHECKOUT_PAYMENTS.md](CHECKOUT_PAYMENTS.md)) the live build places real orders on the server.*
+
+**Live build** (`/checkout` loads `pages/shop/LiveCheckoutPage.jsx`; the customer must be signed in):
+
+1. The page shows the quote from `POST /checkout/quote`: items, problems, coupon, delivery charge for the PIN code, GST
+   included and total, all priced by the server from the **server cart**.
+2. Placing the order (`POST /checkout/orders`, with an `Idempotency-Key`) sends only the address and the total the
+   customer saw. The server re-prices everything and stops with `PRICE_CHANGED` if its total differs. The order is
+   created as `PENDING_PAYMENT`, stock is held and the cart is closed.
+3. Payment (`features/checkout/payOrder.js`, `lib/razorpay.js`): the storefront opens the Razorpay Checkout window with the
+   details the server returned and sends the result to `POST /checkout/orders/:id/verify`. The order counts as paid only
+   when the server says so: it checks the signature and fetches the payment from the gateway, or a signed webhook confirms
+   it. A declined or closed payment can be retried with `POST /checkout/orders/:id/pay`.
+4. A confirmed or still-pending payment opens the server's order page (`/account/orders/:id`); the account lists the
+   customer's orders from `/me/orders`.
+
+**Payment provider: what is and is not integrated.**
+- The API has a Razorpay adapter (`apps/api/src/integrations/payments/razorpay.js`). It is used only when `RAZORPAY_KEY_ID`
+  and its secrets are configured; without them checkout answers 503 (`integrations/payments/index.js`).
+- In this repository it is exercised only against simulated gateways: the API tests use `tests/helpers/fakeRazorpay.js`,
+  and the end-to-end suite uses a local fake Razorpay (`e2e/fake-razorpay.mjs`, no internet, no real keys, no real money).
+  CHECKOUT_PAYMENTS.md records Razorpay **test mode** only. No live keys have been requested or used, and no real payment
+  has been taken.
+- Going live needs Razorpay account activation with written approval, live keys and webhook registration on the deployed
+  domain (OPERATIONS_CHECKLIST B3). In production the API refuses a live key unless `PAYMENTS_LIVE_APPROVED=true`.
+  Nothing is deployed yet.
+
+**Demo build** (no API): `/checkout` loads `pages/shop/CheckoutPage.jsx`, the Milestone 1 demo checkout. It takes no payment,
+records the order only in the browser and labels it as a demo. `data/api/liveCheckout.js` (a demo order priced from the
+server cart, the earlier interim behaviour) is not used by the `/checkout` route of a live build.
 
 ## SEO
 

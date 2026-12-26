@@ -510,7 +510,18 @@ describe('catalogue management', () => {
       assert.match(await plan("p.search_vector @@ to_tsquery('english', 'madhubani:*')"), /products_search_idx/);
       assert.match(await plan("'madhubni' <% p.search_text"), /products_search_text_trgm_idx/);
       assert.match(await plan("p.materials && ARRAY['cotton']"), /products_materials_idx/);
-      assert.match(await plan("p.status IN ('ACTIVE','OUT_OF_STOCK') ORDER BY p.base_price_minor, p.id LIMIT 10"), /products_public_price_idx/);
+      // The public price listing (Phase 7.2, D-09). Two partial indexes cover exactly the public rows (status ACTIVE or
+      // OUT_OF_STOCK): products_public_price_idx, already in price order, and products_public_published_idx, which then
+      // needs a sort. On the few rows of a test table their costs nearly tie and PostgreSQL may pick either; the full
+      // suite has produced "Sort -> Bitmap Heap Scan -> Bitmap Index Scan on products_public_published_idx". Both are
+      // correct, a table scan is not.
+      const pricePlan = await plan("p.status IN ('ACTIVE','OUT_OF_STOCK') ORDER BY p.base_price_minor, p.id LIMIT 10");
+      assert.doesNotMatch(pricePlan, /Seq Scan/, pricePlan);
+      assert.match(pricePlan, /products_public_(price|published)_idx/, pricePlan);
+      if (!/products_public_price_idx/.test(pricePlan)) assert.match(pricePlan, /Sort Key: (p\.)?base_price_minor, (p\.)?id/, pricePlan);
+      // The index this listing is built for exists with the listing's order and the public-status predicate.
+      const [[priceIndex]] = await sequelize.query("SELECT indexdef FROM pg_indexes WHERE tablename = 'products' AND indexname = 'products_public_price_idx'");
+      assert.match(priceIndex.indexdef, /\(base_price_minor, id\) WHERE \(status = ANY \(ARRAY\['ACTIVE'::text, 'OUT_OF_STOCK'::text\]\)\)/);
     });
 
     it('serves suggestions, related products, products by id, categories, crafts, regions and seller profiles', async () => {

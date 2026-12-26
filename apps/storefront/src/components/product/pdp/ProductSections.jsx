@@ -147,7 +147,8 @@ export function SellerCard({ seller, product }) {
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {seller?.groupTypeLabel && <Badge tone="gold" size="sm">{seller.groupTypeLabel}</Badge>}
+        {/* The seller type in the visitor's language, as on the seller page; an unmapped type keeps the label it came with. */}
+        {seller?.groupTypeLabel && <Badge tone="gold" size="sm">{t.taxonomy('groupType', seller.groupType, seller.groupTypeLabel)}</Badge>}
         <Badge tone="solid-brown" size="sm">{t('product.seller.sample')}</Badge>
       </div>
       {seller?.tagline && <p className="mt-3 text-small font-medium text-brown">{seller.tagline}</p>}

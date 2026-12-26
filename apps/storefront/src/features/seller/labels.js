@@ -30,14 +30,6 @@ export const PROFILE_FIELD_LABELS = {
   shortBio: 'One-line summary', businessDescription: 'About your group or business', story: 'Your artisan story',
 };
 
-export const ONBOARDING_STEPS = [
-  { title: 'Create your account', text: 'Register with your mobile number or e-mail and verify it with a code.' },
-  { title: 'Fill in your application', text: 'Tell us about your group, your products and where you work. You can save and come back.' },
-  { title: 'Upload documents', text: 'Add the documents we need to verify who you are. Photos and PDFs are fine.' },
-  { title: 'We review it', text: 'A person reads every application. If something is missing we will say exactly what.' },
-  { title: 'Start selling', text: 'Once approved, your seller account is switched on and you can add products.' },
-];
-
 export const downloadBlob = (blob, filename) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

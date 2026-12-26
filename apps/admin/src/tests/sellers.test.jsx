@@ -66,15 +66,27 @@ describe('sellers module', () => {
     await userEvent.click(save);
     await waitFor(() => expect(calls.find((c) => c.key === 'PUT /admin/sellers/s1/district')?.body).toEqual({ districtId: 'dj' }));
     expect(await screen.findByText(/Listed under/)).toHaveTextContent('Listed under Jaipur (जयपुर), Rajasthan.');
-    expect(await screen.findByText(/Set by an admin/)).toBeInTheDocument();
+    expect(await screen.findByText(/Assigned by admin/)).toBeInTheDocument();
   });
 
   it('shows the district read-only without sellers.review', async () => {
     mockApi({ 'GET /admin/sellers/s1': () => ({ data: seller({ district: { source: 'AUTO', linked: { id: 'dj', name: 'Jaipur', nameHi: 'जयपुर', state: { name: 'Rajasthan' } }, options: [] } }) }) });
     detail(['sellers.view']);
     expect(await screen.findByText(/Listed under/)).toBeInTheDocument();
-    expect(screen.getByText(/Matched automatically from what the seller wrote/)).toBeInTheDocument();
+    expect(screen.getByText(/Matched automatically from seller's entry/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save district' })).not.toBeInTheDocument();
+  });
+
+  // Phase 7.2 (D-04): a district the seller chose from the list is not described as matched automatically.
+  it.each([
+    ['SELLER', /Chosen by the seller/],
+    ['AUTO', /Matched automatically from seller's entry/],
+    ['ADMIN', /Assigned by admin/],
+  ])('describes a %s district link', async (source, wording) => {
+    mockApi({ 'GET /admin/sellers/s1': () => ({ data: seller({ district: { source, linked: { id: 'dj', name: 'Jaipur', nameHi: 'जयपुर', state: { name: 'Rajasthan' } }, options: [] } }) }) });
+    detail(['sellers.view']);
+    expect(await screen.findByText(wording)).toBeInTheDocument();
+    expect(screen.getAllByText(/Matched automatically|Chosen by the seller|Assigned by admin/)).toHaveLength(1);
   });
 
   // Phase 6: sign-up asks only for the seller name, mobile, state and district; the rest is completed later.

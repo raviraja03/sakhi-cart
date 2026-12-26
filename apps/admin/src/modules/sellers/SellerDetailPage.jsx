@@ -103,10 +103,18 @@ function Performance({ sellerId }) {
   );
 }
 
+// Who set the seller's district link (sellers.district_source). Only an admin's choice is protected from automatic
+// re-linking when the seller edits their address; saving a district here makes it ADMIN.
+const DISTRICT_SOURCE = {
+  AUTO: "Matched automatically from seller's entry. Saving a district here fixes it.",
+  SELLER: 'Chosen by the seller from the district list. Saving a district here fixes it.',
+  ADMIN: 'Assigned by admin: the seller editing their address will not change it.',
+};
+
 /**
  * The district the storefront lists this seller's products under (Phase 4, "Explore products by district"). It is
- * linked automatically from the district and state the seller typed; when that text does not match the district list
- * (a spelling the list does not know), a reviewer links it here. Only districts of the seller's state are offered.
+ * linked automatically from the district and state the seller typed, or chosen by the seller from the district list
+ * (Phase 6); when the typed text does not match the list, a reviewer links it here. Only the seller's state is offered.
  */
 function StorefrontDistrict({ seller, canEdit }) {
   const info = seller.district ?? { linked: null, options: [] };
@@ -125,13 +133,7 @@ function StorefrontDistrict({ seller, canEdit }) {
           : <span className="text-brown-muted">Not linked: this seller&apos;s products do not appear on any district page.</span>}
       </p>
       <p className="mt-1 text-caption text-brown-muted">The seller wrote: {seller.profile.district || '—'}, {seller.profile.state || '—'}</p>
-      {info.source && (
-        <p className="mt-1 text-caption text-brown-muted">
-          {info.source === 'ADMIN'
-            ? 'Set by an admin: the seller editing their address will not change it.'
-            : 'Matched automatically from what the seller wrote. Saving a district here fixes it.'}
-        </p>
-      )}
+      {DISTRICT_SOURCE[info.source] && <p className="mt-1 text-caption text-brown-muted">{DISTRICT_SOURCE[info.source]}</p>}
       {canEdit && (
         info.options.length ? (
           <div className="mt-3 flex flex-wrap items-end gap-2">

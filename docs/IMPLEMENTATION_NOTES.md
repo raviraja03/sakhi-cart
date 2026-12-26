@@ -645,7 +645,8 @@ separate change.
 
 **Admin.** Sellers > seller > "Storefront district" shows the linked district, what the seller typed and whether the
 link was matched automatically or set by an admin. With `sellers.review`, it offers the districts of the seller's
-state.
+state. (Since Phase 6 a link can also be the seller's own choice from the list, `district_source = 'SELLER'`; from
+Phase 7.2 the page says "Chosen by the seller" for it instead of "matched automatically".)
 
 **Testing.** All tests ran on the local embedded PostgreSQL only; `apps/api/.env` was never used.
 - API: 371/371 after the review fixes, including 27 district tests (`tests/districts.test.js`): master data, linking, list and detail,
@@ -702,7 +703,7 @@ for the seller location; valid `aria-controls` with an announced empty state. Ne
 
 ### Client feedback Phase 5: GI tag authenticity verification
 
-Status: implemented on branch `hindi-english-localization`, **not committed**. Migration 0023 was applied only to the
+Status: implemented, committed and pushed on branch `hindi-english-localization` (`0f0a7da`). Migration 0023 was applied only to the
 throwaway local databases (`sakhi_cart_test`, `sakhi_cart_e2e` on 127.0.0.1:55432). It is not applied to any real
 database.
 
@@ -917,7 +918,8 @@ the GI menu item is the one translated item there. The Hindi wording should be r
 
 ### Client feedback Phase 6: simplified seller registration
 
-Status: implemented on branch `hindi-english-localization`, **not committed**. Migration 0024 was applied only to the
+Status: implemented, committed and pushed on branch `hindi-english-localization`
+(`74108a633ba23d2c5ed7eb2439f0e8abca43c4f5`, "feat: simplify seller registration and strengthen onboarding"). Migration 0024 was applied only to the
 throwaway local databases (`sakhi_cart_test`, `sakhi_cart_e2e` on 127.0.0.1:55432). It is not applied to any real
 database. No seeders were run against a real database.
 
@@ -985,8 +987,9 @@ no overflow, no clipped labels, touch targets of 44px or more on mobile, no cons
 
 **Known limitations**
 - Only Rajasthan can register until districts for other states are added to the master.
-- The status banner, documents panel, bank form, history and onboarding guide on the application page, and the
-  approved seller's profile page, remain English (seller portal outside Phase 1 scope).
+- The status banner, documents panel, bank form and history on the application page, and the approved seller's
+  profile page, remain English (seller portal outside Phase 1 scope). The onboarding guide was translated, and its
+  steps corrected, in Phase 7.2 (D-02).
 - API messages are English; the storefront translates field errors and known codes, other messages show as sent.
 - E-mail is still required before submission (approval rules unchanged by request); the contact e-mail satisfies it.
 - The admin panel is English only. Hindi wording needs a native speaker's review.
@@ -1047,10 +1050,79 @@ the application page, that it is saved as typed and not linked to the district l
 is not changed until they choose a district from the list (then the ids are sent together) or an administrator links
 it (Phase 4 admin action). A "contact us" link offers help. New registrations still must choose a district.
 
-*Pre-existing test instability (not changed).* `finance/marketplace.test.js` can fail when PostgreSQL's clock reads a
-few milliseconds ahead of Node's (just-delivered earnings are then recorded PENDING with hold days 0);
-`catalogue.test.js` "uses the search and filter indexes" depends on the planner's index choice. Neither touches
-Phase 6 code; no finance or catalogue logic was changed.
+*Pre-existing test instability (not changed in Phase 6; fixed in Phase 7.2, Batch B).* `finance/marketplace.test.js`
+could fail when PostgreSQL's clock read a few milliseconds ahead of Node's (just-delivered earnings were then recorded
+PENDING with hold days 0); `catalogue.test.js` "uses the search and filter indexes" depended on the planner's index
+choice. Neither touches Phase 6 code; no finance or catalogue logic was changed. See "Client feedback Phase 7".
+
+### Client feedback Phase 7: integration audit and fixes
+
+Status: 7.1 (read-only audit) complete. 7.2 implementation complete on branch `hindi-english-localization`: Batch A
+complete, Batch B complete, Batch C (documentation) complete; A and B regression-tested. Release activities (merge,
+migrations on real databases, deployment) pending. No migration, no seeder and no
+real database were involved; every test ran on the isolated local databases (`sakhi_cart_test`, `sakhi_cart_e2e` on
+127.0.0.1:55432).
+
+**7.1 audit.** Test suites, an emulated responsive and language scan at 320 to 1440 px in Hindi and English, and a code
+review across the storefront, seller onboarding, GI, admin, API contracts and migrations 0021 to 0024. No P0 or P1
+defect; nine findings:
+
+| ID | Severity | Finding | Fixed in |
+|---|---|---|---|
+| D-01 | P2 | Product page wider than a phone (an unbroken photo-credit URL) | 7.2 A |
+| D-02 | P2 | Become a Seller onboarding guide English only, and still said "mobile number or e-mail" | 7.2 A |
+| D-03 | P2 (tests) | Finance settlement test depended on the PostgreSQL and Node clocks agreeing | 7.2 B |
+| D-04 | P3 | Admin seller page called seller-chosen districts "matched automatically" | 7.2 A |
+| D-05 | P3 | Product page seller-type badge English in Hindi mode | 7.2 A |
+| D-06 | P3 | Seller sign-in page English only | 7.2 A |
+| D-07 | P3 | Sign-in method tabs and empty-result category chips 36px on touch screens | 7.2 A |
+| D-08 | P3 | Outdated documentation (checkout described as a demo, Phase 6 "not committed") | 7.2 C |
+| D-09 | P3 (tests) | Catalogue planner test required one exact index | 7.2 B |
+
+**7.2 Batch A (storefront and admin).**
+- D-01: the photo-credit paragraph in `components/product/pdp/ProductGallery.jsx` uses `overflow-wrap:anywhere`, so a long
+  URL breaks inside the line and cannot widen the page. The credit and its link are unchanged; the demo data is untouched.
+- D-02: `features/seller/OnboardingGuide.jsx` reads its five steps from `sellerJoin.guide.steps` (Hindi and English); the
+  hard-coded English list in `labels.js` is gone. Step 1 lists the required fields (seller name, mobile number, state,
+  district), the 6-digit mobile code, the optional ones (group name, type, e-mail, password) and says the e-mail is a
+  contact e-mail, not a sign-in name. The order is unchanged, so the application page still highlights the right step.
+- D-05: the badge in `components/product/pdp/ProductSections.jsx` uses `t.taxonomy('groupType', …)` like the seller page;
+  an unknown type keeps its label.
+- D-06: `pages/seller/SellerSignInPage.jsx` takes all its text from `sellerJoin.signIn`. Sign-in errors are translated by
+  field and by every code the sign-in endpoints return (`signInError` in `features/seller/joinHelpers.js`), with a
+  translated generic message for anything else. `SignInForm` got an optional `formatError` prop; customer sign-in keeps
+  its default, and authentication, sessions and API contracts are unchanged.
+- D-04: `apps/admin/src/modules/sellers/SellerDetailPage.jsx` describes AUTO ("Matched automatically from seller's
+  entry"), SELLER ("Chosen by the seller") and ADMIN ("Assigned by admin") links; district assignment is unchanged.
+- D-07: `coarse:min-h-tap` (44px on touch screens, unchanged with a mouse) on the tabs in `features/auth/SignInForm.jsx`
+  and the chips in `components/catalog/NoResults.jsx`.
+- Tests: `features/seller/sellerSignIn.test.jsx` (new), plus additions in `ProductPage.test.jsx`, `i18n.test.jsx`,
+  `Auth.test.jsx` and the admin `sellers.test.jsx`. Emulated check at 320, 375, 414, 768 and 1024 px in Hindi and
+  English: document width never exceeded the viewport (the product page measured 503 px at 320 px before the fix).
+
+**7.2 Batch B (tests only).**
+- D-03: the ledger takes an earning's delivery time from the shipment, then the DELIVERED status-history row, then
+  `seller_orders.updated_at`, and compares it with Node's clock. The test helper wrote no history row, so the fallback
+  `updated_at`, stamped by a trigger with PostgreSQL's `now()`, was used; with the database clock a few milliseconds
+  ahead and a zero-day hold, earnings were PENDING and settlement found nothing. `delivered()` in
+  `tests/finance/marketplace.test.js` now records the delivery as the order workflow does (a DELIVERED history row) at a
+  fixed moment a minute earlier. Finance services, SQL and eligibility rules are unchanged.
+- D-09: the full suite had chosen a bitmap scan of `products_public_published_idx` followed by a sort. That index has the
+  same public-status predicate as `products_public_price_idx`, and the two nearly tie in cost on a test-sized table.
+  `tests/catalogue.test.js` now requires one of the two public partial indexes, an explicit price sort when it is not
+  the price index, and no sequential scan, and checks that `products_public_price_idx` exists with
+  `(base_price_minor, id)` and the public-status predicate. No planner setting was added; indexes and catalogue SQL are
+  unchanged.
+
+**Results after Batches A and B.** API 416/416 (two full runs), storefront 593/593, admin 67/67, end-to-end 20/20,
+finance folder 30/30, catalogue 24/24, finance settlement test 16 consecutive clean runs (it failed 3 of 3 before),
+planner test 10 consecutive clean runs. Storefront and admin production builds pass (the API has no build step). Lint:
+no errors; one previously existing storefront warning (`PortalShell.jsx`).
+
+**Still not done.** Real devices, Safari and Firefox (all responsive checks were browser emulation); a live payment
+provider (Razorpay test mode; the automated suites use simulated gateways); real SMS, e-mail and WhatsApp delivery;
+migrations 0021 to 0024 on any real database; deployment. The pending-registration overwrite follow-up (signing up again
+with an unverified mobile number replaces that pending account's name and password) is still open and separate.
 
 ## Hindi and English (client feedback, Phase 1)
 
@@ -1125,9 +1197,11 @@ when moving between pages and on the next visit.
    The API would take `?lang=hi` or `Accept-Language` and fall back to the original text; admin and seller forms
    would get a Hindi field. Migration impact: additive only (new table or nullable columns), no change to existing
    rows, no downtime; the API response shape stays the same.
-2. **Seller portal and admin panel stay in English.** `SignInForm` is shared, so the seller sign-in form follows
-   the visitor's language; the rest of the seller portal (including `OnboardingGuide` on Become a Seller when the
-   API is live) is English. The admin-moved page and the style guide are staff pages and stay English.
+2. **Seller portal and admin panel stay in English.** Exceptions in Hindi and English: the seller sign-up and
+   profile-completion screens (Phase 6), the seller GI verification page (Phase 5), and, from Phase 7.2, the whole
+   seller sign-in page (headings, sign-up link, demo notice and sign-in errors) and `OnboardingGuide` on Become a
+   Seller and the application page. The rest of the seller portal is English. The admin-moved page and the style
+   guide are staff pages and stay English.
 3. **One URL for both languages.** There are no `/hi/` paths or `hreflang` alternates; search engines see the
    default (Hindi) page, and the API's server-rendered titles and descriptions for crawlers are English. Separate
    language URLs would be a routing change.
