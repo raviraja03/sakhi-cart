@@ -51,7 +51,7 @@ export function define(sequelize) {
         displayName: { type: DataTypes.TEXT, field: 'display_name', allowNull: false },
         legalName: { type: DataTypes.TEXT, field: 'legal_name' },
         slug: { type: DataTypes.TEXT, field: 'slug', allowNull: false },
-        sellerType: { type: DataTypes.TEXT, field: 'seller_type', allowNull: false },
+        sellerType: { type: DataTypes.TEXT, field: 'seller_type' },
         contactEmail: { type: DataTypes.TEXT, field: 'contact_email' },
         contactPhone: { type: DataTypes.TEXT, field: 'contact_phone' },
         shortBio: { type: DataTypes.TEXT, field: 'short_bio' },

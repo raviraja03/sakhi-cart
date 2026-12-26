@@ -10,6 +10,7 @@ import { assertPassword, hashPassword, verifyPassword } from './passwords.js';
 import { checkAudience, loadPrincipal, toPrincipalSummary } from './principal.js';
 import { createSession } from './sessions.service.js';
 import { notify } from '../notifications/notify.service.js';
+import { sellerLocation } from '../onboarding/location.js';
 
 const GENERIC_CREDENTIALS = () => new ApiError(401, 'INVALID_CREDENTIALS', 'The details you entered are not correct.');
 
@@ -132,9 +133,9 @@ async function findExisting({ email, phone }) {
  * Creates (or refreshes) an unverified account and sends the verification code. The response never says whether the
  * contact was already registered: for an existing verified account nothing changes and nothing is sent.
  */
-async function registerAccount({ fullName, email, phone, password, verifyVia, kind, create, canRefresh }, ctx) {
+async function registerAccount({ fullName, email, phone, password, verifyVia, kind, create, canRefresh, onRefresh, identifiers = [] }, ctx) {
   if (!email && !phone) throw ApiError.validation({ email: 'Provide an e-mail address or a mobile number.' });
-  if (password) assertPassword(password, { kind, identifiers: [fullName, email, phone] });
+  if (password) assertPassword(password, { kind, identifiers: [fullName, email, phone, ...identifiers].filter(Boolean) });
   const destination = pickVerification({ email, phone, verifyVia });
 
   const existing = await findExisting({ email, phone });
@@ -149,6 +150,7 @@ async function registerAccount({ fullName, email, phone, password, verifyVia, ki
           { fullName, ...(password ? { passwordHash: await hashPassword(password), passwordChangedAt: new Date() } : {}) },
           { transaction },
         );
+        if (onRefresh) await onRefresh(existing[0], transaction);
         proceed = true;
       }
     });
@@ -183,25 +185,44 @@ export function registerCustomer(input, ctx) {
   );
 }
 
-export function registerSeller(input, ctx) {
+/**
+ * Seller sign-up (client feedback, Phase 6): the seller name, a mobile number, the state and the district are required;
+ * the code goes to the mobile number. The group or enterprise name starts as the seller name and the seller type may be
+ * empty: both, and everything else the application needs, are completed on the application page before it can be
+ * submitted. Nothing here makes a seller approved or active (DRAFT / PENDING, no seller permissions).
+ */
+export async function registerSeller(input, ctx) {
+  const location = await sellerLocation(input); // checked first: a wrong state or district is a plain validation error
+  const displayName = input.displayName ?? input.fullName;
+  // The account is identified and verified by the mobile number only. An e-mail typed at sign-up is never proven (no
+  // code goes to it), so it is NOT made the account's sign-in e-mail: it is kept only as the application's contact
+  // e-mail (free text the seller can also type on the application page). This way nobody can occupy someone else's
+  // e-mail address, an old unverified account holding that e-mail is never matched, refreshed or merged, and the answer
+  // is the same whether or not the e-mail is already in use (client feedback, Phase 6 review fix).
+  const contactEmail = input.email ?? null;
   return registerAccount(
     {
-      ...input,
+      fullName: input.fullName,
+      phone: input.phone,
+      password: input.password,
+      identifiers: [contactEmail],
+      verifyVia: 'phone',
       kind: 'customer',
       create: async ({ transaction, passwordHash }) => {
         const now = new Date();
         const user = await models.User.create(
-          { fullName: input.fullName, email: input.email ?? null, phone: input.phone ?? null, passwordHash, passwordChangedAt: now, status: 'PENDING' },
+          { fullName: input.fullName, email: null, phone: input.phone, passwordHash, passwordChangedAt: passwordHash ? now : null, status: 'PENDING' },
           { transaction },
         );
         const seller = await models.Seller.create(
           {
-            displayName: input.displayName,
-            slug: `${slugify(input.displayName)}-${randomBytes(3).toString('hex')}`,
-            sellerType: input.sellerType,
-            contactEmail: input.email ?? null,
-            contactPhone: input.phone ?? null,
+            displayName,
+            slug: `${slugify(displayName)}-${randomBytes(3).toString('hex')}`,
+            sellerType: input.sellerType ?? null,
+            contactEmail,
+            contactPhone: input.phone,
             contactPerson: input.fullName,
+            ...location,
             verificationStatus: 'DRAFT',
             status: 'PENDING',
           },
@@ -216,6 +237,18 @@ export function registerSeller(input, ctx) {
       },
       canRefresh: async (user, transaction) =>
         Boolean(await models.UserRole.findOne({ where: { userId: user.id, roleId: await roleId('SELLER_OWNER', transaction) }, transaction })),
+      // Signing up again with the same mobile number before verifying it: the latest details replace the unverified
+      // draft's (still DRAFT / PENDING). Only an account found by that mobile number is ever refreshed.
+      onRefresh: async (user, transaction) => {
+        const membership = await models.SellerUser.findOne({ where: { userId: user.id, role: 'OWNER' }, transaction });
+        const seller = membership && await models.Seller.findOne({ where: { id: membership.sellerId, verificationStatus: 'DRAFT', status: 'PENDING' }, transaction });
+        if (!seller) return;
+        await seller.update({
+          displayName, contactPerson: input.fullName, ...location,
+          ...(input.sellerType && { sellerType: input.sellerType }),
+          ...(input.email && { contactEmail: input.email }),
+        }, { transaction });
+      },
     },
     ctx,
   );

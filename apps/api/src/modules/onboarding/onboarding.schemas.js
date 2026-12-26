@@ -20,6 +20,10 @@ const applicationFields = {
   city: text(80, 2),
   district: text(80, 2),
   state: z.enum(INDIAN_STATES, 'Choose a state or union territory.'),
+  // Phase 6: a state and district from the masters, always together; the service checks that they belong together and
+  // fills the state and district text from them.
+  regionId: z.uuid('Choose your state from the list.'),
+  districtId: z.uuid('Choose your district from the list.'),
   pincode: z.string().trim().regex(/^[1-9]\d{5}$/, 'Enter a 6-digit PIN code.'),
   categoryIds: z.array(uuid).min(1, 'Choose at least one category.').max(8, 'Choose up to 8 categories.'),
   shortBio: text(300),
@@ -35,7 +39,8 @@ const partial = (keys) =>
     .strict()
     .refine((v) => Object.keys(v).length > 0, 'Provide at least one field to change.');
 
-export const updateApplicationBody = partial(Object.keys(applicationFields));
+export const updateApplicationBody = partial(Object.keys(applicationFields))
+  .refine((v) => (v.regionId === undefined) === (v.districtId === undefined), { path: ['districtId'], message: 'Choose your state and district together.' });
 /** Approved sellers: identity and legal fields are not in this list, so they are rejected as unknown. */
 export const updateProfileBody = partial(['contactPerson', 'contactPhone', 'contactEmail', 'addressLine1', 'addressLine2', 'city', 'shortBio', 'businessDescription', 'story', 'memberCount', 'categoryIds']);
 

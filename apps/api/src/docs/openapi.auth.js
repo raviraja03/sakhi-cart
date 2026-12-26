@@ -35,7 +35,7 @@ const session = { 200: okBody('Signed in. Access token in the body; refresh toke
 
 export const authPaths = {
   '/auth/register': { post: post('Auth', 'Register a customer', body({ fullName: str, email: str, phone: str, password: str }, ['fullName']), { 202: okBody('Code sent (identical response whether or not the contact already exists)'), 503: err('OTP delivery not configured') }) },
-  '/auth/seller/register': { post: post('Auth', 'Apply to sell', body({ fullName: str, email: str, phone: str, password: str, displayName: str, sellerType: { type: 'string', enum: ['SHG', 'ARTISAN', 'HOME_ENTREPRENEUR', 'COOPERATIVE', 'OTHER'] } }, ['fullName', 'password', 'displayName', 'sellerType']), { 202: okBody('Application submitted; sign-in stays blocked until an administrator approves') }) },
+  '/auth/seller/register': { post: post('Auth', 'Start a seller application (Phase 6: four required fields)', body({ fullName: str, phone: str, regionId: { type: 'string', format: 'uuid' }, districtId: { type: 'string', format: 'uuid' }, email: str, password: str, displayName: str, sellerType: { type: 'string', enum: ['SHG', 'ARTISAN', 'HOME_ENTREPRENEUR', 'COOPERATIVE', 'OTHER'] } }, ['fullName', 'phone', 'regionId', 'districtId']), { 202: okBody('A code is sent to the mobile number (same answer whether or not it is registered). The account is a DRAFT application with no seller permissions until it is completed, submitted and approved'), 400: err('Validation error, including a district that is not in the chosen state') }, 'regionId and districtId come from GET /seller-onboarding/options (locations). E-mail, password, group or enterprise name and seller type are optional. The account is identified and verified by the mobile number only: an e-mail given here is never sent a code, so it is stored only as the application contact e-mail, never as a sign-in e-mail, and no existing account (verified or not) is matched or changed through it.') },
   '/auth/login': { post: post('Auth', 'Customer password sign-in', credentials, session) },
   '/auth/seller/login': { post: post('Auth', 'Seller portal sign-in', credentials, session) },
   '/auth/admin/login': { post: post('Auth', 'Admin portal sign-in', credentials, session) },
@@ -84,13 +84,13 @@ export const authPaths = {
   '/seller-onboarding/options': {
     get: {
       tags: ['Onboarding'], summary: 'Form options for the seller application (public)',
-      description: 'Seller types, states, product categories, the document catalogue and which documents each seller type must provide.',
+      description: 'Seller types, states, product categories, the document catalogue and which documents each seller type must provide. `locations` (Phase 6): the states that have districts in the district master, each with its active districts (id, slug, name, nameHi), for sign-up and the application.',
       responses: { 200: okBody('Options') },
     },
   },
   '/seller/application': {
     get: secured('Onboarding', 'The signed-in owner application: status, profile, documents, bank summary, completion, visible history'),
-    patch: secured('Onboarding', 'Edit the application while it is a DRAFT or MORE_INFO_REQUIRED (409 APPLICATION_LOCKED otherwise)'),
+    patch: secured('Onboarding', 'Edit the application while it is a DRAFT or MORE_INFO_REQUIRED (409 APPLICATION_LOCKED otherwise). Partial: send only what changed. regionId + districtId (Phase 6) are sent together and checked to belong together; they set the state and district.'),
   },
   '/seller/application/bank': { put: secured('Onboarding', 'Save payout details (the account number is encrypted; only the last four digits are ever returned)') },
   '/seller/application/documents': {

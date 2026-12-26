@@ -1,4 +1,6 @@
 export const SELLER_TYPES = { SHG: 'Self Help Group', ARTISAN: 'Artisan', HOME_ENTREPRENEUR: 'Home entrepreneur', COOPERATIVE: 'Cooperative', OTHER: 'Other' };
+/** Since Phase 6 a draft may have no type yet (sign-up does not ask for it). */
+export const sellerTypeLabel = (type) => (type ? SELLER_TYPES[type] ?? type : 'Type not chosen yet');
 export const APPLICATION_STATUS = {
   DRAFT: 'Draft', SUBMITTED: 'Submitted', UNDER_REVIEW: 'Under review', MORE_INFO_REQUIRED: 'More information needed',
   APPROVED: 'Approved', REJECTED: 'Rejected', SUSPENDED: 'Suspended',

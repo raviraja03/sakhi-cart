@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { createHmac } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +28,27 @@ export async function sql(text, params = []) {
   } finally {
     await client.end();
   }
+}
+
+/**
+ * The newest unused one-time code the throwaway API stored for a destination (normalised: +91XXXXXXXXXX or a lower-case
+ * e-mail). The API keeps only an HMAC of each code, keyed with this run's OTP_HMAC_SECRET (shared by run.mjs as
+ * E2E_OTP_SECRET); the six digits are found by trying all 10^6 codes against it, as the API would verify them. This reads
+ * the test database only: there is no test-only route or bypass in the API.
+ */
+export async function latestCode(destination, purpose = 'REGISTER') {
+  const secret = process.env.E2E_OTP_SECRET;
+  if (!secret) throw new Error('E2E_OTP_SECRET is not set (start the tests with node e2e/run.mjs)');
+  const [row] = await sql(
+    'SELECT code_hmac FROM otp_codes WHERE destination = $1 AND purpose = $2 AND consumed_at IS NULL AND expires_at > now() ORDER BY created_at DESC LIMIT 1',
+    [destination, purpose],
+  );
+  if (!row) return null;
+  for (let n = 0; n < 1_000_000; n += 1) {
+    const code = String(n).padStart(6, '0');
+    if (createHmac('sha256', secret).update(`${purpose}|${destination}|${code}`).digest('hex') === row.code_hmac) return code;
+  }
+  throw new Error('no six-digit code matches the stored HMAC');
 }
 
 // State handed from one spec file to the next (the buyer's order is fulfilled by the seller, then seen by the admin).

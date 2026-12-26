@@ -76,4 +76,29 @@ describe('sellers module', () => {
     expect(screen.getByText(/Matched automatically from what the seller wrote/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save district' })).not.toBeInTheDocument();
   });
+
+  // Phase 6: sign-up asks only for the seller name, mobile, state and district; the rest is completed later.
+  it('shows the four registration fields and what is still missing on a fresh application, without offering approval', async () => {
+    const fresh = seller({
+      applicationStatus: 'DRAFT', submittedAt: null, documents: [], requirements: [],
+      profile: { displayName: 'Kamla Devi', sellerType: null, contactPerson: 'Kamla Devi', contactPhone: '+919876543210', district: 'Udaipur', districtId: 'du', state: 'Rajasthan', categories: [] },
+      completion: { percent: 13, canSubmit: false, items: [
+        { key: 'details', label: 'Group or enterprise name and type', done: false, required: true },
+        { key: 'contact', label: 'Contact person, mobile number and e-mail', done: false, required: true },
+        { key: 'bank', label: 'Bank details for payouts', done: false, required: false },
+      ] },
+    });
+    mockApi({ 'GET /admin/sellers/s1': () => ({ data: fresh }) });
+    detail(['sellers.view', 'sellers.review', 'sellers.approve']);
+    const section = await screen.findByRole('region', { name: 'Registration and profile completion' });
+    expect(section).toHaveTextContent('Kamla Devi');
+    expect(section).toHaveTextContent('+919876543210');
+    expect(section).toHaveTextContent('Udaipur (from the district list)');
+    expect(within(section).getByRole('progressbar', { name: 'Profile completion' })).toHaveAttribute('aria-valuenow', '13');
+    const missing = within(section).getByRole('list', { name: 'Still missing' });
+    expect(missing).toHaveTextContent('Group or enterprise name and type (needed to submit and approve)');
+    expect(missing).toHaveTextContent('Bank details for payouts (optional; needed for payouts)');
+    expect(screen.getByText(/Type not chosen yet · Udaipur, Rajasthan/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve seller' })).not.toBeInTheDocument();
+  });
 });

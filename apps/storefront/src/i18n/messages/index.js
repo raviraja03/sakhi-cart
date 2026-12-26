@@ -16,8 +16,9 @@ import pages from './pages.js';
 import enquiry from './enquiry.js';
 import districts from './districts.js';
 import gi from './gi.js';
+import sellerJoin from './sellerJoin.js';
 
-const namespaces = { common, nav, shell, taxonomy, validation, home, product, catalog, cart, shop, account, support, pages, enquiry, districts, gi };
+const namespaces = { common, nav, shell, taxonomy, validation, home, product, catalog, cart, shop, account, support, pages, enquiry, districts, gi, sellerJoin };
 
 function build(lang) {
   return Object.fromEntries(Object.entries(namespaces).map(([name, ns]) => [name, ns[lang]]));

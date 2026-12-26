@@ -915,6 +915,143 @@ the GI menu item is the one translated item there. The Hindi wording should be r
 - The product page still shows the pre-existing note "In this demo …" under provenance on every build; that text
   predates Phase 5 and was left unchanged.
 
+### Client feedback Phase 6: simplified seller registration
+
+Status: implemented on branch `hindi-english-localization`, **not committed**. Migration 0024 was applied only to the
+throwaway local databases (`sakhi_cart_test`, `sakhi_cart_e2e` on 127.0.0.1:55432). It is not applied to any real
+database. No seeders were run against a real database.
+
+**Audit (before any change).**
+- Sign-up (`POST /auth/seller/register`) required full name, e-mail, password, group name and seller type, and verified
+  by e-mail (or phone). It created a user (PENDING), a seller (DRAFT, PENDING) and the link in one transaction.
+- `sellers.seller_type` was NOT NULL; `display_name` NOT NULL; state and district were free text, `region_id` and
+  `district_id` (Phase 4, linked by trigger from the text) nullable.
+- The application page (`/seller/application`) already let a DRAFT seller fill in the profile in parts
+  (`PATCH /seller/application` sends only what changed) and showed a completion checklist from
+  `onboarding/rules.js`. Submission (`APPLICATION_INCOMPLETE`) and approval (`APPROVAL_BLOCKED`, `INVALID_STATE`)
+  already depended on that checklist, so making sign-up shorter does not need any change to the gate.
+- The Phase 4 masters (`regions`, `districts`) have Hindi district names; only Rajasthan has districts so far.
+
+**Mandatory and optional.** Required: `fullName` (seller name), `phone` (Indian mobile, normalised to +91),
+`regionId`, `districtId`. Optional, validated when given (blank means not given): `displayName` (group or
+enterprise name; defaults to the seller name), `sellerType`, `email`, `password` (same strength rule as before).
+Unknown fields are refused (strict schema).
+
+**Location.** `onboarding/location.js` (`sellerLocation`) checks that the region is active, the district is active
+and belongs to that region, and returns `regionId`, `districtId`, the state and district names and
+`districtSource = 'SELLER'`, so the Phase 4 trigger never re-matches it from text. Errors are field errors:
+"Choose your state from the list.", "Choose your district from the list.", "This district is not in the state you
+chose." `GET /seller-onboarding/options` now returns `locations`: states with active districts (id, slug, name,
+nameHi). The sign-up and application forms offer only these. **Client decision: Rajasthan only for now**; other
+states appear automatically once their districts are added to the master. The application PATCH accepts
+`regionId` + `districtId` together (one without the other is refused). Sellers whose state is not in the master
+(legacy, typed) keep the typed state and district fields; typing a state there sets `region_id` when the name
+matches.
+
+**Verification and security.** Seller sign-up always verifies the mobile number by one-time code (e-mail verification
+is no longer offered to sellers). Registration still answers 202 the same way whether or not the number is taken; a
+repeat before verification refreshes the pending account and its draft seller. The resend cooldown, attempt limits,
+rate limits and session handling are unchanged. A seller without a password signs in with a code to the mobile
+number (existing seller sign-in); password sign-in for such an account is refused as before. No RBAC change.
+The account is matched and verified by the mobile number only; the e-mail typed at sign-up is the application's
+contact e-mail, never the account's sign-in e-mail (see "Review fixes").
+
+**Migration 0024** (`0024_simplified_seller_registration.sql`):
+- `sellers.seller_type` drops NOT NULL, with a check `sellers_type_required_after_draft` (type may be empty only
+  while DRAFT), so a seller can never leave DRAFT without a type even if code is bypassed.
+- `sellers_district_source_check` allows `'SELLER'` as well as `'AUTO'` and `'ADMIN'`.
+- Down: maps SELLER to AUTO, sets a missing type to OTHER (with `trg_sellers_updated_at` disabled), restores the
+  old check and NOT NULL. The Sequelize model was edited by hand (`sellerType` allows null).
+
+**Profile completion.** The existing application page is used (no new screen). The completion card shows a percentage
+and each item done or missing, in Hindi or English; a note tells a DRAFT seller what remains before submission. The
+form marks required items with *, saves in parts, and picks state and district from the master. Documents and bank
+details work as before. The page heading and section titles are translated.
+
+**Approval safeguards (unchanged).** Submission needs the full checklist (details including type, contact with
+e-mail, address with PIN code, categories, description and story of 50+ characters, required documents). Approval
+needs UNDER_REVIEW, a complete checklist and approved documents. `sellers_active_requires_approval` and the new
+type check back this up in the database. Tests cover a 4-field seller being refused at submit and approve.
+
+**Admin.** Seller detail has a "Registration and profile completion" section: seller name, mobile, state, district
+(from the list or typed), a progress bar and the missing items, each marked as needed for approval or optional (bank
+details). A missing type shows as "Type not chosen yet". English only, like the rest of the admin panel.
+
+**Tests.** API: `tests/sellerRegistration.test.js` (17) plus updated `auth.flows` and onboarding helpers. Storefront:
+`features/seller/sellerJoin.test.jsx` (17). Admin: one new seller test. Responsive: Edge emulation (not real
+devices) at 320, 375, 390, 430, 640, 768, 1024, 1280 and 1440 px, Hindi and English, for the sign-up form (empty and
+with a state chosen) and the application page of a seller who signed up through the UI with only the four fields:
+no overflow, no clipped labels, touch targets of 44px or more on mobile, no console errors.
+
+**Known limitations**
+- Only Rajasthan can register until districts for other states are added to the master.
+- The status banner, documents panel, bank form, history and onboarding guide on the application page, and the
+  approved seller's profile page, remain English (seller portal outside Phase 1 scope).
+- API messages are English; the storefront translates field errors and known codes, other messages show as sent.
+- E-mail is still required before submission (approval rules unchanged by request); the contact e-mail satisfies it.
+- The admin panel is English only. Hindi wording needs a native speaker's review.
+- Sellers who sign up from Phase 6 on sign in with their mobile number (code, or password if they set one), not with an
+  e-mail address, and seller e-mail notifications skip them (SMS and in-app still reach them) until an account e-mail
+  exists. There is no route yet to add and verify an account e-mail later (none existed before Phase 6 either).
+- Follow-up, separate from Phase 6 (pre-existing, not changed): signing up again with the same unverified mobile
+  number replaces the pending account's name and password (and its draft's details) before the code is entered; this
+  applies to customer sign-up too. To be decided and handled on its own.
+
+**Approved product decision: seller sign-up identity (client approval, 26 December 2026)**
+- The mobile number is the verified identity of a newly registered seller.
+- An e-mail given at sign-up is saved only as `sellers.contact_email`; `users.email` stays empty for new sellers.
+- New sellers sign in with a one-time code to their mobile number, or with their password if they set one.
+- Existing verified sellers keep their e-mail sign-in unchanged.
+- Legacy unverified accounts are never refreshed, merged, activated or modified because of an e-mail someone submits.
+- No account merging and no e-mail verification feature in this phase.
+
+**Review fixes (after the Phase 6 read-only review)**
+
+*Older unverified e-mail accounts (Medium 1).* Before Phase 6 a seller could sign up with e-mail only; if they never
+verified it, their account is PENDING with no mobile number. Signing up again with the same e-mail and a mobile number
+used to refresh that old account (matched by e-mail) while the code went to the mobile number, so verification could
+never find it. Now:
+- `registerSeller` matches existing accounts by the mobile number only. An account found only by e-mail is never
+  refreshed, changed, merged or activated; the old record is kept as it is.
+- The e-mail typed at sign-up is never made the new account's sign-in e-mail (`users.email` stays empty), because no
+  code is sent to it and it is therefore unproven: nobody can occupy someone else's address, and a verified seller's
+  e-mail keeps signing in only its owner. It is stored as the application contact e-mail (`sellers.contact_email`),
+  free text the seller could always type on the application page.
+- This is the same for every e-mail (unused, held by a legacy account, or by a verified seller), so the answer, and
+  what the applicant later sees, never reveals whether an e-mail is registered. The code step says, in Hindi or English,
+  that the e-mail is saved as the contact e-mail and is not used to sign in.
+- No e-mail verification or account-merge route was added (none exists in the architecture); adding one is a separate
+  decision. Tests: four API tests (`sellerRegistration.test.js`), E2E `07-seller-registration.spec.mjs`.
+
+*Model generation preflight (Medium 2).* `scripts/generate-models.js` now prints the target host and database name
+(never credentials) and refuses, before writing anything, unless the connected database has applied every migration
+in `database/migrations`; it lists the missing ones. `npm run db:models -- --check` compares without writing.
+`tests/models.test.js` now renders every model file with the generator's own code from the fully migrated test
+database and compares it with the checked-in files (types, nullability, defaults, relations), checks nullability
+column by column, and pins the Phase 4 to 6 fields. `tests/modelGeneration.test.js` builds throwaway local databases
+missing 0024, and missing 0022 to 0024, and shows the generator script refuses both and writes nothing.
+Rules: apply migrations in order 0022 → 0023 → 0024 (deploying this code needs all three); generate models only from
+an isolated local database with every migration applied, never from a shared or production database. Rolling 0024
+back turns `district_source = 'SELLER'` into `'AUTO'` and gives drafts without a type the type `OTHER`.
+
+*Seller sign-up E2E (Medium 3).* `e2e/tests/07-seller-registration.spec.mjs`: the form in Hindi (default) and English;
+sign-up with only the four fields, Rajasthan and a district, optional fields empty; the code is read from the throwaway
+database (the API stores an HMAC of each code; `run.mjs` shares the run's throwaway OTP key with the tests as
+`E2E_OTP_SECRET`, and `latestCode` tries the 10^6 codes against it), so there is no test-only route in the API; the
+application page; the seller is DRAFT, no type, linked to the chosen Rajasthan district, source SELLER; submit
+disabled and no admin approval action. A second test covers the legacy account and a verified seller's e-mail, and
+that a registered mobile number gets the same answer as a new one.
+
+*Unlinked typed district (Low).* A seller whose typed district did not match the master (no `district_id`) sees, on
+the application page, that it is saved as typed and not linked to the district list, with the state preselected; it
+is not changed until they choose a district from the list (then the ids are sent together) or an administrator links
+it (Phase 4 admin action). A "contact us" link offers help. New registrations still must choose a district.
+
+*Pre-existing test instability (not changed).* `finance/marketplace.test.js` can fail when PostgreSQL's clock reads a
+few milliseconds ahead of Node's (just-delivered earnings are then recorded PENDING with hold days 0);
+`catalogue.test.js` "uses the search and filter indexes" depends on the planner's index choice. Neither touches
+Phase 6 code; no finance or catalogue logic was changed.
+
 ## Hindi and English (client feedback, Phase 1)
 
 Goal: the storefront opens in Hindi, a language menu at the top right switches to English, and the choice is kept
@@ -1011,6 +1148,5 @@ when moving between pages and on the next visit.
 - Phase 4 (districts): done; see "Client feedback Phase 4" (migration 0022, not applied).
 - Phase 5 (GI verification): GI claims with evidence and an independent verification guard already exist
   (migration 0011, catalogue module). The phase should build on them rather than add a parallel flow.
-- Phase 6 (seller registration): the onboarding schema currently requires more than name, mobile, district and
-  state; district and state (enum `INDIAN_STATES`) are already required. Relaxing the rest touches the API
-  validation and the application completeness rules.
+- Phase 6 (seller registration): done; see "Client feedback Phase 6" (migration 0024, not applied). The completeness
+  rules were left unchanged; only sign-up was relaxed.

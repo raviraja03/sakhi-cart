@@ -7,6 +7,7 @@ import { models } from '../src/db/models/index.js';
 import { OTP_POLICY } from '../src/modules/auth/policy.js';
 import { clearTransactionalData, prepareDatabase, sequelize } from './helpers/db.js';
 import { PASSWORD, bearer, clearOutbox, makeAccount, makeSellerWithOwner, resetRoleCache, uniqueEmail, uniquePhone } from './helpers/auth.js';
+import { masterLocation } from './helpers/onboarding.js';
 
 const app = createApp();
 const post = (path, body) => request(app).post(`/api/v1${path}`).send(body);
@@ -279,12 +280,15 @@ describe('registration, one-time codes and sign-in', () => {
   });
 
   describe('seller sign-up and activation after approval', () => {
-    const sellerBody = (extra = {}) => ({ fullName: 'Meena Devi', email: uniqueEmail('meena'), password: PASSWORD, displayName: 'Meena Weavers', sellerType: 'SHG', ...extra });
+    // Phase 6: sign-up needs the seller name, a mobile number, the state and the district; the rest is optional.
+    let where;
+    before(async () => { where = await masterLocation(); });
+    const sellerBody = (extra = {}) => ({ fullName: 'Meena Devi', phone: uniquePhone(), regionId: where.regionId, districtId: where.districtId, email: uniqueEmail('meena'), password: PASSWORD, displayName: 'Meena Weavers', sellerType: 'SHG', ...extra });
 
     it('creates a draft application with its owner, and lets the applicant sign in to finish it (but not sell)', async () => {
       const body = sellerBody();
       await post('/auth/seller/register', body).expect(202);
-      const user = await models.User.findOne({ where: { email: body.email } });
+      const user = await models.User.findOne({ where: { phone: body.phone } });
       const membership = await models.SellerUser.findOne({ where: { userId: user.id }, include: [{ model: models.Seller, as: 'seller' }] });
       assert.equal(membership.role, 'OWNER');
       assert.equal(membership.seller.status, 'PENDING');
@@ -292,19 +296,23 @@ describe('registration, one-time codes and sign-in', () => {
       assert.equal(membership.seller.submittedAt, null, 'nothing is submitted until the applicant says so');
       assert.equal(await models.SellerVerificationEvent.count({ where: { sellerId: membership.sellerId } }), 1);
 
-      const verified = await post('/auth/otp/verify', { purpose: 'REGISTER', destination: body.email, code: lastOtpFor(body.email).code, audience: 'seller' }).expect(200);
+      assert.equal(lastOtpFor(body.email), undefined, 'the code goes to the mobile number');
+      const verified = await post('/auth/otp/verify', { purpose: 'REGISTER', destination: body.phone, code: lastOtpFor(body.phone).code, audience: 'seller' }).expect(200);
       assert.equal(verified.body.data.signedIn, true);
       assert.deepEqual(verified.body.data.user.sellers[0].permissions, [], 'no seller permissions before approval');
       const token = verified.body.data.accessToken;
       await request(app).get('/api/v1/seller/application').set(bearer(token)).expect(200);
       assert.equal((await request(app).get('/api/v1/seller/products').set(bearer(token)).expect(403)).body.error.code, 'SELLER_NOT_ACTIVE');
-      await post('/auth/seller/login', { identifier: body.email, password: PASSWORD }).expect(200);
-      await post('/auth/login', { identifier: body.email, password: PASSWORD }).expect(401); // not a customer
+      await post('/auth/seller/login', { identifier: body.phone, password: PASSWORD }).expect(200);
+      await post('/auth/login', { identifier: body.phone, password: PASSWORD }).expect(401); // not a customer
+      // The unproven sign-up e-mail is only the application contact e-mail (Phase 6 review fix), never a sign-in name.
+      assert.equal((await post('/auth/seller/login', { identifier: body.email, password: PASSWORD }).expect(401)).body.error.code, 'INVALID_CREDENTIALS');
     });
 
-    it('requires a password and rejects another seller-type', async () => {
-      await post('/auth/seller/register', { ...sellerBody(), password: undefined }).expect(400);
+    it('rejects another seller-type and a weak password when they are given (both are optional since Phase 6)', async () => {
       await post('/auth/seller/register', sellerBody({ sellerType: 'MEGACORP' })).expect(400);
+      await post('/auth/seller/register', sellerBody({ password: 'short' })).expect(400);
+      await post('/auth/seller/register', { ...sellerBody(), password: undefined, sellerType: undefined, email: undefined, displayName: undefined }).expect(202);
     });
 
     it('signs in once the seller is active', async () => {

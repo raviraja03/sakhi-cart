@@ -18,17 +18,30 @@ export async function rootCategories(n = 2) {
   return rows.map((r) => r.id);
 }
 
-/** Registers a seller account through the real endpoints and returns a signed-in applicant. */
+/** A state and district from the district master (Phase 6 sign-up needs both): Jaipur, Rajasthan unless named. */
+export async function masterLocation(slug = 'jaipur') {
+  const district = await models.District.findOne({ where: { slug }, include: [{ model: models.Region, as: 'region', where: { slug: 'rajasthan' } }] });
+  return { regionId: district.regionId, districtId: district.id, district };
+}
+
+/**
+ * Registers a seller account through the real endpoints and returns a signed-in applicant. Since Phase 6 sign-up needs
+ * the seller name, a mobile number (the code goes there), the state and the district; e-mail, password, group name and
+ * type are optional and given here so the existing onboarding tests keep their meaning.
+ */
 export async function newApplicant(app, { sellerType = 'ARTISAN', displayName } = {}) {
   const email = uniqueEmail('applicant');
+  const phone = uniquePhone();
+  const { regionId, districtId } = await masterLocation();
   await request(app).post('/api/v1/auth/seller/register').send({
-    fullName: 'Meena Devi', email, password: PASSWORD, displayName: displayName ?? `Meena Weavers ${Math.random().toString(36).slice(2, 8)}`, sellerType,
+    fullName: 'Meena Devi', phone, regionId, districtId,
+    email, password: PASSWORD, displayName: displayName ?? `Meena Weavers ${Math.random().toString(36).slice(2, 8)}`, sellerType,
   }).expect(202);
-  const res = await request(app).post('/api/v1/auth/otp/verify').send({ purpose: 'REGISTER', destination: email, code: lastOtpFor(email).code, audience: 'seller' }).expect(200);
+  const res = await request(app).post('/api/v1/auth/otp/verify').send({ purpose: 'REGISTER', destination: phone, code: lastOtpFor(phone).code, audience: 'seller' }).expect(200);
   const token = res.body.data.accessToken;
   const sellerId = res.body.data.user.sellers[0].sellerId;
-  const user = await models.User.findOne({ where: { email } });
-  return { app, email, token, sellerId, user };
+  const user = await models.User.findOne({ where: { phone } });
+  return { app, email, phone, token, sellerId, user };
 }
 
 export const profileFields = async (extra = {}) => ({

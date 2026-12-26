@@ -41,6 +41,9 @@ const children = [];
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'sakhi-e2e-'));
 const secret = () => randomBytes(32).toString('base64url');
 const password = `E2e-${randomBytes(9).toString('base64url')}-9!`;
+// The throwaway API's one-time-code key, shared with the browser tests so they can read a code the API stored (as an
+// HMAC) in the throwaway database, as a phone would receive it. Nothing in the API changes for tests.
+const otpSecret = secret();
 
 const dbUrl = (() => { const u = new URL(PG_ADMIN_URL); u.pathname = `/${DB_NAME}`; return u.toString(); })();
 const apiEnv = {
@@ -52,7 +55,7 @@ const apiEnv = {
   HOST: '127.0.0.1',
   CORS_ORIGINS: `${SHOP_URL},${ADMIN_URL}`,
   JWT_ACCESS_SECRET: secret(),
-  OTP_HMAC_SECRET: secret(),
+  OTP_HMAC_SECRET: otpSecret,
   DATA_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
   OTP_DELIVERY: 'log',
   NOTIFY_EMAIL_PROVIDER: 'log',
@@ -145,6 +148,7 @@ async function main() {
   const testEnv = {
     E2E_SHOP_URL: SHOP_URL, E2E_ADMIN_URL: ADMIN_URL, E2E_API_URL: `http://127.0.0.1:${PORTS.api}`,
     E2E_GATEWAY_URL: `http://127.0.0.1:${PORTS.gateway}`, E2E_PASSWORD: password, E2E_DATABASE_URL: dbUrl,
+    E2E_OTP_SECRET: otpSecret,
   };
   if (process.env.E2E_SERVE_ONLY) {
     writeFileSync(path.join(ROOT, 'e2e-servers.env'), Object.entries(testEnv).map(([k, v]) => `${k}=${v}`).join('\n') + '\n');

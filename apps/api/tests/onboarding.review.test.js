@@ -168,7 +168,7 @@ describe('seller application: administrator verification', () => {
       // The same access token works at once: permissions come from the live seller state, not from the token.
       await a.get('/seller/products').expect(200);
       await a.patch('/seller/profile', { shortBio: 'Now editable.' }).expect(200);
-      const login = await request(app).post('/api/v1/auth/seller/login').send({ identifier: applicant.email, password: PASSWORD }).expect(200);
+      const login = await request(app).post('/api/v1/auth/seller/login').send({ identifier: applicant.phone, password: PASSWORD }).expect(200);
       assert.ok(login.body.data.user.sellers[0].permissions.includes('seller_products.manage'));
       assert.equal(login.body.data.user.sellers[0].status, 'ACTIVE');
 

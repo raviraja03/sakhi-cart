@@ -40,6 +40,13 @@ application with a new account is a business decision not yet made.
 
 ## What an applicant provides
 
+**At sign-up (client feedback, Phase 6)** only seller name, mobile number, state and district are required (state and
+district from the district master; today Rajasthan). Group name, seller type, e-mail and password are optional then.
+The account is verified and signed in by mobile number; an e-mail given at sign-up is the application contact e-mail.
+Everything below is completed on the application page before submission; the submission and approval rules did not
+change. See IMPLEMENTATION_NOTES.md, "Client feedback Phase 6".
+
+
 Group or enterprise name, seller type, contact person, mobile number, e-mail, address, state, district, PIN code, product
 categories (1 to 8 of the active top-level categories), business description, artisan story, verification documents, and
 bank details for payouts. Bank details **do not block submission** ("when required"): they are needed before the first

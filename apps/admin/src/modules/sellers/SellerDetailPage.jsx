@@ -10,7 +10,7 @@ import { useToast } from '../../components/ui/toastContext.js';
 import { useAction, useAdminGet } from '../../hooks/useList.js';
 import { download, errorText, request, saveFile } from '../../lib/api.js';
 import { count, formatDateTime, label, money } from '../../lib/format.js';
-import { APPLICATION_STATUS, SELLER_TYPES } from './labels.js';
+import { APPLICATION_STATUS, sellerTypeLabel } from './labels.js';
 
 /** Decisions. `reason`: true = required (min length), 'optional', or false. The API checks the state machine again. */
 const ACTIONS = {
@@ -169,6 +169,45 @@ function History({ events }) {
   );
 }
 
+/**
+ * Client feedback, Phase 6: sign-up asks only for the seller name, mobile number, state and district. This shows those,
+ * and the application checklist (the same one that gates submission and approval), so a reviewer sees what is still
+ * missing at any stage. Approval rules are unchanged.
+ */
+function RegistrationAndCompletion({ seller }) {
+  const p = seller.profile;
+  const c = seller.completion;
+  const missing = c.items.filter((i) => !i.done);
+  return (
+    <Section title="Registration and profile completion">
+      <DetailList items={[
+        ['Seller name (contact person)', p.contactPerson], ['Mobile', p.contactPhone], ['State', p.state],
+        ['District', p.district ? `${p.district}${p.districtId ? ' (from the district list)' : ' (typed by the seller)'}` : null],
+      ]} />
+      <div className="mt-4 flex items-center gap-3">
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-brown-50" role="progressbar" aria-valuenow={c.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completion">
+          <div className="h-full rounded-full bg-leaf" style={{ width: `${c.percent}%` }} />
+        </div>
+        <span className="text-small font-medium text-brown">{c.percent}% complete</span>
+      </div>
+      {missing.length === 0 ? (
+        <p className="mt-3 text-small text-brown-muted">Every item of the application checklist is complete.</p>
+      ) : (
+        <>
+          <h3 className="mt-3 text-small font-medium text-brown">Still missing</h3>
+          <ul className="mt-1 space-y-1 text-small" aria-label="Still missing">
+            {missing.map((i) => (
+              <li key={i.key}>
+                {i.label} <span className="text-brown-muted">{i.required ? '(needed to submit and approve)' : '(optional; needed for payouts)'}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Section>
+  );
+}
+
 export default function SellerDetailPage() {
   const { id } = useParams();
   const can = useCan();
@@ -198,7 +237,7 @@ export default function SellerDetailPage() {
   return (
     <>
       <p className="mb-3 text-small"><Link to="/sellers" className="text-pink underline underline-offset-4">← Sellers</Link></p>
-      <PageHeader title={p.displayName} description={`${SELLER_TYPES[p.sellerType] ?? p.sellerType} · ${[p.district, p.state].filter(Boolean).join(', ')}`}
+      <PageHeader title={p.displayName} description={`${sellerTypeLabel(p.sellerType)} · ${[p.district, p.state].filter(Boolean).join(', ')}`}
         actions={available.map(([key, a]) => <Button key={key} variant={a.tone ?? 'primary'} disabled={key === 'approve' && blockers.length > 0} onClick={() => (a.reason ? setPending(key) : act.mutate({ action: key }))} loading={act.isPending && act.variables?.action === key}>{a.label}</Button>)}
       >
         <div className="mt-2 flex flex-wrap gap-2"><StatusBadge status={status} text={APPLICATION_STATUS[status]} />{s.submittedAt && <span className="text-small text-brown-muted">Submitted {formatDateTime(s.submittedAt)}</span>}</div>
@@ -209,6 +248,7 @@ export default function SellerDetailPage() {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-5">
           {['APPROVED', 'SUSPENDED'].includes(status) && <Performance sellerId={id} />}
+          <RegistrationAndCompletion seller={s} />
           <Documents seller={s} canReview={can('sellers.review')} />
           <Section title="Application">
             <DetailList items={[

@@ -6,6 +6,7 @@ import { encryptField } from '../../utils/fieldCrypto.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { buildApplicationView } from './application.view.js';
 import { inspectUpload } from './fileCheck.js';
+import { regionIdForState, sellerLocation } from './location.js';
 import { MAX_LIVE_DOCUMENTS, MAX_OTHER_DOCUMENTS, completion, isEditableByApplicant } from './rules.js';
 import { notify } from '../notifications/notify.service.js';
 
@@ -39,12 +40,24 @@ async function applyChanges(seller, changes, transaction) {
 
 export const getApplication = (sellerId) => buildApplicationView(sellerId);
 
+/**
+ * Phase 6: a state and district chosen from the masters replace the state and district text (checked to belong
+ * together). A state typed without them (a state the district master does not cover yet) keeps the region id in step
+ * with the text, so the district link trigger never matches against the previous state.
+ */
+async function withLocation(changes, transaction) {
+  const { regionId, districtId, ...rest } = changes;
+  if (districtId !== undefined) return { ...rest, ...(await sellerLocation({ regionId, districtId }, transaction)) };
+  if (rest.state !== undefined) return { ...rest, regionId: await regionIdForState(rest.state, transaction) };
+  return rest;
+}
+
 export async function updateApplication(req, sellerId, changes) {
   await sequelize.transaction(async (transaction) => {
     const seller = await lockedSeller(sellerId, transaction);
     assertEditable(seller);
     const before = { fields: Object.keys(changes) };
-    await applyChanges(seller, changes, transaction);
+    await applyChanges(seller, await withLocation(changes, transaction), transaction);
     await recordAudit(req, { action: 'seller_application.update', entityType: 'seller', entityId: sellerId, before, after: { fieldsChanged: Object.keys(changes) } }, { transaction });
   });
   return buildApplicationView(sellerId);
